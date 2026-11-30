@@ -1741,6 +1741,46 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/integrations/github-mcp/app/complete": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Finish connecting GitHub
+     * @description With what GitHub sent back after an install, checks that you own the installation's account (you are the GitHub user, or an admin of the GitHub organization) and connects it. After a sign-in, lists your GitHub accounts that have the app as choices, or returns only GitHub's install page when there are none. With a choice, connects that account. The account goes on the integration named when connecting started, or on a new integration. Only the user who started can finish. A GitHub account can be connected to one Grepr integration.
+     */
+    post: operations["completeInstall"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/integrations/github-mcp/app/install": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Start connecting GitHub
+     * @description Returns the GitHub page where a person signs in to the Grepr GitHub App. GitHub then sends the browser back to Grepr. The link is valid for an hour, for the user who asked for it. Name an integration to connect it again, which needs permission to edit that integration; otherwise a new integration is created, which needs permission to edit integrations in the whole organization.
+     */
+    post: operations["startInstall"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/integrations/github-mcp/{id}": {
     parameters: {
       query?: never;
@@ -1782,6 +1822,26 @@ export interface paths {
      * @description Creates a token for a GitHub MCP integration if it doesn't exist and updates it otherwise. If the token is updated while the integration is being used by a pipeline, the new token will be picked at pipeline restart, rescaling or an update.
      */
     put: operations["upsertApiKey_4"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/integrations/github-mcp/{id}/app": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get the GitHub App connection of an integration
+     * @description Asks GitHub whether the integration's GitHub App installation is active, suspended or removed.
+     */
+    get: operations["getConnection"];
+    put?: never;
     post?: never;
     delete?: never;
     options?: never;
@@ -8257,6 +8317,7 @@ export interface components {
       appBaseUrl?: string;
       billingEnabled?: boolean;
       flinkBaseUrl?: string;
+      githubAppEnabled?: boolean;
       gtmContainerId?: string;
       intercomEnabled?: boolean;
       kafkaToolkitClusterName?: string;
@@ -8306,10 +8367,91 @@ export interface components {
        */
       type: GeoIpParserType;
     };
+    /** @description How GitHub reports the GitHub App installation of an integration now. */
+    GithubAppConnection: {
+      /** @description Login of the GitHub user or organization that installed the app. */
+      accountLogin: string;
+      /**
+       * @description Whether the account is a User or an Organization.
+       * @example Organization
+       */
+      accountType: string;
+      /**
+       * @description Whether the app can reach all of the account's repositories or only selected ones: all or selected. Null when GitHub no longer reports the installation.
+       * @example selected
+       */
+      repositorySelection?: string;
+      /**
+       * @description CONNECTED when the app works, SUSPENDED when the account's owner suspended it, and REMOVED when it was uninstalled. Unsuspend the app on GitHub, or reconnect a removed one.
+       * @enum {string}
+       */
+      status: GithubAppConnectionStatus;
+    };
+    /** @description The GitHub account that installed the Grepr GitHub App. */
+    GithubAppInstall: {
+      /** @description Login of the GitHub user or organization that installed the app. */
+      accountLogin?: string;
+      /**
+       * @description Whether the account is a User or an Organization.
+       * @example Organization
+       */
+      accountType?: string;
+      /**
+       * Format: int64
+       * @description ID of the GitHub App installation.
+       * @example 12345678
+       */
+      installationId?: number;
+    };
+    /** @description A GitHub account that has the Grepr GitHub App and that you own. */
+    GithubAppInstallChoice: {
+      /** @description The account's login. */
+      accountLogin: string;
+      /** @description User for a personal account, Organization for an organization. */
+      accountType: string;
+      /** @description Send it as the choice of the complete call to connect this account. It is valid for 10 minutes, for you. Absent when the account is already connected here. */
+      choice?: string;
+      /** @description Whether an integration of your organization already uses this account. It cannot be chosen again. */
+      connectedHere: boolean;
+    };
+    /** @description Finishes connecting GitHub. Send the code and state that GitHub sent back, with the installation ID when GitHub sent one, or send only a choice from an earlier answer. */
+    GithubAppInstallCompletion: {
+      /** @description A choice from an earlier answer, to connect that GitHub account. */
+      choice?: string;
+      /** @description The code that GitHub added to the redirect. */
+      code?: string;
+      /**
+       * Format: int64
+       * @description The installation ID that GitHub added to the redirect after an install.
+       */
+      installationId?: number;
+      /** @description The state that GitHub added to the redirect. */
+      state?: string;
+    };
+    /** @description The connected integration's id, or the next step: choose one of your GitHub accounts that has the app, or install the app on another account. */
+    GithubAppInstallResult: {
+      /** @description Your GitHub accounts that have the app, including those already connected here. Empty when you own none, in which case install the app with installUrl. */
+      choices?: components["schemas"]["GithubAppInstallChoice"][];
+      /** @description The id of the created or connected integration, when GitHub is connected. */
+      id?: string;
+      /** @description GitHub's page to install the app on another account. Set whenever GitHub is not connected yet. */
+      installUrl?: string;
+    };
+    /** @description Starts a GitHub App install, for a new integration or to connect one again. */
+    GithubAppInstallStart: {
+      /** @description The GitHub MCP integration to connect again. Leave it out to create a new integration for the GitHub account that installs the app. */
+      integrationId?: string;
+    };
+    /** @description Where the browser goes to start connecting GitHub. */
+    GithubAppInstallUrl: {
+      /** @description GitHub's sign-in page for the Grepr GitHub App. It is valid for an hour, for the user who asked for it. */
+      url: string;
+    };
     /** @description The payload containing integration data. */
     GithubMcp: {
       /** @description Masked API key for the MCP server. */
       readonly apiKey?: string;
+      install?: components["schemas"]["GithubAppInstall"];
       /**
        * @description MCP server endpoint URL.
        * @example https://mcp.notion.so/v1
@@ -17848,6 +17990,19 @@ export type SchemaFinishAssignmentRequest =
 export type SchemaFrontendConfig = components["schemas"]["FrontendConfig"];
 export type SchemaGemini = components["schemas"]["Gemini"];
 export type SchemaGeoIpParser = components["schemas"]["GeoIpParser"];
+export type SchemaGithubAppConnection =
+  components["schemas"]["GithubAppConnection"];
+export type SchemaGithubAppInstall = components["schemas"]["GithubAppInstall"];
+export type SchemaGithubAppInstallChoice =
+  components["schemas"]["GithubAppInstallChoice"];
+export type SchemaGithubAppInstallCompletion =
+  components["schemas"]["GithubAppInstallCompletion"];
+export type SchemaGithubAppInstallResult =
+  components["schemas"]["GithubAppInstallResult"];
+export type SchemaGithubAppInstallStart =
+  components["schemas"]["GithubAppInstallStart"];
+export type SchemaGithubAppInstallUrl =
+  components["schemas"]["GithubAppInstallUrl"];
 export type SchemaGithubMcp = components["schemas"]["GithubMcp"];
 export type SchemaGreprApiKey = components["schemas"]["GreprApiKey"];
 export type SchemaGreprJobGraph = components["schemas"]["GreprJobGraph"];
@@ -22878,6 +23033,117 @@ export interface operations {
       };
     };
   };
+  completeInstall: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["GithubAppInstallCompletion"];
+      };
+    };
+    responses: {
+      /** @description The connected integration's id, or the choices and the install page */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["GithubAppInstallResult"];
+        };
+      };
+      /** @description The request has neither a choice nor a code and state, or the code was already used or has expired. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The state or choice is not valid, has expired, or belongs to another user, or you do not own the GitHub account of the installation. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The GitHub account is connected to another integration, here or in another Grepr organization. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description This site has no Grepr GitHub App. */
+      501: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description GitHub could not be reached; connect GitHub again. */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  startInstall: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["GithubAppInstallStart"];
+      };
+    };
+    responses: {
+      /** @description Sign-in link created */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["GithubAppInstallUrl"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Integration not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description This site has no Grepr GitHub App. */
+      501: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
   get_10: {
     parameters: {
       query?: never;
@@ -23019,6 +23285,56 @@ export interface operations {
       };
       /** @description Integration not found. */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  getConnection: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Connection retrieved */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["GithubAppConnection"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The integration does not exist or uses a token instead of the GitHub App. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description This site has no Grepr GitHub App. */
+      501: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description GitHub could not be reached. */
+      503: {
         headers: {
           [name: string]: unknown;
         };
@@ -31797,6 +32113,11 @@ export enum ExternalSourceTriggerType {
 }
 export enum GeoIpParserType {
   geoip_parser = "geoip-parser",
+}
+export enum GithubAppConnectionStatus {
+  CONNECTED = "CONNECTED",
+  SUSPENDED = "SUSPENDED",
+  REMOVED = "REMOVED",
 }
 export enum GreprPipeLogSinkType {
   grepr_pipe_log_sink = "grepr-pipe-log-sink",

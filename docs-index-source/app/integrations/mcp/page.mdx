@@ -72,6 +72,26 @@ The credential decides what the agent can do through that MCP. Grepr passes it t
 
   <Tabs.Tab>
 
+    To connect GitHub, use the Grepr GitHub App on your GitHub account or organization:
+
+    1. In the **Add MCP Server** dialog, select **GitHub MCP** from the **Type** menu.
+    1. Click **Connect GitHub**, and sign in to the Grepr GitHub App on GitHub if GitHub asks.
+    1. If the app is already installed on accounts that you own, Grepr lists them: click **Use** next to the account to connect. To use another account, click **Install on another account**.
+    1. On GitHub's install page, choose the account, select the repositories the agent works in, and install the app.
+    1. After GitHub sends you back to Grepr, the integration is connected. Grepr names it `github_` followed by the account name.
+
+    Only an owner or admin of the GitHub account can connect it. GitHub allows one installation of the app per account, and a GitHub account can be connected to one Grepr organization.
+
+    The Grepr GitHub App can read repository metadata, change repository content, pull requests, and issues, and read workflow runs and organization members. It cannot change workflow files. The agent acts as the bot of your Grepr site's GitHub App, so GitHub shows that bot as the author of the commits the agent makes.
+
+    - **Revoke access**: uninstall or suspend the Grepr GitHub App in your GitHub settings. GitHub stops the app's access immediately, and Grepr shows the integration as removed or suspended. Agents then skip the integration, though runs that start in the next 30 minutes can still try GitHub and fail.
+    - **Restore access**: unsuspend a suspended app on GitHub. For a removed app, click **Reconnect** to link the integration to a new installation.
+    - **Delete**: deleting the integration in Grepr leaves the app installed on GitHub. Uninstall it there to revoke its access.
+
+    ### Use a personal access token instead [#github-pat]
+
+    To connect with a personal access token, click **Use a personal access token instead** in the dialog and complete these fields:
+
     | Field | Value |
     |---|---|
     | **MCP Server URL** | `https://api.githubcopilot.com/mcp/`, or your GitHub Enterprise MCP endpoint. |
