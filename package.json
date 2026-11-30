@@ -1,6 +1,6 @@
 {
   "name": "@grepr/cli",
-  "version": "1.15.4-gd6fe401",
+  "version": "1.15.4-gbda932f",
   "description": "Official Grepr CLI tool for submitting synchronous batch jobs with OAuth authentication",
   "main": "build/dist/grepr.js",
   "type": "module",

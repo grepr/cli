@@ -23,7 +23,9 @@ The calling intent skill provides `<JOB_ID>` (the live job to edit) and a patch
 file (prefer `patch-<short-tag>.json`). If you arrived without both, the
 caller's logic is incomplete — bounce back to the intent skill; do not ask the
 user for a patch. Use a unique filename per request/op so edits never clobber
-each other — see "Files used/generated" in reference.md.
+each other — see "Files used/generated" in reference.md. Keep the patch, plan
+and draft files once written; don't delete, move or rename them to tidy up. The
+plan names its patch file, apply reads the plan, and the user reviews all three.
 
 ## Draft mechanics
 

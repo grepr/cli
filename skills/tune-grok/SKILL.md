@@ -1,6 +1,6 @@
 ---
 description: Diagnose and fix broken grok parsing on a Grepr pipeline when log messages stay unparsed in `message` instead of becoming structured attributes — samples unparsed logs, authors a grok pattern, adds a rule to an existing grok parser or inserts a new grok-parser vertex, and routes through test-pipeline-change. Use for "tune grok", "fix grok", "logs not parsing", "grok not matching", "extract attributes from logs".
-allowed-tools: Bash(grepr query), Bash(grepr grok:parse), Bash(grepr job:get), Bash(grepr --conf * query), Bash(grepr --conf * grok:parse), Bash(grepr --conf * job:get), grepr:describe-pipeline, grepr:test-pipeline-change, grepr:build-grok, grepr:query
+allowed-tools: Bash(grepr query), Bash(jq), Bash(grepr grok:parse), Bash(grepr job:get), Bash(grepr --conf * query), Bash(grepr --conf * grok:parse), Bash(grepr --conf * job:get), grepr:describe-pipeline, grepr:test-pipeline-change, grepr:build-grok, grepr:query
 ---
 
 # Tune Grok Parsing
@@ -61,12 +61,20 @@ actual values, not just match rate. Check each capture name against the remapper
 `messageReservedAttributes` / `…Paths` and the `service`/`host`/`status`/`timestamp`/
 `traceId` reserved sets, plus the reducer's `partitionByAttributes` /
 `partitionByAttributePaths` (all visible in `describe-pipeline` or `job:get --resolved`).
+Also check the attributes the target logs already carry, which no config shows:
+
+```bash
+jq -r '(.attributes // .data.attributes // {}) | keys[]' grok-samples-<tag>.ndjson | sort | uniq -c
+```
+
 Frequent offenders: `service`, `host`, `status`, `timestamp`, `level`, `severity`,
 `trace_id`.
 
 On a collision, rename the capture before going further (prefix with the domain, e.g.
-`http_status_code` instead of `status`). When you rename a user-requested field name,
-say so before the test step, not in the final summary — one line is enough:
+`http_status_code` instead of `status`). This holds when the user names the field: asked
+to extract `status`, they want the value from `message`, not a corrupted `status`. When you
+rename a user-requested field name, say so before the test step, not in the final
+summary — one line is enough:
 
 > "I'm renaming `status` → `http_status_code` because the remapper already claims
 > `status`; the collision would make a mixed-type array on every log. Reply if you'd
@@ -112,9 +120,23 @@ approval, and applies. Verify in the draft output:
 | Non-matching logs unchanged | The parser didn't disturb logs it shouldn't touch |
 | Reduction % | Unchanged or slightly better |
 
-Verify the mixed-type-array case explicitly even though step 3 should make it redundant:
-grep the patched draft for `"<your-capture-name>": [` on each captured field; any match
-means a collision slipped through.
+Check every capture in the draft before you call the change verified. Draft records keep
+their attributes at `.data.attributes`; pick a literal that only the target logs' `message`
+contains (e.g. `HTTP/1.1` or `latency_ms=`):
+
+```bash
+jq -c 'select(.data?) | .data | select((.message // "") | test("<literal>"))
+  | {captured: (.attributes | has("<capture>")), type: (.attributes["<capture>"] | type)}' \
+  draft-<tag>.ndjson | sort | uniq -c
+```
+
+Run it once per capture. Most target logs must show `captured: true` with a scalar type
+(`string` or `number`). Any other result means the change does not work yet, however
+clean the plan looked. Fix it and draft again, and don't report it as verified:
+
+- `captured: false`: the parser does not see these logs (its predicate or input field,
+  step 4), or the pattern does not match them (re-run `grok:parse` on the samples).
+- `type: "array"`: a collision the pre-check missed. Rename the capture and retest.
 
 ## Common failure modes
 
