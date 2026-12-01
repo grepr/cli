@@ -1490,8 +1490,9 @@ export interface paths {
     };
     get?: never;
     /**
-     * Creates or updates a Datadog integration api key
-     * @description Creates an API key for a Datadog integration if it doesn't exist and updates it otherwise.  If the key is updated while the integration is being used by a pipeline, the  new key will be picked at pipeline restart, rescaling or an update.  Ingestion supports the previous and the updated key for up to 24 hours of  a key update. Make sure to change the key used by the agents to send data within  24 hours of an update for a seamless transition
+     * Creates or updates a Datadog integration api key (deprecated)
+     * @deprecated
+     * @description Deprecated: use the api-key-map endpoints. Makes the key the integration's mainKey, checked with Datadog first when validateKeysOnSave is on, and keeps the key it replaces as previousMainKey, so agents can still send with it. Saving the same key again removes previousMainKey.
      */
     put: operations["upsertDatadogApiKey"];
     post?: never;
@@ -1499,6 +1500,42 @@ export interface paths {
     options?: never;
     head?: never;
     patch?: never;
+    trace?: never;
+  };
+  "/v1/integrations/datadog/{id}/api-key-map": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List the keys
+     * @description Returns every key in the map, by name, with its masked value and when it was set. The ETag header is the map's version tag, for If-Match on a later write.
+     */
+    get: operations["getDatadogApiKeyMap"];
+    /**
+     * Replace the keys
+     * @description Replaces the map with these names and values; it must include mainKey. A name left out is removed, previousMainKey included, which can only be kept at its value.
+     */
+    put: operations["putDatadogApiKeyMap"];
+    /**
+     * Copy and generate keys
+     * @description Copies values between names, reading the map as it was before the request, and generates random values for new names. Generated values are returned once, in this response. Copying a key to mainKey makes it the key Grepr sends with.
+     */
+    post: operations["postDatadogApiKeyMap"];
+    /**
+     * Remove keys
+     * @description Removes the keys named by repeated name parameters, which can't include mainKey, or, with deleteAll=true, every key but mainKey. In a map whose mainKey is optional, Datadog's client tokens, deleteAll=true removes mainKey too and empties the map.
+     */
+    delete: operations["deleteDatadogApiKeyMap"];
+    options?: never;
+    head?: never;
+    /**
+     * Add or change keys
+     * @description Adds the names given or changes their values, and leaves the other keys. A map's first write must set mainKey.
+     */
+    patch: operations["patchDatadogApiKeyMap"];
     trace?: never;
   };
   "/v1/integrations/datadog/{id}/api-keys": {
@@ -1510,8 +1547,9 @@ export interface paths {
     };
     get?: never;
     /**
-     * Set a Datadog integration's API keys
-     * @description Replaces the integration's entire set of API keys in one atomic write. Existing keys are referenced by id (kept or rotated), new keys carry only a value, and omitted keys are removed; one key is marked as the send key used to write data back to Datadog. If any key is rejected the existing set is left unchanged. All keys are accepted for inbound telemetry. Requires the organization to have multiple Datadog API keys enabled. Adding, removing, relabeling, or rotating a key other than the send key is allowed while the integration's pipeline is running; a change that affects the send key (which key it is, or its value) requires the pipeline to be stopped, since the running pipeline keeps using it.
+     * Set a Datadog integration's API keys (deprecated)
+     * @deprecated
+     * @description Deprecated: use the api-key-map endpoints. Replaces the integration's entire set of API keys in one write. Existing keys are referenced by id (kept or rotated), new keys carry only a value, and omitted keys are removed at once; the first key marked as the send key, else the first key, becomes mainKey, the one Grepr sends to Datadog with. New and rotated keys are checked with Datadog when validateKeysOnSave is on, and if any is rejected the set is left unchanged. All keys are accepted for inbound telemetry.
      */
     put: operations["setDatadogApiKeys"];
     post?: never;
@@ -1574,19 +1612,57 @@ export interface paths {
     };
     get?: never;
     /**
-     * Creates or updates a Datadog browser integration client token
-     * @description Creates a client token for a Datadog browser integration if it doesn't exist and updates it otherwise.
+     * Creates or updates a Datadog browser integration client token (deprecated)
+     * @deprecated
+     * @description Deprecated: use the client-tokens endpoints. Makes the token the client-token map's mainKey, checked with Datadog first when validateKeysOnSave is on, and keeps the token it replaces as previousMainKey.
      */
     put: operations["upsertClientToken-hidden"];
     post?: never;
     /**
-     * Delete a Datadog browser integration client token
-     * @description Deletes a Datadog browser integration client token. No-op if already deleted.
+     * Delete a Datadog browser integration client token (deprecated)
+     * @deprecated
+     * @description Deprecated: use the client-tokens endpoints. Removes every client token, as their deleteAll does. Refused while a pipeline uses the integration.
      */
     delete: operations["deleteClientToken-hidden"];
     options?: never;
     head?: never;
     patch?: never;
+    trace?: never;
+  };
+  "/v1/integrations/datadog/{id}/client-tokens": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List the keys
+     * @description Returns every key in the map, by name, with its masked value and when it was set. The ETag header is the map's version tag, for If-Match on a later write.
+     */
+    get: operations["getDatadogClientTokens"];
+    /**
+     * Replace the keys
+     * @description Replaces the map with these names and values; it must include mainKey. A name left out is removed, previousMainKey included, which can only be kept at its value.
+     */
+    put: operations["putDatadogClientTokens"];
+    /**
+     * Copy and generate keys
+     * @description Copies values between names, reading the map as it was before the request, and generates random values for new names. Generated values are returned once, in this response. Copying a key to mainKey makes it the key Grepr sends with.
+     */
+    post: operations["postDatadogClientTokens"];
+    /**
+     * Remove keys
+     * @description Removes the keys named by repeated name parameters, which can't include mainKey, or, with deleteAll=true, every key but mainKey. In a map whose mainKey is optional, Datadog's client tokens, deleteAll=true removes mainKey too and empties the map.
+     */
+    delete: operations["deleteDatadogClientTokens"];
+    options?: never;
+    head?: never;
+    /**
+     * Add or change keys
+     * @description Adds the names given or changes their values, and leaves the other keys. A map's first write must set mainKey.
+     */
+    patch: operations["patchDatadogClientTokens"];
     trace?: never;
   };
   "/v1/integrations/datadog/{id}/exceptions": {
@@ -2164,8 +2240,9 @@ export interface paths {
     };
     get?: never;
     /**
-     * Creates or updates a NewRelic integration api key
-     * @description Creates an API key for a NewRelic integration if it doesn't exist and updates it otherwise. If the key is updated while the integration is being used by a pipeline, the new key will be picked at pipeline restart, rescaling or an update. Ingestion supports the previous and the updated key for up to 24 hours of a key update. Make sure to change the key used by the agents to send data within 24 hours of an update for a seamless transition
+     * Creates or updates a NewRelic integration license key (deprecated)
+     * @deprecated
+     * @description Deprecated: use the license-keys endpoints. Makes the key the integration's mainKey, checked with New Relic first, and keeps the key it replaces as previousMainKey, which ingestion keeps accepting until it is removed. Every other key in the map stays.
      */
     put: operations["upsertNewRelicLicenseKey"];
     post?: never;
@@ -2173,6 +2250,42 @@ export interface paths {
     options?: never;
     head?: never;
     patch?: never;
+    trace?: never;
+  };
+  "/v1/integrations/newrelic/{id}/license-keys": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List the keys
+     * @description Returns every key in the map, by name, with its masked value and when it was set. The ETag header is the map's version tag, for If-Match on a later write.
+     */
+    get: operations["getNewRelicLicenseKeys"];
+    /**
+     * Replace the keys
+     * @description Replaces the map with these names and values; it must include mainKey. A name left out is removed, previousMainKey included, which can only be kept at its value.
+     */
+    put: operations["putNewRelicLicenseKeys"];
+    /**
+     * Copy and generate keys
+     * @description Copies values between names, reading the map as it was before the request, and generates random values for new names. Generated values are returned once, in this response. Copying a key to mainKey makes it the key Grepr sends with.
+     */
+    post: operations["postNewRelicLicenseKeys"];
+    /**
+     * Remove keys
+     * @description Removes the keys named by repeated name parameters, which can't include mainKey, or, with deleteAll=true, every key but mainKey. In a map whose mainKey is optional, Datadog's client tokens, deleteAll=true removes mainKey too and empties the map.
+     */
+    delete: operations["deleteNewRelicLicenseKeys"];
+    options?: never;
+    head?: never;
+    /**
+     * Add or change keys
+     * @description Adds the names given or changes their values, and leaves the other keys. A map's first write must set mainKey.
+     */
+    patch: operations["patchNewRelicLicenseKeys"];
     trace?: never;
   };
   "/v1/integrations/newrelic/{id}/with-exceptions": {
@@ -2377,6 +2490,42 @@ export interface paths {
     options?: never;
     head?: never;
     patch?: never;
+    trace?: never;
+  };
+  "/v1/integrations/otlp/{id}/tokens": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List the keys
+     * @description Returns every key in the map, by name, with its masked value and when it was set. The ETag header is the map's version tag, for If-Match on a later write.
+     */
+    get: operations["getOtlpTokens"];
+    /**
+     * Replace the keys
+     * @description Replaces the map with these names and values; it must include mainKey. A name left out is removed, previousMainKey included, which can only be kept at its value.
+     */
+    put: operations["putOtlpTokens"];
+    /**
+     * Copy and generate keys
+     * @description Copies values between names, reading the map as it was before the request, and generates random values for new names. Generated values are returned once, in this response. Copying a key to mainKey makes it the key Grepr sends with.
+     */
+    post: operations["postOtlpTokens"];
+    /**
+     * Remove keys
+     * @description Removes the keys named by repeated name parameters, which can't include mainKey, or, with deleteAll=true, every key but mainKey. In a map whose mainKey is optional, Datadog's client tokens, deleteAll=true removes mainKey too and empties the map.
+     */
+    delete: operations["deleteOtlpTokens"];
+    options?: never;
+    head?: never;
+    /**
+     * Add or change keys
+     * @description Adds the names given or changes their values, and leaves the other keys. A map's first write must set mainKey.
+     */
+    patch: operations["patchOtlpTokens"];
     trace?: never;
   };
   "/v1/integrations/pagerduty-mcp": {
@@ -2745,8 +2894,9 @@ export interface paths {
     };
     get?: never;
     /**
-     * Creates or updates a Splunk integration auth token
-     * @description Creates an HEC API auth token for a Splunk integration if it doesn't exist and updates it otherwise.  If the key is updated while the integration is being used by a pipeline, the  new key will be picked at pipeline restart, rescaling or an update.  Ingestion supports the previous and the updated key for up to 24 hours of  a key update. Make sure to change the key used by the agents to send data within  24 hours of an update for a seamless transition
+     * Creates or updates a Splunk integration auth token (deprecated)
+     * @deprecated
+     * @description Deprecated: use the auth-tokens endpoints. Makes the HEC token the integration's mainKey, checked with Splunk first, and keeps the token it replaces as previousMainKey, which ingestion keeps accepting until it is removed. Every other token in the map stays. A pipeline using the integration picks up the new token at its restart, rescaling or update.
      */
     put: operations["upsertSplunkAuthToken"];
     post?: never;
@@ -2754,6 +2904,42 @@ export interface paths {
     options?: never;
     head?: never;
     patch?: never;
+    trace?: never;
+  };
+  "/v1/integrations/splunk/{id}/auth-tokens": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List the keys
+     * @description Returns every key in the map, by name, with its masked value and when it was set. The ETag header is the map's version tag, for If-Match on a later write.
+     */
+    get: operations["getSplunkAuthTokens"];
+    /**
+     * Replace the keys
+     * @description Replaces the map with these names and values; it must include mainKey. A name left out is removed, previousMainKey included, which can only be kept at its value.
+     */
+    put: operations["putSplunkAuthTokens"];
+    /**
+     * Copy and generate keys
+     * @description Copies values between names, reading the map as it was before the request, and generates random values for new names. Generated values are returned once, in this response. Copying a key to mainKey makes it the key Grepr sends with.
+     */
+    post: operations["postSplunkAuthTokens"];
+    /**
+     * Remove keys
+     * @description Removes the keys named by repeated name parameters, which can't include mainKey, or, with deleteAll=true, every key but mainKey. In a map whose mainKey is optional, Datadog's client tokens, deleteAll=true removes mainKey too and empties the map.
+     */
+    delete: operations["deleteSplunkAuthTokens"];
+    options?: never;
+    head?: never;
+    /**
+     * Add or change keys
+     * @description Adds the names given or changes their values, and leaves the other keys. A map's first write must set mainKey.
+     */
+    patch: operations["patchSplunkAuthTokens"];
     trace?: never;
   };
   "/v1/integrations/splunk/{id}/exceptions": {
@@ -2877,8 +3063,9 @@ export interface paths {
     };
     get?: never;
     /**
-     * Creates or updates the endpoint for the SumoLogic integration
-     * @description Sets the endpoint for a SumoLogic integration if it doesn't exist and updates it otherwise. If the key is updated while the integration is being used by a pipeline, the new key will be picked at pipeline restart, rescaling or an update. Ingestion supports the previous and the updated key for up to 24 hours of a key update. Make sure to change the key used by the agents to send data within 24 hours of an update for a seamless transition
+     * Creates or updates the endpoint for the SumoLogic integration (deprecated)
+     * @deprecated
+     * @description Deprecated: use the endpoints list at /v1/integrations/sumo/{id}/endpoints. Makes the collector URL the integration's mainKey, checked for Sumo's format first, and keeps the URL it replaces as previousMainKey, whose collector code ingestion keeps accepting until it is removed. Every other URL in the map stays. A pipeline using the integration picks up the new URL at its restart, rescaling or update.
      */
     put: operations["upsertSumoEndpoint"];
     post?: never;
@@ -2886,6 +3073,42 @@ export interface paths {
     options?: never;
     head?: never;
     patch?: never;
+    trace?: never;
+  };
+  "/v1/integrations/sumo/{id}/endpoints": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List the keys
+     * @description Returns every key in the map, by name, with its masked value and when it was set. The ETag header is the map's version tag, for If-Match on a later write.
+     */
+    get: operations["getSumoEndpoints"];
+    /**
+     * Replace the keys
+     * @description Replaces the map with these names and values; it must include mainKey. A name left out is removed, previousMainKey included, which can only be kept at its value.
+     */
+    put: operations["putSumoEndpoints"];
+    /**
+     * Copy and generate keys
+     * @description Copies values between names, reading the map as it was before the request, and generates random values for new names. Generated values are returned once, in this response. Copying a key to mainKey makes it the key Grepr sends with.
+     */
+    post: operations["postSumoEndpoints"];
+    /**
+     * Remove keys
+     * @description Removes the keys named by repeated name parameters, which can't include mainKey, or, with deleteAll=true, every key but mainKey. In a map whose mainKey is optional, Datadog's client tokens, deleteAll=true removes mainKey too and empties the map.
+     */
+    delete: operations["deleteSumoEndpoints"];
+    options?: never;
+    head?: never;
+    /**
+     * Add or change keys
+     * @description Adds the names given or changes their values, and leaves the other keys. A map's first write must set mainKey.
+     */
+    patch: operations["patchSumoEndpoints"];
     trace?: never;
   };
   "/v1/integrations/webhooks": {
@@ -6132,7 +6355,7 @@ export interface components {
        * @example k_7f3a
        */
       keyId?: string;
-      /** @description User-supplied display name for the key, purely informational. Omitting it clears any existing label. */
+      /** @description The key's label, which names it in the integration's API-key map when it is a valid key name (1 to 64 letters, digits, '.', '_' or '-') that no other key uses; otherwise the key is named by its id. */
       label?: string;
       /** @description Whether this key is used to send data back to Datadog */
       sendKey?: boolean;
@@ -9993,6 +10216,73 @@ export interface components {
        * @description About how many values the key takes; at least the values listed.
        */
       values?: number;
+    };
+    /** @description Copy keys between names and generate keys for new names */
+    KeyMapPostRequest: {
+      /**
+       * @description Target name to source name; copies read the map as it was before the request
+       * @default {}
+       * @example {
+       *       "mainKey": "prod-lambda"
+       *     }
+       */
+      copyFrom?: {
+        [key: string]: string;
+      };
+      /**
+       * @description New names to generate random values for
+       * @default []
+       * @example [
+       *       "staging"
+       *     ]
+       */
+      generate?: string[];
+    };
+    /** @description An integration's key map */
+    KeyMapView: {
+      /**
+       * @description The keys, in stored order; empty before the integration's first key
+       * @default []
+       */
+      keys?: components["schemas"]["KeyView"][];
+    };
+    /** @description An integration's key map after a write */
+    KeyMapWriteResult: {
+      /**
+       * @description Generated values by name, for the names a POST asked to generate. Returned only once
+       * @default {}
+       */
+      generated?: {
+        [key: string]: string;
+      };
+      /**
+       * @description The keys after the write, in stored order
+       * @default []
+       */
+      keys?: components["schemas"]["KeyView"][];
+      /**
+       * @description Problems that didn't stop the write; the next write retries what they describe
+       * @default []
+       */
+      warnings?: string[];
+    };
+    /** @description One key of an integration's key map */
+    KeyView: {
+      /**
+       * Format: date-time
+       * @description When the key's value was set; absent for a value saved before key maps
+       */
+      createdAt?: string;
+      /**
+       * @description The key's value, masked but for its last two characters
+       * @example **a1
+       */
+      maskedValue?: string;
+      /**
+       * @description The key's name in the map
+       * @example prod-lambda
+       */
+      name?: string;
     };
     /** @description Strategy to read files created after the current job start time */
     LatestReadingStrategy: {
@@ -18169,6 +18459,12 @@ export type SchemaJsonLogEventMapper =
 export type SchemaJsonLogProcessor = components["schemas"]["JsonLogProcessor"];
 export type SchemaJsonNode = components["schemas"]["JsonNode"];
 export type SchemaKey = components["schemas"]["Key"];
+export type SchemaKeyMapPostRequest =
+  components["schemas"]["KeyMapPostRequest"];
+export type SchemaKeyMapView = components["schemas"]["KeyMapView"];
+export type SchemaKeyMapWriteResult =
+  components["schemas"]["KeyMapWriteResult"];
+export type SchemaKeyView = components["schemas"]["KeyView"];
 export type SchemaLatestReadingStrategy =
   components["schemas"]["LatestReadingStrategy"];
 export type SchemaLinkMemoryRequest =
@@ -22391,6 +22687,341 @@ export interface operations {
       };
     };
   };
+  getDatadogApiKeyMap: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The keys */
+      200: {
+        headers: {
+          /** @description The map's version tag */
+          ETag?: unknown;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["KeyMapView"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Integration not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The secrets store didn't answer in time; retry */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  putDatadogApiKeyMap: {
+    parameters: {
+      query?: {
+        force?: boolean;
+      };
+      header?: {
+        "If-Match"?: string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": {
+          [key: string]: string;
+        };
+      };
+    };
+    responses: {
+      /** @description The keys after the write */
+      200: {
+        headers: {
+          /** @description The map's version tag */
+          ETag?: unknown;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["KeyMapWriteResult"];
+        };
+      };
+      /** @description A rule refused the request, or the vendor refused the new mainKey */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Integration not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Over the key limit, or the keys changed during the vendor check */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description If-Match names an older version */
+      412: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The secrets store didn't answer in time; retry */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  postDatadogApiKeyMap: {
+    parameters: {
+      query?: {
+        force?: boolean;
+      };
+      header?: {
+        "If-Match"?: string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["KeyMapPostRequest"];
+      };
+    };
+    responses: {
+      /** @description The keys after the write, and the generated values */
+      200: {
+        headers: {
+          /** @description The map's version tag */
+          ETag?: unknown;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["KeyMapWriteResult"];
+        };
+      };
+      /** @description A rule refused the request, or the vendor refused the new mainKey */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The integration, or a key copied from, doesn't exist */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Over the key limit, or the keys changed during the vendor check */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description If-Match names an older version */
+      412: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The secrets store didn't answer in time; retry */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  deleteDatadogApiKeyMap: {
+    parameters: {
+      query?: {
+        name?: string[];
+        deleteAll?: boolean;
+      };
+      header?: {
+        "If-Match"?: string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The keys after the write */
+      200: {
+        headers: {
+          /** @description The map's version tag */
+          ETag?: unknown;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["KeyMapWriteResult"];
+        };
+      };
+      /** @description Neither or both of name and deleteAll, or mainKey named */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The integration, or a named key, doesn't exist */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description If-Match names an older version */
+      412: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The secrets store didn't answer in time; retry */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  patchDatadogApiKeyMap: {
+    parameters: {
+      query?: {
+        force?: boolean;
+      };
+      header?: {
+        "If-Match"?: string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": {
+          [key: string]: string;
+        };
+      };
+    };
+    responses: {
+      /** @description The keys after the write */
+      200: {
+        headers: {
+          /** @description The map's version tag */
+          ETag?: unknown;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["KeyMapWriteResult"];
+        };
+      };
+      /** @description A rule refused the request, or the vendor refused the new mainKey */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Integration not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Over the key limit, or the keys changed during the vendor check */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description If-Match names an older version */
+      412: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The secrets store didn't answer in time; retry */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
   setDatadogApiKeys: {
     parameters: {
       query?: never;
@@ -22629,6 +23260,341 @@ export interface operations {
       };
       /** @description Integration not found. */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  getDatadogClientTokens: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The keys */
+      200: {
+        headers: {
+          /** @description The map's version tag */
+          ETag?: unknown;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["KeyMapView"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Integration not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The secrets store didn't answer in time; retry */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  putDatadogClientTokens: {
+    parameters: {
+      query?: {
+        force?: boolean;
+      };
+      header?: {
+        "If-Match"?: string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": {
+          [key: string]: string;
+        };
+      };
+    };
+    responses: {
+      /** @description The keys after the write */
+      200: {
+        headers: {
+          /** @description The map's version tag */
+          ETag?: unknown;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["KeyMapWriteResult"];
+        };
+      };
+      /** @description A rule refused the request, or the vendor refused the new mainKey */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Integration not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Over the key limit, or the keys changed during the vendor check */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description If-Match names an older version */
+      412: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The secrets store didn't answer in time; retry */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  postDatadogClientTokens: {
+    parameters: {
+      query?: {
+        force?: boolean;
+      };
+      header?: {
+        "If-Match"?: string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["KeyMapPostRequest"];
+      };
+    };
+    responses: {
+      /** @description The keys after the write, and the generated values */
+      200: {
+        headers: {
+          /** @description The map's version tag */
+          ETag?: unknown;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["KeyMapWriteResult"];
+        };
+      };
+      /** @description A rule refused the request, or the vendor refused the new mainKey */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The integration, or a key copied from, doesn't exist */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Over the key limit, or the keys changed during the vendor check */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description If-Match names an older version */
+      412: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The secrets store didn't answer in time; retry */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  deleteDatadogClientTokens: {
+    parameters: {
+      query?: {
+        name?: string[];
+        deleteAll?: boolean;
+      };
+      header?: {
+        "If-Match"?: string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The keys after the write */
+      200: {
+        headers: {
+          /** @description The map's version tag */
+          ETag?: unknown;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["KeyMapWriteResult"];
+        };
+      };
+      /** @description Neither or both of name and deleteAll, or mainKey named */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The integration, or a named key, doesn't exist */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description If-Match names an older version */
+      412: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The secrets store didn't answer in time; retry */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  patchDatadogClientTokens: {
+    parameters: {
+      query?: {
+        force?: boolean;
+      };
+      header?: {
+        "If-Match"?: string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": {
+          [key: string]: string;
+        };
+      };
+    };
+    responses: {
+      /** @description The keys after the write */
+      200: {
+        headers: {
+          /** @description The map's version tag */
+          ETag?: unknown;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["KeyMapWriteResult"];
+        };
+      };
+      /** @description A rule refused the request, or the vendor refused the new mainKey */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Integration not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Over the key limit, or the keys changed during the vendor check */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description If-Match names an older version */
+      412: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The secrets store didn't answer in time; retry */
+      503: {
         headers: {
           [name: string]: unknown;
         };
@@ -24327,6 +25293,341 @@ export interface operations {
       };
     };
   };
+  getNewRelicLicenseKeys: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The keys */
+      200: {
+        headers: {
+          /** @description The map's version tag */
+          ETag?: unknown;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["KeyMapView"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Integration not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The secrets store didn't answer in time; retry */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  putNewRelicLicenseKeys: {
+    parameters: {
+      query?: {
+        force?: boolean;
+      };
+      header?: {
+        "If-Match"?: string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": {
+          [key: string]: string;
+        };
+      };
+    };
+    responses: {
+      /** @description The keys after the write */
+      200: {
+        headers: {
+          /** @description The map's version tag */
+          ETag?: unknown;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["KeyMapWriteResult"];
+        };
+      };
+      /** @description A rule refused the request, or the vendor refused the new mainKey */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Integration not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Over the key limit, or the keys changed during the vendor check */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description If-Match names an older version */
+      412: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The secrets store didn't answer in time; retry */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  postNewRelicLicenseKeys: {
+    parameters: {
+      query?: {
+        force?: boolean;
+      };
+      header?: {
+        "If-Match"?: string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["KeyMapPostRequest"];
+      };
+    };
+    responses: {
+      /** @description The keys after the write, and the generated values */
+      200: {
+        headers: {
+          /** @description The map's version tag */
+          ETag?: unknown;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["KeyMapWriteResult"];
+        };
+      };
+      /** @description A rule refused the request, or the vendor refused the new mainKey */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The integration, or a key copied from, doesn't exist */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Over the key limit, or the keys changed during the vendor check */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description If-Match names an older version */
+      412: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The secrets store didn't answer in time; retry */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  deleteNewRelicLicenseKeys: {
+    parameters: {
+      query?: {
+        name?: string[];
+        deleteAll?: boolean;
+      };
+      header?: {
+        "If-Match"?: string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The keys after the write */
+      200: {
+        headers: {
+          /** @description The map's version tag */
+          ETag?: unknown;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["KeyMapWriteResult"];
+        };
+      };
+      /** @description Neither or both of name and deleteAll, or mainKey named */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The integration, or a named key, doesn't exist */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description If-Match names an older version */
+      412: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The secrets store didn't answer in time; retry */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  patchNewRelicLicenseKeys: {
+    parameters: {
+      query?: {
+        force?: boolean;
+      };
+      header?: {
+        "If-Match"?: string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": {
+          [key: string]: string;
+        };
+      };
+    };
+    responses: {
+      /** @description The keys after the write */
+      200: {
+        headers: {
+          /** @description The map's version tag */
+          ETag?: unknown;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["KeyMapWriteResult"];
+        };
+      };
+      /** @description A rule refused the request, or the vendor refused the new mainKey */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Integration not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Over the key limit, or the keys changed during the vendor check */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description If-Match names an older version */
+      412: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The secrets store didn't answer in time; retry */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
   getNewRelicIntegrationWithExceptions: {
     parameters: {
       query?: never;
@@ -24887,6 +26188,341 @@ export interface operations {
       };
       /** @description Integration not found. */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  getOtlpTokens: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The keys */
+      200: {
+        headers: {
+          /** @description The map's version tag */
+          ETag?: unknown;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["KeyMapView"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Integration not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The secrets store didn't answer in time; retry */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  putOtlpTokens: {
+    parameters: {
+      query?: {
+        force?: boolean;
+      };
+      header?: {
+        "If-Match"?: string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": {
+          [key: string]: string;
+        };
+      };
+    };
+    responses: {
+      /** @description The keys after the write */
+      200: {
+        headers: {
+          /** @description The map's version tag */
+          ETag?: unknown;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["KeyMapWriteResult"];
+        };
+      };
+      /** @description A rule refused the request, or the vendor refused the new mainKey */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Integration not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Over the key limit, or the keys changed during the vendor check */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description If-Match names an older version */
+      412: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The secrets store didn't answer in time; retry */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  postOtlpTokens: {
+    parameters: {
+      query?: {
+        force?: boolean;
+      };
+      header?: {
+        "If-Match"?: string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["KeyMapPostRequest"];
+      };
+    };
+    responses: {
+      /** @description The keys after the write, and the generated values */
+      200: {
+        headers: {
+          /** @description The map's version tag */
+          ETag?: unknown;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["KeyMapWriteResult"];
+        };
+      };
+      /** @description A rule refused the request, or the vendor refused the new mainKey */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The integration, or a key copied from, doesn't exist */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Over the key limit, or the keys changed during the vendor check */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description If-Match names an older version */
+      412: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The secrets store didn't answer in time; retry */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  deleteOtlpTokens: {
+    parameters: {
+      query?: {
+        name?: string[];
+        deleteAll?: boolean;
+      };
+      header?: {
+        "If-Match"?: string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The keys after the write */
+      200: {
+        headers: {
+          /** @description The map's version tag */
+          ETag?: unknown;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["KeyMapWriteResult"];
+        };
+      };
+      /** @description Neither or both of name and deleteAll, or mainKey named */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The integration, or a named key, doesn't exist */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description If-Match names an older version */
+      412: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The secrets store didn't answer in time; retry */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  patchOtlpTokens: {
+    parameters: {
+      query?: {
+        force?: boolean;
+      };
+      header?: {
+        "If-Match"?: string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": {
+          [key: string]: string;
+        };
+      };
+    };
+    responses: {
+      /** @description The keys after the write */
+      200: {
+        headers: {
+          /** @description The map's version tag */
+          ETag?: unknown;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["KeyMapWriteResult"];
+        };
+      };
+      /** @description A rule refused the request, or the vendor refused the new mainKey */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Integration not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Over the key limit, or the keys changed during the vendor check */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description If-Match names an older version */
+      412: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The secrets store didn't answer in time; retry */
+      503: {
         headers: {
           [name: string]: unknown;
         };
@@ -25992,6 +27628,341 @@ export interface operations {
       };
     };
   };
+  getSplunkAuthTokens: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The keys */
+      200: {
+        headers: {
+          /** @description The map's version tag */
+          ETag?: unknown;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["KeyMapView"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Integration not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The secrets store didn't answer in time; retry */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  putSplunkAuthTokens: {
+    parameters: {
+      query?: {
+        force?: boolean;
+      };
+      header?: {
+        "If-Match"?: string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": {
+          [key: string]: string;
+        };
+      };
+    };
+    responses: {
+      /** @description The keys after the write */
+      200: {
+        headers: {
+          /** @description The map's version tag */
+          ETag?: unknown;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["KeyMapWriteResult"];
+        };
+      };
+      /** @description A rule refused the request, or the vendor refused the new mainKey */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Integration not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Over the key limit, or the keys changed during the vendor check */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description If-Match names an older version */
+      412: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The secrets store didn't answer in time; retry */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  postSplunkAuthTokens: {
+    parameters: {
+      query?: {
+        force?: boolean;
+      };
+      header?: {
+        "If-Match"?: string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["KeyMapPostRequest"];
+      };
+    };
+    responses: {
+      /** @description The keys after the write, and the generated values */
+      200: {
+        headers: {
+          /** @description The map's version tag */
+          ETag?: unknown;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["KeyMapWriteResult"];
+        };
+      };
+      /** @description A rule refused the request, or the vendor refused the new mainKey */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The integration, or a key copied from, doesn't exist */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Over the key limit, or the keys changed during the vendor check */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description If-Match names an older version */
+      412: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The secrets store didn't answer in time; retry */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  deleteSplunkAuthTokens: {
+    parameters: {
+      query?: {
+        name?: string[];
+        deleteAll?: boolean;
+      };
+      header?: {
+        "If-Match"?: string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The keys after the write */
+      200: {
+        headers: {
+          /** @description The map's version tag */
+          ETag?: unknown;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["KeyMapWriteResult"];
+        };
+      };
+      /** @description Neither or both of name and deleteAll, or mainKey named */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The integration, or a named key, doesn't exist */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description If-Match names an older version */
+      412: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The secrets store didn't answer in time; retry */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  patchSplunkAuthTokens: {
+    parameters: {
+      query?: {
+        force?: boolean;
+      };
+      header?: {
+        "If-Match"?: string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": {
+          [key: string]: string;
+        };
+      };
+    };
+    responses: {
+      /** @description The keys after the write */
+      200: {
+        headers: {
+          /** @description The map's version tag */
+          ETag?: unknown;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["KeyMapWriteResult"];
+        };
+      };
+      /** @description A rule refused the request, or the vendor refused the new mainKey */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Integration not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Over the key limit, or the keys changed during the vendor check */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description If-Match names an older version */
+      412: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The secrets store didn't answer in time; retry */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
   getSplunkIntegrationExceptions: {
     parameters: {
       query?: {
@@ -26323,6 +28294,341 @@ export interface operations {
       };
       /** @description Integration not found. */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  getSumoEndpoints: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The keys */
+      200: {
+        headers: {
+          /** @description The map's version tag */
+          ETag?: unknown;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["KeyMapView"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Integration not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The secrets store didn't answer in time; retry */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  putSumoEndpoints: {
+    parameters: {
+      query?: {
+        force?: boolean;
+      };
+      header?: {
+        "If-Match"?: string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": {
+          [key: string]: string;
+        };
+      };
+    };
+    responses: {
+      /** @description The keys after the write */
+      200: {
+        headers: {
+          /** @description The map's version tag */
+          ETag?: unknown;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["KeyMapWriteResult"];
+        };
+      };
+      /** @description A rule refused the request, or the vendor refused the new mainKey */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Integration not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Over the key limit, or the keys changed during the vendor check */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description If-Match names an older version */
+      412: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The secrets store didn't answer in time; retry */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  postSumoEndpoints: {
+    parameters: {
+      query?: {
+        force?: boolean;
+      };
+      header?: {
+        "If-Match"?: string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["KeyMapPostRequest"];
+      };
+    };
+    responses: {
+      /** @description The keys after the write, and the generated values */
+      200: {
+        headers: {
+          /** @description The map's version tag */
+          ETag?: unknown;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["KeyMapWriteResult"];
+        };
+      };
+      /** @description A rule refused the request, or the vendor refused the new mainKey */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The integration, or a key copied from, doesn't exist */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Over the key limit, or the keys changed during the vendor check */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description If-Match names an older version */
+      412: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The secrets store didn't answer in time; retry */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  deleteSumoEndpoints: {
+    parameters: {
+      query?: {
+        name?: string[];
+        deleteAll?: boolean;
+      };
+      header?: {
+        "If-Match"?: string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The keys after the write */
+      200: {
+        headers: {
+          /** @description The map's version tag */
+          ETag?: unknown;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["KeyMapWriteResult"];
+        };
+      };
+      /** @description Neither or both of name and deleteAll, or mainKey named */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The integration, or a named key, doesn't exist */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description If-Match names an older version */
+      412: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The secrets store didn't answer in time; retry */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  patchSumoEndpoints: {
+    parameters: {
+      query?: {
+        force?: boolean;
+      };
+      header?: {
+        "If-Match"?: string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": {
+          [key: string]: string;
+        };
+      };
+    };
+    responses: {
+      /** @description The keys after the write */
+      200: {
+        headers: {
+          /** @description The map's version tag */
+          ETag?: unknown;
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["KeyMapWriteResult"];
+        };
+      };
+      /** @description A rule refused the request, or the vendor refused the new mainKey */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Integration not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Over the key limit, or the keys changed during the vendor check */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description If-Match names an older version */
+      412: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The secrets store didn't answer in time; retry */
+      503: {
         headers: {
           [name: string]: unknown;
         };
