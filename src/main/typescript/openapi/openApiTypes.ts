@@ -10034,7 +10034,13 @@ export interface components {
        */
       maxTokensWindowHours?: number;
       /**
-       * @description Indicates whether to validate the API key when saving.
+       * @description Sends the output token limit as max_completion_tokens instead of max_tokens, for models that reject max_tokens, such as OpenAI's reasoning models on Amazon Bedrock.
+       * @default false
+       * @example false
+       */
+      useMaxCompletionTokens?: boolean;
+      /**
+       * @description Indicates whether to validate the API key when it is saved, and an agent's model when the agent is created or its model changes.
        * @default true
        * @example true
        */

@@ -81,7 +81,8 @@ Select the tab for your provider to see the fields it requires:
     | **Name** | A name for the integration, used to identify it when you configure an agent. |
     | **Gateway URL** | The base URL of your LiteLLM proxy, such as `https://litellm.example.com/team-a`. Required. |
     | **Virtual key** | The LiteLLM virtual key Grepr authenticates with. |
-    | **Validate virtual key when saving** | Turn this on to have Grepr verify the virtual key against the gateway before it saves the integration. |
+    | **Validate key and models when saving** | Grepr verifies the virtual key when you save the key, and the selected model when you create an agent or change its model. Turn it off for an OpenAI-compatible endpoint that has no `/models` listing, such as Amazon Bedrock's. |
+    | **Send max_completion_tokens instead of max_tokens** | Turn this on for models that reject `max_tokens`, such as OpenAI's reasoning models on Amazon Bedrock. Grepr then sends each call's output limit as `max_completion_tokens`. |
     | **Max tokens per window** | Under **Advanced**. The total tokens, counting input, cached input, and output tokens, that agent investigations using this integration can consume in each window. Leave empty for the default of 200,000,000. This is a safety net, not a spending cap: for firmer cost control, set a spend limit with your provider, on the project or workspace the API key belongs to or on the LiteLLM virtual key. |
     | **Max tokens window (hours)** | Under **Advanced**. How often the token count starts over. Windows align to UTC and must divide 24 (1, 2, 3, 4, 6, 8, 12, or 24). Leave empty for the default of 1 hour. |
 
