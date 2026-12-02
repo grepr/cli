@@ -84,7 +84,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Record that this investigation is another occurrence of a memory you already found, instead of recording a second copy of it. Counts a recurrence against that memory and fills in anything it was missing, unless a person edited it: then it takes none of the request's text and textMerged is false. A memory a person marked wrong refuses a new link with 409; only a retried link from an investigation it already counts is accepted, taking no text. The memory must belong to the same agent. */
+    /** Record that a finding of this investigation, in the signals it cites, is another occurrence of a memory you already found, instead of recording a second copy of it. Its tags stay as recorded. Counts one recurrence per investigation against that memory and fills in anything it was missing, unless a person edited it: then it takes none of the request's text and textMerged is false. A memory a person marked wrong refuses a new link with 409; only a retried link from an investigation it already counts is accepted, taking no text. The memory must belong to the same agent. */
     post: operations["link"];
     delete?: never;
     options?: never;
@@ -101,7 +101,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /** Record what this investigation concluded. Writes only this investigation's own memory, and may be called again to correct or extend it — a field you leave out keeps what was already recorded, so a later call cannot lose an earlier finding. */
+    /** Record one finding of this investigation as a memory, citing the investigation's signals it is about; the memory's tags are those signals' tags. Pass the memoryId of a memory this investigation recorded to correct or extend it — a field you leave out keeps what was already recorded, so a later call cannot lose an earlier finding. */
     post: operations["record"];
     delete?: never;
     options?: never;
@@ -116,9 +116,9 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** Read one memory in full by its id (its investigation id), with the investigations linked to it as recurrences */
+    /** Read one memory in full by its memoryId, with the investigations linked to it as recurrences */
     get: operations["get_5"];
-    /** Edit a memory as a person. Every editable field is replaced; tags derived from the triggering signal are kept. Refused with 409 if the memory changed since expectedRevision. An edit that changes nothing writes nothing. */
+    /** Edit a memory as a person. Every editable field is replaced; tags are not editable, since they come from the memory's signals. Refused with 409 if the memory changed since expectedRevision. An edit that changes nothing writes nothing. */
     put: operations["edit"];
     post?: never;
     /** Delete a memory and the recurrence links pointing at it. The linked investigations keep their transcripts. */
@@ -9134,9 +9134,6 @@ export interface components {
       value: string;
     };
     HumanMemoryEdit: {
-      entityTags: {
-        [key: string]: string;
-      };
       /** Format: int32 */
       expectedRevision: number;
       resolution?: string;
@@ -10289,6 +10286,7 @@ export interface components {
       type: "LatestReadingStrategy";
     } & Omit<components["schemas"]["FileReadingStrategy"], "type">;
     LinkMemoryRequest: {
+      replacesMemoryId?: string;
       resolution?: string;
       rootCause?: string;
       /** @enum {string} */
@@ -10297,6 +10295,7 @@ export interface components {
       symptoms?: string;
     };
     LinkMemoryResponse: {
+      replaced?: boolean;
       textMerged?: boolean;
     };
     /** @description The payload containing integration data. */
@@ -11405,7 +11404,6 @@ export interface components {
       contentRevision?: number;
       /** Format: int64 */
       linkCount?: number;
-      lockedTagKeys?: string[];
       memory?: components["schemas"]["MemorySearchResult"];
       recurrences?: components["schemas"]["RecurrenceLink"][];
     };
@@ -11469,6 +11467,7 @@ export interface components {
       lastSeenDays?: number;
       /** @enum {string} */
       matchedOn?: MemorySearchResultMatchedOn;
+      memoryId?: string;
       /** @enum {string} */
       recencyLabel?: MemorySearchResultRecencyLabel;
       /** Format: date-time */
@@ -11487,7 +11486,7 @@ export interface components {
       significance?: PathsV1AgentMemoryGetParametersQuerySignificance;
       symptoms?: string;
       tags?: {
-        [key: string]: string;
+        [key: string]: string[];
       };
       title?: string;
     };
@@ -14265,22 +14264,20 @@ export interface components {
     );
     RecordMemoryRequest: {
       clear?: RecordMemoryRequestClear[];
-      entityTags?: {
-        [key: string]: string;
-      };
+      memoryId?: string;
       resolution?: string;
       rootCause?: string;
       /** @enum {string} */
       rootCauseConfidence?: HumanMemoryEditRootCauseConfidence;
       ruledOut?: string;
       searchableBySimilarity?: boolean;
+      signals: number[];
       /** @enum {string} */
       significance: PathsV1AgentMemoryGetParametersQuerySignificance;
       symptoms?: string;
       title: string;
     };
     RecordMemoryResponse: {
-      alreadyRecorded?: boolean;
       memoryId?: string;
       nearestMemoryId?: string;
       /** Format: double */
@@ -34854,7 +34851,6 @@ export enum RecordMemoryRequestClear {
   ROOT_CAUSE = "ROOT_CAUSE",
   RULED_OUT = "RULED_OUT",
   RESOLUTION = "RESOLUTION",
-  ENTITY_TAGS = "ENTITY_TAGS",
 }
 export enum ReducerLogsQuerySourceType {
   reducer_logs_iceberg_table_source = "reducer-logs-iceberg-table-source",

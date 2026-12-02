@@ -21,7 +21,7 @@ Every agent records memories unless you turn memory off, and every agent can sea
 
 ## What an agent records [#what-recorded]
 
-An agent records at most one memory per investigation, written when it reaches a diagnosis rather than after the fact. Each memory holds:
+An agent records one memory per distinct finding, written when it reaches a diagnosis rather than after the fact. An investigation often covers several signals, and they can be several unrelated problems, so one investigation can record several memories. Each memory names the signals it is about. Each memory holds:
 
 | Field | What it holds |
 |---|---|
@@ -35,7 +35,7 @@ An agent records at most one memory per investigation, written when it reaches a
 | Entity tags | The services, pipelines, and environments the memory is about. See [Entity tags](#tagging). |
 | Recurrence count | How many investigations reached this same conclusion. |
 
-An agent can correct its own memory for an investigation while that investigation is running, so an early diagnosis it later disproves does not stay on the record. Correcting a memory does not count as a new recurrence.
+An agent can correct a memory its investigation recorded while that investigation is running, so an early diagnosis it later disproves does not stay on the record. Correcting a memory does not count as a new recurrence.
 
 ### Significance [#classification]
 
@@ -114,12 +114,9 @@ Search returns three results by default and at most 50, without pagination, and 
 
 ## Entity tags [#tagging]
 
-Entity tags are what make memories findable by the thing they are about, such as a service, a pipeline, or an environment. Each memory carries two kinds:
+Entity tags are what make memories findable by the thing they are about, such as a service, a pipeline, or an environment. Grepr derives every tag from the signals a memory is about, never from the agent: a memory's tags are the tags of those signals together, so a memory about two signals from two services carries both services under one tag key. Neither an agent nor a person can set a memory's tags.
 
-- Tags Grepr derives from the triggering signal, which identify the source and the signal type.
-- Tags the agent adds, which name the entities it concluded the memory is about.
-
-Grepr derives its tags using a mapping per signal type, which extracts values from the signal payload by path. The shipped mappings cover the common cases:
+Grepr derives a signal's tags using a mapping per signal type, which extracts values from the signal payload by path. The shipped mappings cover the common cases:
 
 | Signal type | Tags derived from the signal |
 |---|---|
@@ -129,7 +126,7 @@ Grepr derives its tags using a mapping per signal type, which extracts values fr
 
 The webhook mapping reads the service and host from field names Grepr expects. If your payloads name those fields differently, add a mapping so the tags resolve. On the agent's **Memories** step, under **Entity tags**, add a mapping for the signal type, then add each tag key with the paths to read it from. Grepr tries the paths in order and uses the first that resolves.
 
-Consistent tag values matter more than complete ones. A service tagged `checkout` in some memories and `checkout-svc` in others splits its history in two, and a timeline search finds only half. An agent can ask a search for the tag values already in use in your organization, so an agent that checks before recording reuses existing values rather than inventing new ones.
+Consistent tag values matter more than complete ones. A service tagged `checkout` in some memories and `checkout-svc` in others splits its history in two, and a timeline search finds only half. Because tags come from your signal mappings, make each mapping read the same field for the same entity.
 
 Case doesn't split a history: `Service=Checkout` and `service=checkout` are the same tag.
 
@@ -167,7 +164,7 @@ The agent reads a listed memory in full before it links its investigation to tha
 - Reads are organization-wide. Any agent can search any other agent's memories in your organization, including an agent that records none of its own. Operational history is only useful shared, so an agent investigating a service finds what another agent concluded about the same service. Permission is uniform across the modes, but coverage is not: a semantic search still examines one agent at a time. See [How an agent searches its memory](#search-modes).
 - Writes are owner-only. A memory can be written or corrected only by the agent that ran the investigation, so one agent cannot overwrite another's conclusions.
 
-When an agent finds that a past memory describes what it is now seeing, it links its investigation to that memory, which raises the recurrence count rather than creating a near-duplicate record. Each contributing investigation counts once.
+When an agent finds that a past memory describes a finding it is now seeing, it links its investigation to that memory, which raises the recurrence count rather than creating a near-duplicate record. One investigation can link several memories, one for each finding, and counts once for each. A link does not change the memory's tags. If the agent already recorded its own memory of the finding, the link deletes that copy, unless you edited it, marked it wrong, or another investigation linked to it.
 
 Memories outlive the agent that wrote them. Deleting an agent leaves its memories searchable by your other agents.
 
@@ -177,11 +174,11 @@ The **Memories** page in the Agents area lists every agent's memories in your or
 
 With permission to edit integrations, you can also correct what an agent concluded:
 
-- **Edit** a memory's title, symptoms, root cause and confidence, ruled-out causes, resolution, significance, or tags. Tags derived from the triggering signal cannot be changed. An edit applies only to the version of the memory you opened, so a change a person or an agent made after you opened it is never overwritten without you seeing it first.
+- **Edit** a memory's title, symptoms, root cause and confidence, ruled-out causes, resolution, or significance. Tags come from the memory's signals and cannot be edited. An edit applies only to the version of the memory you opened, so a change a person or an agent made after you opened it is never overwritten without you seeing it first.
 - **Mark it wrong** with a note explaining why. The memory stays searchable, and agents that find it are told a person rejected its conclusion, so they treat its root cause as ruled out rather than as a match.
 - **Delete** it. Deleting removes the memory and its recurrence links, and the investigations keep their transcripts. If the investigation that recorded it records again, that is a new memory.
 
-Agents see when a person edited a memory or marked it wrong. A later investigation that finds the same incident in a memory you edited counts as a recurrence but does not change its text. An agent does not link an investigation to a memory you marked wrong, and records a memory of its own instead. An investigation whose own memory you edited or marked wrong keeps that memory, so the agent cannot remove your review by linking the investigation to another memory. The investigation that recorded a memory can still update it, because the agent that ran the investigation owns it. An update replaces the text you reviewed, but the memory still shows as edited or marked wrong, and the agent is told that your edit or verdict remains. Agents treat the root cause of a memory you marked wrong as ruled out until you clear the verdict. For a memory you edited, agents are told when you edited it, and that the investigation that recorded it might have updated the text since then.
+Agents see when a person edited a memory or marked it wrong. A later investigation that finds the same incident in a memory you edited counts as a recurrence but does not change its text. An agent does not link an investigation to a memory you marked wrong, and records a memory of its own instead. The investigation that recorded a memory can still update it, because the agent that ran the investigation owns it. An update replaces the text you reviewed, but the memory still shows as edited or marked wrong, and the agent is told that your edit or verdict remains. Agents treat the root cause of a memory you marked wrong as ruled out until you clear the verdict. For a memory you edited, agents are told when you edited it, and that the investigation that recorded it might have updated the text since then.
 
 ## Search memories from the CLI [#cli]
 
@@ -203,14 +200,14 @@ grepr investigation:memory:get <memory-id>
 
 A semantic search needs an agent id, because a query can only be compared inside the index that agent embeds into. Text and timeline searches cover every agent in your organization by default. Timeline searches need at least one entity tag.
 
-Search results are compact by default. To read a result's symptoms, root cause, ruled-out causes, and resolution, pass its investigation id to `investigation:memory:get`, which also lists the most recent investigations linked to it.
+Search results are compact by default. To read a result's symptoms, root cause, ruled-out causes, and resolution, pass its memory ID to `investigation:memory:get`, which also lists the most recent investigations linked to it.
 
 To learn more about the CLI, see [_](/cli).
 
 <HiddenFAQ faqs={[
   {
     q: "What does Grepr AI agent memory store?",
-    a: "One memory per investigation, holding a title, the symptoms, the root cause and the agent's confidence in it, the causes it ruled out, the resolution, a significance classification, entity tags, and a count of how many investigations reached the same conclusion."
+    a: "One memory per distinct finding, holding a title, the symptoms, the root cause and the agent's confidence in it, the causes it ruled out, the resolution, a significance classification, entity tags taken from the signals it is about, and a count of how many investigations reached the same conclusion. One investigation can record several memories."
   },
   {
     q: "What do I need for agent memory?",
