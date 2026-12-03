@@ -15920,19 +15920,13 @@ export interface components {
       incompleteSamplingRate?: number;
       /**
        * Key Attribute Paths
-       * @description Span attributes that distinguish traces with the same operations. Tail sampling compares each trace with others that share its operations and these attribute values. Each inner array is one attribute path.
+       * @description Span attributes that distinguish traces with the same operations. Tail sampling compares each trace with others that share its operations and these attribute values. Each inner array is one attribute path. Every span's service, and the Datadog resource of each span where a request enters a service, are always compared.
        * @default [
-       *       [
-       *         "service.name"
-       *       ],
        *       [
        *         "http.method"
        *       ]
        *     ]
        * @example [
-       *       [
-       *         "service.name"
-       *       ],
        *       [
        *         "http.method"
        *       ],

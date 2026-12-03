@@ -122,7 +122,7 @@ A tier at `P0` is a catch-all: it matches unconditionally, so every trace that f
 
 ### Group traces by signature [#key-attributes]
 
-Grepr groups traces by their signature and applies the performance tiers separately within each group, rather than across all traces. The **Key Attribute Paths** setting defines the span attributes that Grepr includes in each signature, in addition to the trace's operations and their nesting. Including an attribute in the signature separates traces that differ by that attribute into different groups. You enter one attribute path per line, and by default, Grepr includes the `service.name` and `http.method` attributes.
+Grepr groups traces by their signature and applies the performance tiers separately within each group, rather than across all traces. Every signature includes the trace's operations and their nesting, the service of each span when it has one, and, on each span where a request enters a service, the span's Datadog resource, such as `GET /api/v2/issues`. The **Key Attribute Paths** setting defines the additional span attributes that Grepr includes in each signature. Including an attribute in the signature separates traces that differ by that attribute into different groups. You enter one attribute path per line, and by default, Grepr includes the `http.method` attribute.
 
 ## Analyze the critical path [#critical-path]
 
