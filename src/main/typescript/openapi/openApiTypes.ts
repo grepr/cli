@@ -10329,6 +10329,12 @@ export interface components {
        */
       useMaxCompletionTokens?: boolean;
       /**
+       * @description Calls the model through the Responses API (/v1/responses) instead of chat completions, for models that accept tools only there, such as OpenAI's reasoning models on Amazon Bedrock.
+       * @default false
+       * @example false
+       */
+      useResponsesApi?: boolean;
+      /**
        * @description Indicates whether to validate the API key when it is saved, and an agent's model when the agent is created or its model changes.
        * @default true
        * @example true
