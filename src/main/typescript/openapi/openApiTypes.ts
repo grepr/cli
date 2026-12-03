@@ -15964,11 +15964,18 @@ export interface components {
       maxSessionLength?: string;
       /**
        * Format: ISO-8601
-       * @description How long to wait for another span of a trace before treating the trace as complete. Traces whose spans arrive further apart may be treated as incomplete. Larger values delay forwarding traces by up to that amount.
+       * @description How long to wait for another span of a trace before treating the trace as complete, while the trace's root span hasn't arrived. Traces whose spans arrive further apart may be treated as incomplete. Larger values delay forwarding traces by up to that amount.
        * @default PT20S
        * @example PT20.345S
        */
       maxTraceDelay?: string;
+      /**
+       * Format: ISO-8601
+       * @description Once a trace's root span has arrived, how long to wait for another span before treating the trace as complete. Traces whose root span hasn't arrived keep waiting maxTraceDelay. Has no effect when not shorter than maxTraceDelay.
+       * @default PT8S
+       * @example PT20.345S
+       */
+      maxTraceDelayAfterRoot?: string;
       /**
        * Quantile Sampling Tiers
        * @description List of quantile sampling tiers for performance-based sampling. Each tier defines a percentile threshold, sampling rate, and label. Traces ABOVE each quantile get the corresponding sampling rate and are labeled with the tier's label. Evaluated in descending quantile order. A tier at quantile 0.0 is a catch-all that matches unconditionally, giving the fastest traces a baseline rate; without one, traces below the lowest configured quantile are dropped.
