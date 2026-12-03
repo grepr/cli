@@ -101,7 +101,20 @@ Tail sampling applies the following rates to traces with characteristics that of
 
 - **Error Sampling Rate** is the rate applied to traces where any span reports an error status. The default rate is `0.75`.
 - **Incomplete Sampling Rate** is the rate applied to structurally incomplete traces, which are traces that are missing a root span or that have orphaned parent references when the trace is emitted. The default rate is `0.5`. The **Max Trace Delay** setting is how long Grepr waits for another span of a trace before it treats the trace as complete. The default max trace delay is `PT20S`.
-- **Long-Running Trace Sampling Rate** is the rate applied to traces that keep receiving spans for longer than the **Max Session Length**. The default rate is `0.0`. The max session length is the longest Grepr waits for a trace that is still receiving spans before it treats the trace as long-running, and it must be greater than the max trace delay. The default max session length is `PT1M`.
+- **Long-Running Trace Sampling Rate** is the rate applied to traces that run longer than the **Max Session Length**. When **Later spans follow the trace's decision** is selected, kinds of traces that pause and resume are sampled at no less than this rate. See [Traces that outlast their first decision](#long-traces). The default is `0.0`. The max session length is the longest Grepr waits for a trace that is still receiving spans before it treats the trace as long-running, and it must be greater than the max trace delay. The default max session length is `PT1M`.
+
+When **Later spans follow the trace's decision** is selected, a trace with an error is sampled at the error sampling rate even when it also runs past the max session length.
+
+### Traces that outlast their first decision [#long-traces]
+
+Some traces keep sending spans after Grepr has decided whether to keep them. This handling applies when you select **Later spans follow the trace's decision** in the pipeline's tail sampling settings, and it's off by default. With it off, a span that arrives after its trace's decision starts a new trace segment, which Grepr decides on its own. When it's on, spans that arrive after a trace's decision, for about an hour after the trace's last span, follow that decision:
+
+- **Kept traces:** Grepr sends the later spans to your destinations as they arrive, labeled `long_running`.
+- **Dropped traces:** The later spans go to the data lake only, unless a head sampling rule keeps them. If a later span reports an error status, Grepr can keep the trace from that span on, at the error sampling rate.
+- **Span drop and merge rules:** Drop rules apply to each later span on its own. Merge rules, and a drop rule's effect on the descendants of a dropped span, don't apply to later spans.
+- **Traces that pause and resume:** When Grepr sees that a kind of trace pauses and later resumes, it samples traces of that kind at no less than the long-running trace sampling rate.
+
+Grepr doesn't keep these decisions across a restart. When a pipeline restarts or is deployed, Grepr decides the traces that are still in progress again, from their next spans.
 
 ### Sample by latency with performance-based tiers [#performance-tiers]
 
@@ -232,7 +245,7 @@ When you select a span, Trace Explorer displays a details panel with the span's 
     },
     {
       q: "How does tail sampling decide which traces to keep?",
-      a: "Tail sampling applies dedicated rates to traces that contain errors, are structurally incomplete, or run longer than the maximum session length. It also applies performance-based tiers that sample traces according to their latency percentile, so that a higher proportion of slow traces and a lower proportion of fast traces are forwarded."
+      a: "Tail sampling applies dedicated rates to traces that contain errors, are structurally incomplete, or run longer than the maximum session length, and, when you select the option for later spans to follow the trace's decision, kinds of traces that pause and resume. It also applies performance-based tiers that sample traces according to their latency percentile, so that a higher proportion of slow traces and a lower proportion of fast traces are forwarded."
     },
     {
       q: "What is critical path analysis in a trace pipeline?",

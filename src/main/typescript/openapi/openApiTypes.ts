@@ -15943,11 +15943,18 @@ export interface components {
       /**
        * Long-Running Trace Sampling Rate
        * Format: double
-       * @description Sampling rate for traces that keep receiving spans for longer than maxSessionLength. These traces are labeled long_running.
+       * @description Sampling rate for traces that run long: traces cut at the Max Session Length, and, when long-trace handling is on, at least this rate for kinds of traces that pause and resume.
        * @default 0
        * @example 0.1
        */
       longRunningTraceSamplingRate?: number;
+      /**
+       * Long-Trace Handling
+       * @description When on, spans that arrive after a trace's sampling decision follow that decision, a later error can keep a dropped trace, and kinds of traces that pause and resume are sampled at no less than the Long-Running rate. A trace with an error is sampled at the error rate even when it runs past the Max Session Length. Off by default.
+       * @default false
+       * @example true
+       */
+      longTraceHandlingEnabled?: boolean;
       /**
        * Format: ISO-8601
        * @description The longest to wait for a trace that is still receiving spans before treating it as long-running. Must be strictly greater than maxTraceDelay.
