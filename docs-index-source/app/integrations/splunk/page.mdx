@@ -55,10 +55,10 @@ To create a Splunk integration in the Grepr UI:
 1. In the **Add Observability Vendor** dialog:
    - In the **Type** menu, select **Splunk** .
    - In the **Name** field, enter a name for the integration.
-   - In the **Ingest Auth token** field, enter your Splunk HEC token.
+   - In the **HEC token for Splunk collector authentication** field, enter your Splunk HEC token.
    - In the **Splunk Host** field, enter the hostname for your Splunk instance.
    - Optional: To use an HTTP source to ingest data, in the **REST API Search Bearer token** field, enter a Bearer token to authenticate against the Splunk API. The token must be associated with a user with the required permissions. See the [Requirements](#splunk-requirements).
-   - Optional: Use the **Validate SSL certificate** checkbox to turn validation of SSL certificates on or off when Grepr connects to your Splunk instance.
+   - Optional: Use the **Enable validation of Splunk SSL certificates** checkbox to turn validation of SSL certificates on or off when Grepr connects to your Splunk instance. With Terraform, set `secure = false` on the resource to accept a self-signed certificate.
 1. Click **Create**.
 
    ![Add a Splunk integration in the Grepr UI.](/images/tutorials/first-pipeline/integrations-new-splunk.png)
@@ -76,7 +76,7 @@ To add a source to your pipeline that uses the Splunk integration:
 1. In the **Add source** dialog, select the Splunk integration in the **Source** menu.
 1. Click **Submit**.
 
-### Step 3: Forward logs to Grepr using HEC
+### Step 3: Forward logs to Grepr using HEC [#configure-forwarding-to-grepr]
 
 <IngestUrlConfig image_url='/images/integrations/ingestion-url-splunk.png' url='https://<integration-id>-<org-id>.ingest.grepr.ai/services/collector/event' />
 
@@ -207,6 +207,10 @@ To configure and use a Splunk HTTP source in a pipeline:
 
 1. Create a Splunk integration that includes an authorization token for the Splunk REST API. See [Step 1: Create a Splunk integration](#create-splunk-integration).
 1. In your pipeline, add a server source that uses the Splunk integration. See [Step 2: Add a source to your pipeline](#add-splunk-source).
+
+## Manage HEC tokens [#manage-hec-tokens]
+
+A Splunk integration holds a list of HTTP Event Collector tokens and one REST API token. To add, generate, rotate, and remove tokens in the UI, with the REST API, and with Terraform, and for what is specific to Splunk, see [_](/integrations/key-management#key-splunk).
 
 ## Limitations
 

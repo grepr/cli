@@ -395,6 +395,10 @@ The following tabs show the integration configurations required to connect Grepr
   </Tabs.Tab>
 </Tabs>
 
+## Manage ingest tokens [#manage-ingest-tokens]
+
+An OpenTelemetry integration holds a list of Grepr ingest tokens, and its secret headers stay single values. To add, generate, rotate, and remove tokens in the UI, with the REST API, and with Terraform, and for what is specific to OpenTelemetry, see [_](/integrations/key-management#key-otlp).
+
 ## Security considerations
 
 Grepr validates all headers you configure on an OpenTelemetry integration for potential security issues, including CRLF injection, control characters, and other attacks. Otherwise, when configuring OpenTelemetry integrations:

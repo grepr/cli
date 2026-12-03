@@ -35,7 +35,7 @@ You can also send logs or traces from the OpenTelemetry Collector to an OpenTele
 
 Creating and configuring a Datadog integration requires the following:
 
-- A Datadog API key for your account. You must use the same API key in both your Grepr integration and collector configuration.
+- A Datadog API key for your account. Your collector configuration must use an API key that your Grepr integration holds. See [Manage API keys and client tokens](#manage-api-keys).
 - (Optional) A Datadog application key for your account. The required authorization scopes depend on which features you want to use:
 
   | Feature | Required scopes |
@@ -359,7 +359,7 @@ To see more information and configuration examples, select the tab for your pref
 
     <Callout type="warning">
       - The `ddUrl` parameter must not include the `https://` prefix. Use only the hostname portion of your ingestion URL.
-      - The `<dd-api-key>` value must be the same Datadog API key you configured in your Grepr Datadog integration. Alternatively, configure `DdApiKeySecretArn` if the key is stored in AWS Secrets Manager or `DdApiKeySsmParameterName` if the key is in AWS Systems Manager Parameter Store.
+      - The `<dd-api-key>` value must be an API key that your Grepr Datadog integration holds. Alternatively, configure `DdApiKeySecretArn` if the key is stored in AWS Secrets Manager or `DdApiKeySsmParameterName` if the key is in AWS Systems Manager Parameter Store.
       - Parameter names use camelCase when configuring the CloudFormation stack and UPPERCASE_UNDERSCORE when viewing or editing the Lambda function's environment variables in the AWS Console.
     </Callout>
 
@@ -381,7 +381,7 @@ To see more information and configuration examples, select the tab for your pref
       - Check the Lambda function's CloudWatch Logs for errors.
       - Set `ddLogLevel`/`DD_LOG_LEVEL` to `DEBUG` for more detailed logging.
       - Verify the ingestion URL does not include the `https://` prefix.
-      - Confirm the API key matches the one in your Grepr Datadog integration.
+      - Confirm that the API key is one that your Grepr Datadog integration holds.
       - Ensure you are using Datadog Forwarder version 5.0.0 or later.
     </Callout>
 
@@ -522,7 +522,7 @@ You can include Grepr in this integration by changing the destination URL from t
 Adding Grepr to an event hub-to-Datadog integration requires:
 
 - An existing Azure Event Hubs-to-Datadog integration. The integration must be implemented to send events to a Datadog HTTP endpoint. Grepr does not support TCP.
-- A Datadog API key for your account. When sending events to Grepr, you must use the same API key that's used for the direct Datadog integration.
+- A Datadog API key for your account. When sending events to Grepr, use an API key that your Grepr Datadog integration holds.
 
 ### Configure event forwarding to Grepr
 
@@ -545,6 +545,10 @@ To integrate Grepr into your Event Hubs-to-Datadog integration:
 1. Ensure the existing Datadog API key is also included in the request sent to Grepr.
 
 After you make this configuration change, you can use your existing Grepr pipelines or create new pipelines to process the events before they are forwarded to Datadog.
+
+## Manage API keys and client tokens [#manage-api-keys]
+
+A Datadog integration holds a list of API keys, a list of client tokens for browser logs, and one application key. To add, generate, rotate, and remove keys in the UI, with the REST API, and with Terraform, and for what is specific to Datadog, see [_](/integrations/key-management#key-datadog).
 
 ## Limitations [#datadog-limitations]
 

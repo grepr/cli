@@ -59,7 +59,7 @@ To add a source to your pipeline that uses the Sumo Logic integration:
 1. Optional: In the **Name** field, to override the Grepr-generated name, enter a new name for the source.
 1. Click **Submit**.
 
-### Step 3: Configure log forwarding to Grepr
+### Step 3: Configure log forwarding to Grepr [#configure-forwarding-to-grepr]
 
 <IngestUrlConfig image_url='/images/integrations/ingestion-url-sumo.png' url='https://<integration-id>-<org-id>.ingest.grepr.ai/receiver/v1/http/<unique-http-collector>' />
 
@@ -106,6 +106,10 @@ Replace:
 - `<sumo-http-source-url>` with the endpoint URL from your Sumo Logic HTTP source.
 
 To learn more about configuration settings for the Sumo Logic OpenTelemetry Collector, see the [Sumo Logic Distribution for OpenTelemetry Collector documentation](https://github.com/SumoLogic/sumologic-otel-collector#readme).
+
+## Manage collector URLs [#manage-collector-urls]
+
+A Sumo Logic integration holds a list of collector URLs. To add, generate, rotate, and remove keys in the UI, with the REST API, and with Terraform, and for what is specific to Sumo Logic, see [_](/integrations/key-management#key-sumo).
 
 ## Limitations
 

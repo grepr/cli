@@ -2,6 +2,7 @@
 description: Manage Grepr integrations, datasets, and pipelines with Terraform.
 ---
 
+import { Callout } from 'nextra/components'
 import { HiddenFAQ } from '@/components/HiddenFAQ'
 
 # Manage Grepr resources with Terraform
@@ -24,7 +25,7 @@ terraform {
   required_providers {
     grepr = {
       source  = "grepr/grepr"
-      version = "~> 1.3"
+      version = "~> 1.4"
     }
   }
 }
@@ -37,7 +38,7 @@ terraform {
   required_providers {
     grepr = {
       source  = "registry.opentofu.org/grepr/grepr"
-      version = "~> 1.3"
+      version = "~> 1.4"
     }
   }
 }
@@ -80,11 +81,11 @@ The provider also manages the integrations and datasets your pipelines use, star
 
 | Resource | Manages |
 | --- | --- |
-| `grepr_datadog_integration` | A Datadog integration and its API keys |
-| `grepr_splunk_integration` | A Splunk integration and its tokens |
-| `grepr_newrelic_integration` | A New Relic integration and its keys |
-| `grepr_sumo_integration` | A Sumo Logic integration and its collector URL |
-| `grepr_otlp_integration` | An OTLP/HTTP destination and its secret headers |
+| `grepr_datadog_integration` | A Datadog integration, its API keys, and its client tokens |
+| `grepr_splunk_integration` | A Splunk integration and its HEC tokens |
+| `grepr_newrelic_integration` | A New Relic integration and its license keys |
+| `grepr_sumo_integration` | A Sumo Logic integration and its collector URLs |
+| `grepr_otlp_integration` | An OTLP/HTTP destination, its ingest tokens, and its secret headers |
 | `grepr_data_warehouse_integration` | A Grepr-managed data warehouse |
 | `grepr_s3_data_warehouse_integration` | A data warehouse in your S3 bucket |
 | `grepr_dataset` | A dataset in a data warehouse |
@@ -101,9 +102,12 @@ variable "datadog_api_key" {
 }
 
 resource "grepr_datadog_integration" "datadog" {
-  name    = "terraform_datadog"
-  site    = "datadoghq.com"
-  api_key = var.datadog_api_key
+  name = "terraform_datadog"
+  site = "datadoghq.com"
+
+  keys = {
+    mainKey = var.datadog_api_key
+  }
 }
 
 resource "grepr_data_warehouse_integration" "warehouse" {
@@ -141,9 +145,13 @@ Keep in mind:
 - Grepr never returns secrets, so Terraform writes them but can't read them back and doesn't detect a secret changed outside Terraform. Removing a secret from your configuration stops managing it without revoking it.
 - Write values the way Grepr stores them, such as durations in hours (`PT24H` rather than `P1D`) and lowercase encodings. Grepr rewrites other spellings, and the next plan shows the difference.
 - Deleting a dataset drops its stored data. Changing its `integration_id` replaces it, so the new dataset starts without the old data or table settings such as its promotion policy. Add `lifecycle { prevent_destroy = true }` to guard against accidental deletion. Table settings made outside Terraform are left alone.
-- Import integrations and datasets by ID, for example `terraform import grepr_dataset.logs DATASET_ID`. Import can't recover secrets, so the next apply writes the secrets you configure. Writing a Datadog API key is refused while a pipeline uses the integration, so stop the pipeline first or leave the key out of the configuration.
+- Import integrations and datasets by ID, for example `terraform import grepr_dataset.logs DATASET_ID`. Import can't recover secrets, so the next apply writes the secrets you configure.
 
 See the [provider documentation](https://search.opentofu.org/provider/grepr/grepr/) for each resource's attributes.
+
+## Manage integration keys with Terraform [#manage-keys]
+
+Starting with provider version 1.4.0, the integration resources manage every key of a credential with the `keys`, `generated_keys`, and `generated_key_values` attributes. To learn what the attributes hold, how Terraform applies them, and how to create, rotate, and remove keys, see [_](/integrations/key-management#terraform).
 
 ## Import an existing pipeline
 

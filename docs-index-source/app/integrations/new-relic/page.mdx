@@ -26,8 +26,8 @@ To use the REST API, see the [New Relic Integration specification](/apis/api-spe
 
 ## Requirements
 
-- To create a New Relic integration, you must have a license key from your New Relic account. Use the same license key as the collectors that forward logs to New Relic. This key is required to authenticate the connection between Grepr and New Relic.
-- Optional: To enable Grepr's automatic exception parsing feature, you must have the Account ID and a user key from your New Relic account. See [Enable selective reduction with a New Relic integration](#enable-selective-reduction). The user key must match the one used by the New Relic collectors.
+- To create a New Relic integration, you must have a license key from your New Relic account. This key is required to authenticate the connection between Grepr and New Relic. Your collectors that forward logs can send with this key or with any other license key that you add to the integration. See [_](#manage-license-keys).
+- Optional: To enable Grepr's automatic exception parsing feature, you must have the Account ID and a user key from your New Relic account. See [Enable selective reduction with a New Relic integration](#enable-selective-reduction).
 
 ## Enable selective reduction with a New Relic integration [#enable-selective-reduction]
 
@@ -52,9 +52,9 @@ To create a New Relic integration in the Grepr UI:
 1. In the **Add Observability Vendor** dialog:
    - In the **Type** menu, select **New Relic**.
    - In the **Name** field, enter a name for the integration.
-   - In the **License Key** field, enter the license key from your New Relic account. Use the same license key as the collectors that forward logs to New Relic. Do not enter a user key in this field.
+   - In the **License Key** field, enter the license key from your New Relic account. Your collectors can send with this key or with any other license key that you add to the integration later. Do not enter a user key in this field.
    - Optional: Enter the **Account ID** for your New Relic account. This value is only required if you choose to enable Grepr's automatic exception parsing feature.
-   - Optional: In the **User Key** field, enter a New Relic user key. Use the same user key that the New Relic collectors use. This value is only required if you choose to enable Grepr's automatic exception parsing feature.
+   - Optional: In the **User Key** field, enter a New Relic user key. This value is only required if you choose to enable Grepr's automatic exception parsing feature.
    - Optional: Specify how recently a dashboard must have been accessed to be included in automatic exception parsing. By default, Grepr checks for activity within the last 28 days.
 1. Click **Create**.
 
@@ -80,7 +80,7 @@ To see more information and configuration examples, select the tab for your pref
 <Tabs items={['Fluent Bit', 'Fluentd']}>
   <Tabs.Tab>
 
-    Fluent Bit can forward logs using the New Relic output plugin. To configure the plugin, set the `endpoint` value to the ingestion URL from your integration and the `licenseKey` value to your New Relic license key. The following is an example `OUTPUT` section from a Fluent Bit configuration file (`fluent-bit.conf`):
+    Fluent Bit can forward logs using New Relic's own output plugin, which you load as an external plugin. See [New Relic's instructions](https://docs.newrelic.com/docs/logs/forward-logs/fluent-bit-plugin-log-forwarding/). To configure the plugin, set the `endpoint` value to the ingestion URL from your integration and the `licenseKey` value to your New Relic license key. The following is an example `OUTPUT` section from a Fluent Bit configuration file (`fluent-bit.conf`):
 
     ```fluent filename="fluent-bit.conf"
     [OUTPUT]
@@ -97,7 +97,7 @@ To see more information and configuration examples, select the tab for your pref
     Fluent Bit can also be configured to dual-ship logs to New Relic and Grepr. To do this, add another `[OUTPUT]` section to the `fluent-bit.conf` file for New Relic.
 
     <Callout type="warning">
-      The New Relic Fluent Bit output plugin supports only a single output configuration per license key. To dual-ship logs, you must use a different license key for the Grepr output configuration.
+      The New Relic Fluent Bit output plugin supports only a single output configuration per license key. To dual-ship logs, you must use a different license key for the Grepr output configuration. Add that key to the integration's license keys, as described in [_](/integrations/key-management#add).
     </Callout>
 
     ```fluent copy filename="fluent-bit.conf"
@@ -115,7 +115,7 @@ To see more information and configuration examples, select the tab for your pref
         endpoint   <ingestion-url>
     ```
 
-    To learn more about configuration settings for Fluent Bit, see the documentation for the [Fluent Bit New Relic output plugin](https://docs.fluentbit.io/manual/pipeline/outputs/new-relic).
+    To learn more about configuration settings for Fluent Bit, see the documentation for the [New Relic Fluent Bit output plugin](https://github.com/newrelic/newrelic-fluent-bit-output).
 
   </Tabs.Tab>
 
@@ -166,7 +166,7 @@ Forwarding your AWS logs to New Relic with Grepr requires a New Relic integratio
 
 Although the changes vary depending on the AWS service, forwarding your AWS logs uses one of the following New Relic tools:
 
-- The [New Relic Lambda extension](https://github.com/newrelic/newrelic-lambda-extension) forwards Lambda function logs to a destination, such as your Grepr integration.
+- The [New Relic Lambda extension](https://github.com/newrelic/newrelic-lambda-extension-rust) forwards Lambda function logs to a destination, such as your Grepr integration.
 - The [New Relic Fluent Bit output plugin](https://github.com/newrelic/newrelic-fluent-bit-output) forwards Amazon ECS container logs through AWS FireLens.
 - For services without a specific tool to forward logs to New Relic, you configure the service to write to Amazon S3 and then use the [New Relic S3 log forwarder Lambda](https://github.com/newrelic/aws_s3_log_ingestion_lambda).
 
@@ -175,9 +175,9 @@ To see instructions for a specific AWS service, select the tab for that service:
 <Tabs items={['Lambda', 'Lambda@Edge', 'ECS', 'API Gateway', 'Other AWS services through S3']}>
   <Tabs.Tab>
 
-    To forward Lambda function logs directly to Grepr for processing and forwarding to New Relic, use the [New Relic Lambda extension](https://github.com/newrelic/newrelic-lambda-extension). Use the following steps to install and configure the extension to forward logs to a source created from a Grepr New Relic integration:
+    To forward Lambda function logs directly to Grepr for processing and forwarding to New Relic, use the [New Relic Lambda extension](https://github.com/newrelic/newrelic-lambda-extension-rust). Use the following steps to install and configure the extension to forward logs to a source created from a Grepr New Relic integration:
 
-    1. To install the extension, follow the **Installation** instructions in the [newrelic-lambda-extension README](https://github.com/newrelic/newrelic-lambda-extension/blob/main/README.md).
+    1. To install the extension, follow the **Installation** instructions in the [New Relic Lambda extension README](https://github.com/newrelic/newrelic-lambda-extension-rust#installation).
 
     1. Set the following environment variables for the function:
 
@@ -186,6 +186,20 @@ To see instructions for a specific AWS service, select the tab for that service:
        | `NEW_RELIC_LOG_ENDPOINT` | The Grepr ingestion URL for your New Relic integration. To find the ingestion URL, see [Step 3: Configure log forwarding to Grepr](#configure-forwarding-to-grepr). |
        | `NEW_RELIC_EXTENSION_SEND_FUNCTION_LOGS` | `true` |
        | `NEW_RELIC_EXTENSION_SEND_EXTENSION_LOGS` | Optional. Set to `true` to forward the extension's logs in addition to the function logs. |
+
+    1. Provide a license key that your Grepr New Relic integration holds to the extension by setting one of the following environment variables. If you set `NEW_RELIC_LICENSE_KEY`, the extension ignores the other two variables.
+
+       | Variable | Value |
+       |---|---|
+       | `NEW_RELIC_LICENSE_KEY` | The license key as plain text. |
+       | `NEW_RELIC_LICENSE_KEY_SECRET` | The name or ARN of an AWS Secrets Manager secret. The secret value must be JSON in the form `{"LicenseKey": "<nr-license-key>"}`. The function's execution role needs the `secretsmanager:GetSecretValue` permission. |
+       | `NEW_RELIC_LICENSE_KEY_SSM_PARAMETER_NAME` | The name or ARN of an AWS Systems Manager Parameter Store parameter whose value is the license key. The function's execution role needs the `ssm:GetParameter` permission. |
+
+       The secret or parameter must be in the same AWS region as the function. To use one secret in more than one region, replicate it to each region and point each function at the replica in its own region. To learn more, see [Replicate AWS Secrets Manager secrets across Regions](https://docs.aws.amazon.com/secretsmanager/latest/userguide/create-manage-multi-region-secrets.html).
+
+       To read a secret that belongs to a different AWS account, set `NEW_RELIC_LICENSE_KEY_SECRET` to the secret's ARN. The secret must be encrypted with a KMS key that you create, and both the secret's resource policy and the key policy must allow the function's execution role. The function's execution role also needs the `kms:Decrypt` permission on that key. To learn more, see [Access AWS Secrets Manager secrets from a different account](https://docs.aws.amazon.com/secretsmanager/latest/userguide/auth-and-access_examples_cross.html).
+
+       The extension reads the license key only when a new execution environment starts. To change the key, see [_](/integrations/key-management#key-new-relic).
 
     1. To stop sending the function's logs to CloudWatch, remove the `logs:CreateLogGroup`, `logs:CreateLogStream`, and `logs:PutLogEvents` permissions from the function's IAM execution role. To learn more about Lambda execution roles, see [Defining Lambda function permissions with an execution role](https://docs.aws.amazon.com/lambda/latest/dg/lambda-intro-execution-role.html).
 
@@ -205,7 +219,7 @@ To see instructions for a specific AWS service, select the tab for that service:
 
   <Tabs.Tab>
 
-    Use the [AWS FireLens log driver](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/using_firelens.html) with the [Fluent Bit New Relic output plugin](https://docs.fluentbit.io/manual/pipeline/outputs/new-relic) to forward Amazon ECS container logs directly to Grepr. Because Fluent Bit forwards logs directly, no CloudWatch or S3 infrastructure is required.
+    Use the [AWS FireLens log driver](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/using_firelens.html) with the [New Relic Fluent Bit output plugin](https://github.com/newrelic/newrelic-fluent-bit-output) to forward Amazon ECS container logs directly to Grepr. Because Fluent Bit forwards logs directly, no CloudWatch or S3 infrastructure is required.
 
     To migrate logging for an ECS service:
 
@@ -251,7 +265,7 @@ To see instructions for a specific AWS service, select the tab for that service:
 
        | Variable | Value |
        |---|---|
-       | `LICENSE_KEY` | Your New Relic license key. Use the same key configured in your Grepr New Relic integration. |
+       | `LICENSE_KEY` | A license key that your Grepr New Relic integration holds. |
        | `NR_LOGGING_ENDPOINT` | The Grepr ingestion URL for your New Relic integration. |
 
     1. Configure the Lambda to be invoked when new log objects arrive in the S3 bucket. To learn more about Lambda triggers for S3, see [Using an Amazon S3 trigger to invoke a Lambda function](https://docs.aws.amazon.com/lambda/latest/dg/with-s3-example.html).
@@ -278,6 +292,10 @@ To see instructions for a specific AWS service, select the tab for that service:
   </Tabs.Tab>
 </Tabs>
 
+## Manage license keys [#manage-license-keys]
+
+A New Relic integration holds a list of license keys and one user key. To add, generate, rotate, and remove license keys in the UI, with the REST API, and with Terraform, and for what is specific to New Relic, see [_](/integrations/key-management#key-new-relic).
+
 ## Limitations
 
 - The New Relic integration supports only HTTP/HTTPS connections. TCP connections are not supported.
@@ -290,7 +308,7 @@ To see instructions for a specific AWS service, select the tab for that service:
     },
     {
       q: "What authentication credentials do I need for the New Relic integration?",
-      a: "You need a license key from your New Relic account for log ingestion. Optionally, to enable automatic exception parsing, you also need your New Relic Account ID and a user key. The user key must match the one your collectors use for authentication."
+      a: "You need a license key from your New Relic account for log ingestion. Optionally, to enable automatic exception parsing, you also need your New Relic Account ID and a user key."
     },
     {
       q: "How do I configure Fluent Bit to send logs to Grepr with a New Relic integration?",
@@ -330,7 +348,11 @@ To see instructions for a specific AWS service, select the tab for that service:
     },
     {
       q: "How do I forward AWS Lambda function logs directly to Grepr?",
-      a: "Install the New Relic Lambda extension on your function, set the NEW_RELIC_LOG_ENDPOINT environment variable to your Grepr ingestion URL, and set NEW_RELIC_EXTENSION_SEND_FUNCTION_LOGS to true. To stop sending logs to CloudWatch, remove the logs:CreateLogGroup, logs:CreateLogStream, and logs:PutLogEvents permissions from the function's IAM execution role."
+      a: "Install the New Relic Lambda extension on your function, set the NEW_RELIC_LOG_ENDPOINT environment variable to your Grepr ingestion URL, set NEW_RELIC_EXTENSION_SEND_FUNCTION_LOGS to true, and provide a license key that your Grepr New Relic integration holds with NEW_RELIC_LICENSE_KEY, NEW_RELIC_LICENSE_KEY_SECRET, or NEW_RELIC_LICENSE_KEY_SSM_PARAMETER_NAME. To stop sending logs to CloudWatch, remove the logs:CreateLogGroup, logs:CreateLogStream, and logs:PutLogEvents permissions from the function's IAM execution role."
+    },
+    {
+      q: "How do I store the New Relic license key for Lambda functions in many AWS accounts and regions?",
+      a: "The New Relic Lambda extension reads the license key from an AWS Secrets Manager secret or a Systems Manager parameter in the same region as the function. To share one secret, keep it in one account, replicate it to each region, and set NEW_RELIC_LICENSE_KEY_SECRET on each function to the ARN of the replica in its region. A secret read from a different account must be encrypted with a KMS key that you create, and both the secret's resource policy and the key policy must allow the function's execution role. The secret value must be JSON in the form {\"LicenseKey\": \"<nr-license-key>\"}."
     },
     {
       q: "How do I forward Lambda@Edge logs to Grepr?",
@@ -350,7 +372,7 @@ To see instructions for a specific AWS service, select the tab for that service:
     },
     {
       q: "What environment variables does the New Relic S3 log forwarder Lambda need to send logs to Grepr?",
-      a: "Set LICENSE_KEY to your New Relic license key, using the same key configured in your Grepr New Relic integration, and set NR_LOGGING_ENDPOINT to the Grepr ingestion URL for that integration."
+      a: "Set LICENSE_KEY to a license key that your Grepr New Relic integration holds, and set NR_LOGGING_ENDPOINT to the Grepr ingestion URL for that integration."
     }
   ]}
 />

@@ -17,7 +17,7 @@ To enhance your Google Cloud Platform (GCP) observability, you can stream GCP lo
 
 To integrate Grepr with GCP and Datadog, you must have:
 
-- A Datadog API key for your account. You use the same API key in your Grepr integration and the GCP component configurations.
+- A Datadog API key for your account. In the GCP component configurations, use an API key that your Grepr integration holds.
 - A Datadog integration configured in Grepr. See [Configure Datadog connections with a Grepr integration](/integrations/datadog).
 - A Grepr ingestion URL. This URL is available when you create a Grepr pipeline using the Datadog integration. To learn how to create a Grepr pipeline, see the [Build your first Grepr pipeline](/tutorials/first-pipeline) tutorial.
 - Completed the configuration of the GCP to Datadog infrastructure. See [Stream logs from Google Cloud to Datadog](https://cloud.google.com/architecture/partners/stream-cloud-logs-to-datadog). Make sure you have:
@@ -37,7 +37,7 @@ To configure the integration, you modify the Google `Pub/Sub to Datadog` Dataflo
    - `Logs API key: <your-datadog-api-key>`
 
 <Callout type="warning">
-  The `Logs API key` parameter in your Dataflow job must exactly match the Datadog API key configured in your Grepr Datadog integration. Mismatched API keys will cause authentication failures and prevent log delivery.
+  The `Logs API key` parameter in your Dataflow job must be an API key that your Grepr Datadog integration holds. Any other API key causes authentication failures and prevents log delivery.
 </Callout>
 
 ### Example configuration
@@ -49,7 +49,7 @@ apiKey: <datadog-api-key>
 
 # Modified for Grepr:
 url: https://<integration-id>-<org-id>.ingest.grepr.ai
-apiKey: <same-datadog-api-key>
+apiKey: <api-key-your-grepr-integration-holds>
 ```
 
 To get the Grepr ingestion URL, go to your pipeline's source configuration page in the Grepr UI and click **Copy ingest URL**.
@@ -68,7 +68,7 @@ After deploying your Dataflow job:
 
 ### Common issues
 
-- **Authentication Errors**: Verify the Datadog API key matches between the Grepr integration and the Dataflow job.
+- **Authentication Errors**: Verify that the Dataflow job uses a Datadog API key that your Grepr integration holds.
 - **Connection Failures**: Ensure Dataflow workers can reach the Grepr ingestion endpoint.
 - **Missing Logs**: Verify the Cloud Logging sink is properly routing logs to your Pub/Sub topic.
 
@@ -88,7 +88,7 @@ Monitor the health of the integration with:
     },
     {
       q: "What authentication is required for GCP integration with Grepr?",
-      a: "You need a Datadog API key that is configured in both your Grepr Datadog integration and your GCP Dataflow job. The API key must be identical in both places. Additionally, you need appropriate GCP IAM permissions to create Dataflow jobs and access Pub/Sub topics."
+      a: "You need a Datadog API key that your Grepr Datadog integration holds, and you use that key in your GCP Dataflow job. Additionally, you need appropriate GCP IAM permissions to create Dataflow jobs and access Pub/Sub topics."
     },
     {
       q: "What is the Pub/Sub to Datadog Dataflow template?",
@@ -100,11 +100,11 @@ Monitor the health of the integration with:
     },
     {
       q: "How do I configure the Pub/Sub to Datadog Dataflow job for Grepr?",
-      a: "In GCP Console, create a Dataflow job from the Pub/Sub to Datadog template. Set the Datadog Logs API URL to your Grepr ingestion URL (format: https://<integration-id>-<org-id>.ingest.grepr.ai) and the Logs API key to your Datadog API key. Ensure the key matches your Grepr Datadog integration."
+      a: "In GCP Console, create a Dataflow job from the Pub/Sub to Datadog template. Set the Datadog Logs API URL to your Grepr ingestion URL (format: https://<integration-id>-<org-id>.ingest.grepr.ai) and the Logs API key to a Datadog API key that your Grepr Datadog integration holds."
     },
     {
       q: "What happens if the Datadog API key doesn't match between Grepr and Dataflow?",
-      a: "If the API keys don't match, authentication will fail and logs will not be delivered. The mismatch prevents the Dataflow job from authenticating with Grepr, causing the integration to break. Always verify that the API key is identical in both your Grepr integration and your Dataflow job configuration."
+      a: "If the Dataflow job uses an API key that your Grepr integration doesn't hold, authentication fails and logs are not delivered. The failure prevents the Dataflow job from authenticating with Grepr, causing the integration to break. Always verify that the API key in your Dataflow job configuration is one that your Grepr integration holds."
     },
     {
       q: "How do I set up the GCP infrastructure required for this integration?",

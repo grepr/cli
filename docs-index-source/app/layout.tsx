@@ -218,6 +218,12 @@ const pageMap = [
         title: "Supported vendor and storage integrations",
       },
       {
+        name: "key-management",
+        route: "/integrations/key-management",
+        type: "page",
+        title: "Manage integration keys",
+      },
+      {
         name: "datadog",
         route: "/integrations/datadog",
         type: "page",
