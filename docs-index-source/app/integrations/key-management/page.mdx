@@ -61,6 +61,7 @@ A Datadog integration holds a list of API keys and a list of client tokens, and 
 - Your Datadog Agents, collectors, and forwarders send with an API key. Set it as `api_key` in the Datadog Agent. When you create the integration, the key you enter in the **API Key** field becomes the main key. Create the new key in Datadog first when you rotate, and revoke the old key there last.
 - Browser logs authenticate with a client token. The list of client tokens is optional and starts empty. The first token you add is the main key, and Grepr sends browser data to Datadog with it. With the REST API or Terraform, name the first token `mainKey`. To remove every client token, including the main key, click **Remove all client tokens** in the UI and confirm, send a `DELETE` request with `deleteAll=true`, or set `client_token_keys = {}` and `generated_client_token_keys = []` in Terraform and remove the `browser_key` output and every other output that reads a removed token.
 - The application key is one value, and Grepr reads monitors, dashboards, and logs from Datadog with it. See [_](/integrations/datadog#datadog-requirements) for its scopes.
+- With Terraform, `keys` holds the API keys and replaces the deprecated `api_key` and `api_keys` attributes. To move to it, see [_](#tf-keys-migrate).
 
 Datadog doesn't know a key that Grepr generates, and the Datadog Agent's `api_key` authenticates everything that the Agent sends to Datadog directly, such as metrics, events, and flares, not only logs. Use a generated key as the `api_key` of an Agent only when everything that the Agent sends goes through Grepr. Otherwise keep an API key that Datadog knows as the Agent's `api_key`. An Agent that uses a generated key can't send a flare to Datadog support, even through Grepr.
 
@@ -119,6 +120,7 @@ A New Relic integration holds a list of license keys and one user key.
 
 - Your log forwarders send with a license key. When you create the integration, the key you enter in the **License Key** field becomes the main key. Don't enter a user key in this field. The original license key of a New Relic account can't be deleted. To replace it, ask New Relic support to regenerate it.
 - Your New Relic user key is one value, and Grepr reads dashboards and alerts from New Relic with it, for automatic exception parsing. It is a separate credential from the license keys, and it doesn't have to match a key that your collectors use. In Terraform, it is the `api_key` attribute, not a license key.
+- With Terraform, `keys` holds the license keys and replaces the deprecated `license_key` attribute. To move to it, see [_](#tf-keys-migrate).
 
 When you move your collectors to a new license key, collectors such as Fluent Bit read the key when they start, so restart them after you change their configuration. The New Relic Lambda extension reads the key when a new execution environment starts. To make a function start new execution environments, update the function's configuration, such as an environment variable. If the function runs from a published version or an alias, publish a new version with the updated configuration and point the alias to it.
 
@@ -132,6 +134,7 @@ A Splunk integration holds a list of HTTP Event Collector tokens, the HEC tokens
 
 - Your collectors send with a HEC token. When you create the integration, the token you enter in the **HEC token for Splunk collector authentication** field becomes the main token. The setting that holds the token is `Splunk_Token`, `hec_token`, `token`, or `httpEventCollectorToken`, depending on the collector. When you rotate, disable the old token in Splunk last.
 - The REST API token is one value, a Bearer token for the Splunk REST API that a Splunk HTTP source needs. It isn't a HEC token and isn't part of the list. See [_](/integrations/splunk#splunk-http-source).
+- With Terraform, `keys` holds the HEC tokens and replaces the deprecated `auth_token` attribute. To move to it, see [_](#tf-keys-migrate).
 
 ### Sumo Logic [#key-sumo]
 
@@ -140,6 +143,7 @@ Each key of a Sumo Logic integration is the URL of a Sumo Logic HTTP Logs and Me
 - A Sumo Logic source doesn't change its URL, so to rotate, create a new HTTP Logs and Metrics Source in Sumo Logic, and delete the old source last.
 - Grepr checks the format of a new main URL, and doesn't call Sumo Logic. A URL can't end with `/`.
 - A key that Grepr generates is a bare collector code instead of a URL. Collectors send with it as the last part of the collector URL. Sumo Logic doesn't know it, so keep it out of `mainKey`.
+- With Terraform, `keys` holds the collector URLs and replaces the deprecated `endpoint` attribute. To move to it, see [_](#tf-keys-migrate).
 
 ### OpenTelemetry [#key-otlp]
 
@@ -478,45 +482,177 @@ After you run `terraform apply`, read the URL with `terraform output -raw ingest
 
 ### Move from the single-key attributes [#tf-keys-migrate]
 
-The single-key attributes and the Datadog `api_keys` attribute are deprecated, and each conflicts with the `keys` and `generated_keys` attributes of its credential:
+The Datadog, New Relic, Splunk, and Sumo Logic integration resources each have a deprecated attribute that holds the main key. The Datadog resource also has the deprecated `api_keys` attribute, which holds every API key of the integration. Each deprecated attribute conflicts with the `keys` and `generated_keys` attributes of its credential, so you replace it in one change. The attributes of the credentials that hold one value aren't deprecated, and you keep them as they are:
 
-| Resource | Deprecated attributes |
-| --- | --- |
-| `grepr_datadog_integration` | `api_key` and `api_keys` |
-| `grepr_newrelic_integration` | `license_key` |
-| `grepr_splunk_integration` | `auth_token` |
-| `grepr_sumo_integration` | `endpoint` |
+| Resource | Deprecated attribute | What it holds | Unchanged attributes |
+| --- | --- | --- | --- |
+| `grepr_datadog_integration` | `api_key` and `api_keys` | `api_key` holds the API key that sends data to Datadog. `api_keys` holds every API key and marks that key. | `app_key`, the application key |
+| `grepr_newrelic_integration` | `license_key` | The license key | `api_key`, the New Relic user key |
+| `grepr_splunk_integration` | `auth_token` | The HTTP Event Collector token | `rest_auth_token`, the REST API token |
+| `grepr_sumo_integration` | `endpoint` | The HTTP collector URL | None |
 
-The `ingestion_token` attribute of `grepr_otlp_integration` isn't deprecated. It holds the main token and follows `mainKey` when `keys` gives it.
-
-To move to `keys`, replace the single-key attribute with `keys` that holds the same key under `mainKey`. A configuration with `api_keys` names each key and marks the one that sends data to Datadog:
-
-{/* tf-step: 07-deprecated-key-set-1-create/datadog.tf */}
-
-```hcl copy
-  # The deprecated way to hold several API keys: exactly one of them sends data to Datadog.
-  api_keys = {
-    send   = { value = var.datadog_api_key, send_key = true }
-    backup = { value = var.datadog_new_api_key }
-  }
-```
-
-In Grepr, the key that sends data to Datadog is named `mainKey`, a key with a `label` is named by it, and a key without one is named by its id, not by its name in `api_keys`. Read the names in the UI or with a `GET` request before you list a key in `keys`. Under the name it has, the key stays as it is. Under another name, Terraform adds the key first and removes the earlier name, which needs a free slot. Replace `api_keys` with `keys` that lists every key you keep, and the apply removes the others:
-
-{/* tf-step: 07-deprecated-key-set-2-switch-to-keys/datadog.tf */}
-
-```hcl copy
-  # Only the keys listed here stay: the backup key is removed.
-  keys = {
-    mainKey = var.datadog_api_key
-  }
-```
+The `ingestion_token` attribute of `grepr_otlp_integration` isn't deprecated. It holds the main token and follows `mainKey` when `keys` gives it, so an OpenTelemetry integration has nothing to move.
 
 <Callout type="warning">
-  The first apply after you move to `keys` removes every key that isn't in `keys` or `generated_keys`. This includes `previousMainKey`, the key that a rotation with a single-key attribute leaves behind, so a sender that still uses the earlier key is refused within five minutes. To keep a key, list it in `keys` under a name of its own before you apply.
+  The first apply after you move to `keys` removes every key that isn't in `keys` or `generated_keys`. This includes `previousMainKey`, the key that a rotation with a single-key attribute leaves behind, so a sender that still uses the earlier key is refused within five minutes.
 </Callout>
 
-The same holds when you import an integration that has more than one key. Import can't read values, so the next apply writes every value in `keys` again and removes the other names.
+To move an integration to `keys`:
+
+1. Check which keys your senders use. To keep a key other than the main key, such as `previousMainKey`, add it to `keys` under a name of its own.
+1. Replace the deprecated attribute with `keys`, and give it the main key under `mainKey`. Use the variable that the deprecated attribute reads. The first apply writes `mainKey` again, so if you changed the main key in the UI or with the REST API after your last apply, set the variable to the new key first. Otherwise the apply can put the earlier key back.
+1. Run `terraform plan`, then `terraform apply`. A plan doesn't read the keys from Grepr, so it warns on every move that the apply removes the keys that aren't listed, whether or not the integration holds `previousMainKey`. The apply lists every key that it removed and that Terraform didn't manage.
+
+The change for each integration:
+
+<Tabs items={['Datadog', 'New Relic', 'Splunk', 'Sumo Logic']}>
+  <Tabs.Tab>
+
+    Replace `api_key` with `keys`. The application key stays in `app_key`. Before the move:
+
+    {/* tf-step: 07-single-key-attribute-2-rotate/datadog.tf */}
+
+    ```hcl
+    resource "grepr_datadog_integration" "main" {
+      # ...
+
+      api_key = var.datadog_new_api_key
+    }
+    ```
+
+    After the move:
+
+    {/* tf-step: 07-single-key-attribute-3-switch-to-keys/datadog.tf */}
+
+    ```hcl copy
+    resource "grepr_datadog_integration" "main" {
+      # ...
+
+      keys = {
+        mainKey = var.datadog_new_api_key
+      }
+    }
+    ```
+
+    If your configuration uses `api_keys` instead, it names each key and marks the one that sends data to Datadog:
+
+    {/* tf-step: 07-deprecated-key-set-1-create/datadog.tf */}
+
+    ```hcl
+      # The deprecated way to hold several API keys: exactly one of them sends data to Datadog.
+      api_keys = {
+        send   = { value = var.datadog_api_key, send_key = true }
+        backup = { value = var.datadog_new_api_key }
+      }
+    ```
+
+    In Grepr, the key that sends data to Datadog is named `mainKey`, a key with a `label` is named by it, and a key without one is named by its id, not by its name in `api_keys`. Read the names in the UI or with a `GET` request before you list a key in `keys`. `keys` needs the full value of every key that it lists, and Grepr never shows a full value. For an entry that `api_keys` keeps by `key_id` without a `value`, take the value from the configuration of a sender that uses the key, such as the `api_key` of a Datadog Agent. Under the name it has, the key stays as it is. Under another name, Terraform adds the key first and removes the earlier name, which needs a free slot. Replace `api_keys` with `keys` that lists every key you keep, and the apply removes the others:
+
+    {/* tf-step: 07-deprecated-key-set-2-switch-to-keys/datadog.tf */}
+
+    ```hcl copy
+      # Only the keys listed here stay: the backup key is removed.
+      keys = {
+        mainKey = var.datadog_api_key
+      }
+    ```
+
+  </Tabs.Tab>
+
+  <Tabs.Tab>
+
+    Replace `license_key` with `keys`. The user key stays in `api_key`. Before the move:
+
+    {/* tf-step: 07-single-key-attribute-2-rotate/newrelic.tf */}
+
+    ```hcl
+    resource "grepr_newrelic_integration" "main" {
+      # ...
+
+      license_key = var.newrelic_new_license_key
+    }
+    ```
+
+    After the move:
+
+    {/* tf-step: 07-single-key-attribute-3-switch-to-keys/newrelic.tf */}
+
+    ```hcl copy
+    resource "grepr_newrelic_integration" "main" {
+      # ...
+
+      keys = {
+        mainKey = var.newrelic_new_license_key
+      }
+    }
+    ```
+
+  </Tabs.Tab>
+
+  <Tabs.Tab>
+
+    Replace `auth_token` with `keys`. The REST API token stays in `rest_auth_token`. Before the move:
+
+    {/* tf-step: 07-single-key-attribute-2-rotate/splunk.tf */}
+
+    ```hcl
+    resource "grepr_splunk_integration" "main" {
+      # ...
+
+      auth_token = var.splunk_new_hec_token
+    }
+    ```
+
+    After the move:
+
+    {/* tf-step: 07-single-key-attribute-3-switch-to-keys/splunk.tf */}
+
+    ```hcl copy
+    resource "grepr_splunk_integration" "main" {
+      # ...
+
+      keys = {
+        mainKey = var.splunk_new_hec_token
+      }
+    }
+    ```
+
+  </Tabs.Tab>
+
+  <Tabs.Tab>
+
+    Replace `endpoint` with `keys`. Each key of a Sumo Logic integration is a collector URL. Before the move:
+
+    {/* tf-step: 07-single-key-attribute-2-rotate/sumo.tf */}
+
+    ```hcl
+    resource "grepr_sumo_integration" "main" {
+      # ...
+
+      endpoint = var.sumo_new_collector_url
+    }
+    ```
+
+    After the move:
+
+    {/* tf-step: 07-single-key-attribute-3-switch-to-keys/sumo.tf */}
+
+    ```hcl copy
+    resource "grepr_sumo_integration" "main" {
+      # ...
+
+      keys = {
+        mainKey = var.sumo_new_collector_url
+      }
+    }
+    ```
+
+  </Tabs.Tab>
+</Tabs>
+
+After the move, add keys for your teams or environments, or names in `generated_keys`, as [_](#add) and [_](#generate-key) describe.
+
+When you import an integration that has more than one key, the first apply also removes every name that isn't in `keys` or `generated_keys`. Import can't read values, so that apply writes every value in `keys` again.
 
 ### If an apply fails partway [#tf-keys-failure]
 
