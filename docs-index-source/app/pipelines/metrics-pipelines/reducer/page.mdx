@@ -15,8 +15,8 @@ The reducer of a [metrics pipeline](/pipelines/metrics-pipelines) decides what t
 
 - **Drop** removes the metrics. The pipeline doesn't send them.
 - **Keep raw** sends every point as it arrives, with each series' own tags.
-- **Roll up in time** keeps each series on its own and sends one point per series per window.
-- **Across objects** combines the series of many objects, such as hosts or containers, into one series per group, such as one series per environment, and sends one point per window.
+- **Roll up in time** keeps each series on its own and sends one point per series per time rollup.
+- **Across objects** combines the series of many objects, such as hosts or containers, into one series per group, such as one series per environment, and sends one point per time rollup.
 - **Everything else**, below the columns, is what happens to every metric that no card takes.
 
 ![The Reducer step: a card in each of the Drop, Keep raw, Roll up in time, and Across objects columns, and Everything else set to Roll up in time.](/images/pipelines/metrics-pipelines/reducer-board.png)
@@ -32,9 +32,9 @@ flowchart LR
   drop -- no --> raw{"A Keep raw card<br/>matches?"}
   raw -- yes --> asis["Sent as it arrives"]
   raw -- no --> time{"A Roll up in time<br/>card matches?"}
-  time -- yes --> rolled["One point per series<br/>per window"]
+  time -- yes --> rolled["One point per series<br/>per time rollup"]
   time -- no --> objects{"An Across objects card<br/>matches, and the series<br/>has every Objects tag?"}
-  objects -- yes --> combined["One series per group,<br/>one point per window"]
+  objects -- yes --> combined["One series per group,<br/>one point per time rollup"]
   objects -- no --> rest["Everything else"]
 ```
 
@@ -44,8 +44,8 @@ To make an exception to a card, put the exception in an earlier column, or add t
 |---|---|
 | Keep specific metrics raw and roll up the rest | A **Keep raw** card with the metrics, and **Everything else** set to **Roll up in time** |
 | Drop a metric family except one subfamily | A **Drop** card with `kubernetes.*` and `kubernetes.pods.*` under **Except** |
-| Keep per-host detail for a subfamily of an across-objects family | A **Roll up in time** card with `kubernetes.node.*`, and an **Across objects** card with `kubernetes.*` |
-| Combine a subfamily across objects within a per-host family | A **Roll up in time** card with `kubernetes.*` and `kubernetes.pods.*` under **Except**, and an **Across objects** card with `kubernetes.pods.*` |
+| Keep each object's series for a subfamily of an across-objects family | A **Roll up in time** card with `kubernetes.node.*`, and an **Across objects** card with `kubernetes.*` |
+| Combine a subfamily across objects within a family that keeps each object's series | A **Roll up in time** card with `kubernetes.*` and `kubernetes.pods.*` under **Except**, and an **Across objects** card with `kubernetes.pods.*` |
 
 A card whose **Metrics** field holds only `*`, `r/.*`, or `r/.+`, with no **Except** and no **Tags**, takes every metric. When such a card is in the **Drop**, **Keep raw**, or **Roll up in time** column, nothing after it applies, so you can't add cards to its column or a later one, or change **Everything else**. An **Across objects** card that takes every metric still leaves the series that are missing an **Objects** tag to **Everything else**.
 
@@ -80,77 +80,95 @@ A metric that a **Keep raw** card takes is sent as it arrives, one time, with ea
 
 ## Roll up metrics in time [#time-rollup]
 
-A metric that a **Roll up in time** card takes keeps each series on its own, and the reducer sends one point per series per window. By default, the point is the sum of the window's points for a count, the average for a rate, and the latest value for a gauge. A distribution's points merge into one distribution per window. To send other values of a count, rate, or gauge, see [_](#functions).
+A metric that a **Roll up in time** card takes keeps each series on its own, and the reducer sends one point per series per time rollup. By default, the point is the sum of the time rollup's points for a count, the average for a rate, and the latest value for a gauge. A distribution's points merge into one distribution per time rollup. To send other values of a count, rate, or gauge, see [_](#functions).
 
-A time rollup also takes a series that is missing an **Objects** tag, and rolls it up as itself.
+A **Roll up in time** card also takes a series that is missing an **Objects** tag, and rolls it up as itself.
 
 ## Combine metrics across objects [#across-objects]
 
-A metric that an **Across objects** card takes is combined across _objects_, such as hosts or containers, within each _group_, such as each environment. Series that differ only in their **Objects** tags become one series, and the reducer sends one point per window for it. Series that differ in another of their own tags, or in a host tag listed in the source's **Identifying keys**, stay separate. Other host tags don't keep series apart: the combined series carries such a tag only when every series combined in the window has the same value for it when the reducer first sends the window. A re-sent window keeps the tags of its first send.
+A metric that an **Across objects** card takes is combined across _objects_, such as hosts or containers, within each _group_, such as each environment. Series that differ only in their **Objects** tags become one series, and the reducer sends one point per time rollup for it. Series that differ in another of their own tags, or in a host tag listed in the source's **Identifying keys**, stay separate. Other host tags don't keep series apart: the combined series carries such a tag only when every series combined in the time rollup has the same value for it when the reducer first sends the time rollup. A re-sent time rollup keeps the tags of its first send.
 
 The **Across objects** column's settings apply to every card in the column:
 
 - **Objects** lists the tag keys that identify one object, such as `host` or `container_id`. The default is `host`. A series must have every **Objects** tag to be combined, so each key you add narrows what the column takes. For example, with `host` and `container_id`, the column combines the series of containers, and host-level series, which have no `container_id` tag, go on to the next card or to **Everything else**. Below the field, the column suggests common keys of your source's vendor.
 - **Group By** lists the tag keys whose values the reducer keeps apart, such as `env`. The default is `env`. With no keys, every object is in one group. A key can't be both an **Objects** key and a **Group By** key.
+- **Send combined metrics** is on by default. Turn it off to drop the metrics that the column's cards take instead of combining them, such as when the cards only choose the metrics of each object for your anomaly rules. Anomaly rules still read these metrics, and while an object is anomalous, its metrics that the cards take go to your destinations uncombined, up to the end of the anomaly. In JSON, this setting is `cohortOutputs`. A change to it restarts the pipeline.
 
-The reducer first rolls up each object's series over the window, with the metric's default function over time, and then combines the objects of a group. By default, it combines them with the sum for a count and the average for a rate or a gauge, and it merges the distributions of a distribution metric. A card's functions choose how the reducer combines the objects' counts, rates, and gauges. To send other values, see [_](#functions).
+The reducer first rolls up each object's series over the time rollup, with the metric's default function over time, and then combines the objects of a group. By default, it combines them with the sum for a count and the average for a rate or a gauge, and it merges the distributions of a distribution metric. A card's functions choose how the reducer combines the objects' counts, rates, and gauges. To send other values, see [_](#functions).
 
 Each combined series reaches your destinations with each **Objects** tag set to the group's name, and carries the group's name as its `grepr.cohort` tag. The group's name is `cohort_` followed by the group's tags and a 6-character hash of them, such as `cohort_env-prod_<hash>`, so with the default settings a combined series has a tag such as `host:cohort_env-prod_<hash>`. The hash tells apart groups whose tags read alike, and a long name is shortened before its hash. When **Group By** has no keys, the name is `cohort-default`, and for series that have none of the **Group By** tags, the name is `cohort`. For how a vendor's destination shows the combined series, see the vendor's section of [_](/pipelines/metrics-pipelines#supported-integrations).
 
 An **Across objects** card takes only the series that have every **Objects** tag. A series that is missing one, such as a series with no `container_id` tag when `container_id` is an **Objects** key, goes on to the next card that matches it, or to **Everything else**.
 
-A window shorter than your agents' report interval holds only the objects that reported during it. For **Across objects** cards, use a window at least as long as the report interval, or a combined value can change from one window to the next as objects report. For the report interval of a vendor's agents, see the vendor's section of [_](/pipelines/metrics-pipelines#supported-integrations).
+A time rollup shorter than your agents' report interval holds only the objects that reported during it. For **Across objects** cards, use a time rollup at least as long as the report interval, or a combined value can change from one point to the next as objects report. For the report interval of a vendor's agents, see the vendor's section of [_](/pipelines/metrics-pipelines#supported-integrations).
 
 ## Choose what happens to everything else [#everything-else]
 
 **Everything else** handles every metric that no card takes, including the series that an **Across objects** card can't take because they're missing an **Objects** tag. Select one of the following:
 
-- **Roll up in time** rolls up each series over the window, as a **Roll up in time** card does. A new pipeline starts with this setting.
+- **Roll up in time** rolls up each series over the time rollup, as a **Roll up in time** card does. A new pipeline starts with this setting.
 - **Pass through** sends the metrics as they arrive.
 
-## Set the window [#window]
+## Set the time rollup [#set-time-rollup]
 
-The window is the time that each rolled-up point covers. To set the window for every card, select it in **Roll up to (every rule)**, from 1 second to 2 minutes. A new pipeline starts with 1 minute, and **Default** is 20 seconds.
+The time rollup is the time that each rolled-up point covers. To set it for every rollup card and for **Everything else**, select it in **Default time rollup**, from 1 second to 2 minutes. A new pipeline starts with 1 minute, and **Default** is 20 seconds.
 
-To give one rollup card its own window, click **Own window…** in the card's menu. The card shows its own window as a chip. To return the card to the window of every card, delete the chip.
+To give one rollup card its own time rollup, click **Own time rollup…** in the card's menu. The card shows its own time rollup as a chip. To return the card to the default time rollup, delete the chip.
 
-With the API, a window must divide an hour evenly and be at most 12 minutes, and each destination must still send the window's last re-send, which comes up to eleven windows plus 5 minutes after the window starts. A pipeline with a window longer than a destination's limit allows is refused when it's saved. To use a longer window, raise the destination's `maxLateData` to at least eleven windows plus 5 minutes. See [_](/pipelines/metrics-pipelines#api). For a vendor's default limit, and what raising it needs, see the vendor's section of [_](/pipelines/metrics-pipelines#supported-integrations).
+With the API, a time rollup, which is the reducer's `granularity` or a rule's `window`, must divide an hour evenly and be at most 12 minutes, and each destination must still send the time rollup's last re-send, which can come at the end of its late acceptance window: up to eleven times its length plus 5 minutes after it starts. A pipeline with a time rollup longer than a destination's limit allows is refused when it's saved. To use a longer time rollup, raise the destination's `maxLateData` to at least eleven times the time rollup plus 5 minutes. See [_](/pipelines/metrics-pipelines#api). For a vendor's default limit, and what raising it needs, see the vendor's section of [_](/pipelines/metrics-pipelines#supported-integrations).
 
 ## Choose a card's functions [#functions]
 
-By default, a rollup card sends one point per window, using each metric's default function. To send other values of a count, rate, or gauge, or more than one value, click **Functions…** in the card's menu and add a function for each value to send:
+By default, a rollup card sends one point per time rollup, using each metric's default function. To send other values of a count, rate, or gauge, or more than one value, click **Functions…** in the card's menu and add a function for each value to send:
 
 - **Function** is **Default**, **Sum**, **Average**, **Latest**, **Max**, **Min**, or **Percentile**. **Default** is the metric's per-metric function, if you set one, and otherwise its type's default. **Percentile** takes a **Rank** from 0 to 1, such as `0.99`.
 - **Suffix** names the function's output metric: the metric's name, a dot, and the suffix, such as `system.cpu.user.p99` for the suffix `p99`. At most one function of a card can have no suffix, and that function's output keeps the metric's name. Each suffix of a card is distinct.
 
-Each function sends its own series. A **Roll up in time** card with three functions sends three points per window for each series it takes, and an **Across objects** card with three functions sends three points per window for each combined series.
+Each function sends its own series. A **Roll up in time** card with three functions sends three points per time rollup for each series it takes, and an **Across objects** card with three functions sends three points per time rollup for each combined series.
 
 A card's functions apply to counts, rates, and gauges. A distribution metric goes out merged under its own name, whatever the card's functions. For how a vendor's distributions merge, see the vendor's section of [_](/pipelines/metrics-pipelines#supported-integrations).
 
-On an **Across objects** card, the functions choose how the reducer combines a group's objects. Each object's series is first rolled up over the window with the metric's default function over time, so a **Max** of a gauge is the maximum of the objects' latest values in the window.
+On an **Across objects** card, the functions choose how the reducer combines a group's objects. Each object's series is first rolled up over the time rollup with the metric's default function over time, so a **Max** of a gauge is the maximum of the objects' latest values in the time rollup.
 
 ## Set a metric's default functions [#per-metric]
 
 To change the default function of one count, rate, or gauge metric for every card, under **Per-metric settings**, click **Add metric**, enter the exact **Metric name**, and select the functions:
 
-- **Over time** is the function that rolls up the metric's points in a window: **Sum**, **Average**, **Latest**, **Min**, or **Max**.
+- **Over time** is the function that rolls up the metric's points in a time rollup: **Sum**, **Average**, **Latest**, **Min**, or **Max**.
 - **Across objects** is the function that combines the objects of a group: **Sum**, **Average**, **Latest**, **Min**, or **Max**.
 
 A **Roll up in time** card uses the **Over time** function where its function is **Default**, and a function that the card names takes precedence. An **Across objects** card always rolls up each object's series with the **Over time** function, and it uses the **Across objects** function where its function is **Default**.
 
 ## Check the expected reduction [#reduction]
 
-Each rollup card shows an estimate of its reduction, such as "≈ 4× fewer points, if sources report steadily". The estimate is the card's window divided by the report interval of the source's agents, at least 1, divided by the number of functions the card sends. An **Across objects** card's estimate is per series, before the series it combines.
+Each rollup card shows an estimate of its reduction, such as "≈ 4× fewer points, if sources report steadily". The estimate is the card's time rollup divided by the report interval of the source's agents, at least 1, divided by the number of functions the card sends. An **Across objects** card's estimate is per series, before the series it combines.
 
 When the board shows a live time range and has no unsaved changes, a **Keep raw** or rollup card, or **Everything else**, shows **No series matched yet** when no series has reached it since its configuration took effect. Check that your agents send the metrics the card names, that the series match the card's **Tags**, and, for an **Across objects** card, that the series have every **Objects** tag. An earlier card might also take the metrics. To give them to the later card, add them to the earlier card's **Except** field.
 
-The top of the step shows the measured reduction over the page's time range: the points in and out, how many times fewer points the pipeline sends, and the share of late points. To open the pipeline's **Overview** step, click **Overview**. See [_](/pipelines/metrics-pipelines#monitor).
+The top of the step shows the measured reductions over the page's time range: how many times fewer points, series, and objects the pipeline sends than it receives, and the share of late points. The series and objects reductions are averages over the range. To learn what each count means, see [_](/pipelines/metrics-pipelines#monitor).
 
 ## Edit the reducer in JSON [#json]
 
 To edit the reducer's settings as JSON, click **Edit in JSON** below the board. To learn about the fields, see [_](/pipelines/metrics-pipelines#api).
 
 The board shows rules in its column order only: Keep raw, then Roll up in time, then Across objects. When rules written in JSON are in another order, the step doesn't show the board, and you edit the rules in JSON.
+
+## Backfill an anomalous object's metrics and logs [#anomaly-backfill]
+
+When one of the reducer's anomaly rules flags an object as anomalous, such as a host, the pipeline can backfill the object's metrics, its logs, or both, from the period before the anomaly started. You then have the object's full-resolution data for the time that led up to the anomaly.
+
+To turn on a backfill, in the **Reducer** step under **Anomaly actions**, turn on the metrics or logs backfill.
+
+![The Anomaly actions section of the Reducer step, with the metrics backfill and the logs backfill on, and the logs backfill's dataset, tag key, and log sink set.](/images/pipelines/metrics-pipelines/reducer-anomaly-actions.png)
+
+A backfill has the following effects:
+
+- A backfill starts 5 minutes after the pipeline flags the anomaly, and reads the look back before the anomaly's start. It runs as a backfill job tagged with the pipeline, the rule, and the object.
+- By default, at most 20 anomalies per pipeline per hour start backfills.
+- The backfilled points land beside the rolled-up points the pipeline already sent for that period, so a sum over that period counts both. Datadog accepts points older than its historical ingestion window only for a metric with Historical Metrics Ingestion turned on.
+- To save a logs backfill, you need write permission on each of its log sinks' integrations. See [_](/grepr-platform/permissions).
+- The metrics backfill leaves out distributions and cumulative metrics.
+- A backfill is best effort. To backfill a period again, use Metrics Explorer. See [_](/queries/metrics-explorer#backfill).
 
 <HiddenFAQ
   faqs={[

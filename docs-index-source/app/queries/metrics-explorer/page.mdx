@@ -16,7 +16,7 @@ Metrics Explorer queries the metrics that a metrics pipeline keeps in a dataset 
 - **Points** aggregates the points of the metrics you name, such as the average of a metric per host each minute, and charts the result.
 - **Series** answers questions about the series the dataset holds, such as which metrics it holds, which tag keys and values they carry, and how many series each has.
 
-From the **Points** view, you can also backfill the raw points of a time range to your observability platform.
+From the **Points** and **Series** views, you can also backfill the raw points of a time range to your observability platform.
 
 To open Metrics Explorer, click **Metrics** in the menu bar and select a dataset. The menu lists the datasets that hold metrics.
 
@@ -102,9 +102,11 @@ To get a row per day, add a tumbling time window of one day. The analysis then g
 
 A backfill sends the raw points of the named metrics in the time range from the data lake to your observability platform, for the series that match the tag filter. A backfill can't send cumulative counters, cumulative up-down counters, or distributions, so name only other types of metrics. A backfill that names one of these types fails, and it might have sent some points of the other metrics before it fails. To find each metric's type, use the **Series** view's **Metrics** question. To backfill points, you need permission to write to integrations.
 
+To backfill every metric of the series that match the tag filter, use the **Series** view and leave the metrics empty. Such a backfill needs a tag filter, and it leaves out cumulative counters, cumulative up-down counters, and distributions instead of failing on them.
+
 To start a backfill:
 
-1. In the **Points** view, enter the metrics, the tag filter, and the time range to send.
+1. In the **Points** or **Series** view, enter the metrics, the tag filter, and the time range to send.
 1. In the **Run** button's menu, select **Backfill**.
 1. Select the integrations to send the points to. The menu lists the integrations of the vendors that a backfill supports.
 1. Click **Backfill**.
@@ -132,7 +134,7 @@ A backfill can send points to Datadog integrations. Pick them in **Datadog integ
 Before you backfill to Datadog, check the following:
 
 - Datadog accepts points more than 1 hour old only for metrics that have Datadog's historical metrics ingestion turned on.
-- The pipeline's rollups stay in Datadog. A rolled-up count adds to the backfilled points over the same window, and an across-objects rollup's series adds to its hosts' series in a query across both.
+- The pipeline's rollups stay in Datadog. A rolled-up count adds to the backfilled points over the same time range, and an across-objects rollup's series adds to its objects' series in a query across both.
 - A backfill doesn't send host metadata, so Datadog attaches only the host tags it already knows. If Datadog doesn't have a host's metadata, the host's backfilled series might lack the host tags that the lake recorded, and a query that filters on those tags might miss their points.
 
 ## Limitations [#limitations]

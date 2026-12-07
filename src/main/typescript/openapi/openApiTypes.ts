@@ -6271,6 +6271,8 @@ export interface components {
     };
     /** @description Actions applied when an object is flagged anomalous. */
     AnomalyActions: {
+      backfillLogs?: components["schemas"]["AnomalyLogsBackfill"];
+      backfillMetrics?: components["schemas"]["AnomalyMetricsBackfill"];
       objectMetricsPassthrough?: components["schemas"]["ObjectMetricsPassthrough"];
     };
     /** @description One anomaly rule. */
@@ -6303,6 +6305,57 @@ export interface components {
        * @example top_decile_cpu
        */
       name: string;
+    };
+    /** @description When an object turns anomalous, backfill the logs carrying its identity tags from a logs dataset to these sinks, over the lookback before the anomaly's start. */
+    AnomalyLogsBackfill: {
+      /** @description The logs dataset to read. Required when enabled. */
+      datasetId?: string;
+      /**
+       * @description Whether the action runs.
+       * @default false
+       */
+      enabled?: boolean;
+      /**
+       * Format: ISO-8601
+       * @description How long before the anomaly's start the backfill reads. Default one hour.
+       * @default PT1H
+       * @example PT20.345S
+       */
+      lookback?: string;
+      /**
+       * @description The log sinks to send the backfilled logs to. Required when enabled.
+       * @default []
+       */
+      sinks?: components["schemas"]["Operation"][];
+      /**
+       * @description Optional: the logs field each identity tag key is under, where it differs from the metrics tag key, such as {"host": "hostname"}. Absent keys are used as they are.
+       * @default {}
+       */
+      tagKeys?: {
+        [key: string]: string;
+      };
+    };
+    /** @description When an object turns anomalous, backfill every metric of the object from the pipeline's metrics lake to its Datadog sinks, over the lookback before the anomaly's start. */
+    AnomalyMetricsBackfill: {
+      /** @description The pipeline's metrics lake dataset. Required when enabled; the metrics reducer template fills it. */
+      datasetId?: string;
+      /**
+       * @description Whether the action runs.
+       * @default false
+       */
+      enabled?: boolean;
+      /**
+       * Format: ISO-8601
+       * @description How long before the anomaly's start the backfill reads. Default one hour.
+       * @default PT1H
+       * @example PT20.345S
+       */
+      lookback?: string;
+      /**
+       * @description The pipeline's Datadog metrics sinks the backfill sends to. Required when enabled; the metrics reducer template fills them.
+       * @default []
+       */
+      sinks?: components["schemas"]["Operation"][];
     };
     /** @description The payload containing integration data. */
     Anthropic: {
@@ -7884,7 +7937,6 @@ export interface components {
       maxLateData?: string;
       /** @example operation_name */
       name: string;
-      sendQueue?: components["schemas"]["DatadogSendQueue"];
       /**
        * @description Writes processed metrics to Datadog. (enum property replaced by openapi-typescript)
        * @enum {string}
@@ -7947,73 +7999,6 @@ export interface components {
        * @enum {string}
        */
       type: DatadogQueryPredicateType;
-    };
-    /** @description How a Datadog metrics sink queues and sends its series. A bounded job uses every field but retryDelay, maxRetryDelay and maxRetries. Every field has a default. */
-    DatadogSendQueue: {
-      /**
-       * Format: ISO-8601
-       * @description How long a partial request waits for more series before it goes, from a millisecond to a day.
-       * @default PT5S
-       * @example PT20.345S
-       */
-      bufferTime?: string;
-      /**
-       * Format: ISO-8601
-       * @description How long one HTTP call may take, the client's own retries included, from a millisecond to a day.
-       * @default PT10S
-       * @example PT20.345S
-       */
-      callTimeout?: string;
-      /**
-       * Format: int64
-       * @description The most uncompressed payload bytes a request carries, from 65536 to 511488, so a request stays within Datadog's 512,000-byte limit.
-       * @default 511488
-       */
-      maxBatchBytes?: number;
-      /**
-       * Format: int32
-       * @description The most series a request carries.
-       * @default 2000
-       */
-      maxBatchSeries?: number;
-      /**
-       * Format: int64
-       * @description The most bytes a sink subtask queues; past it, the sink holds back its input until requests drain the queue. At least maxBatchBytes. The keyed sink also keeps idle distribution series in up to as many bytes again, outside this bound.
-       * @default 4194304
-       */
-      maxBufferedBytes?: number;
-      /**
-       * Format: int32
-       * @description Attempts past the first before a point is dropped and logged, below 32767; -1 retries until Datadog takes it. At the default delays, 61 wait about an hour. While retrying, the sink holds back its input, so the whole job waits.
-       * @default 61
-       */
-      maxRetries?: number;
-      /**
-       * Format: ISO-8601
-       * @description The longest wait before a retry, from retryDelay to a day; a retry whose doubled wait passes it waits exactly this.
-       * @default PT1M4S
-       * @example PT20.345S
-       */
-      maxRetryDelay?: string;
-      /**
-       * Format: int32
-       * @description The most bytes one series may take; a larger one fails the job.
-       * @default 1000000
-       */
-      maxSeriesBytes?: number;
-      /**
-       * Format: int32
-       * @description Requests in flight per sink writer, never two carrying the same series. Each holds a thread until it ends, and its body during its call.
-       * @default 16
-       */
-      requestsInFlight?: number;
-      /**
-       * Format: ISO-8601
-       * @description The first retry's longest wait, up to a day: it waits between half of this and this, and each later retry doubles both, up to maxRetryDelay, as the Datadog Agent backs off. Zero retries at once.
-       * @default PT4S
-       * @example PT20.345S
-       */
-      retryDelay?: string;
     };
     /** @description Forwards Datadog stats payloads to the Datadog platform for accurate RED metrics. Stats are pre-computed by the Datadog agent and bypass all processing. */
     DatadogStatsSink: {
@@ -11697,14 +11682,14 @@ export interface components {
         [key: string]: string[];
       };
       /**
-       * @description The names of the metrics to query. Must not be empty.
+       * @description The names of the metrics to query. Empty reads every metric whose series the query keeps; the query then must not be blank.
        * @default []
        * @example [
        *       "cpu.load",
        *       "cpu.utilization"
        *     ]
        */
-      metricNames: string[];
+      metricNames?: string[];
       /**
        * @description Datadog search syntax over the named metrics' tags. Blank keeps every series.
        * @default
@@ -11754,6 +11739,11 @@ export interface components {
        */
       anomalies?: components["schemas"]["AnomalyConfig"][];
       anomalyActions?: components["schemas"]["AnomalyActions"];
+      /**
+       * @description Whether the reducer sends its cohort (group-by) outputs. Off, the series a group-by rule would aggregate are dropped instead; anomaly rules still read them, and an anomalous object's go out raw.
+       * @default true
+       */
+      cohortOutputs?: boolean;
       /**
        * @description Drop rules: matching series never go out, even while anomalous. Anomaly rules still read them.
        * @default []
@@ -11943,6 +11933,8 @@ export interface components {
       /** @description The reducer's anomaly rules, as given. */
       anomalies?: components["schemas"]["AnomalyConfig"][];
       anomalyActions?: components["schemas"]["AnomalyActions"];
+      /** @description Whether the reducer sends its cohort (group-by) outputs. Off, the series a group-by rule would aggregate are dropped; anomaly rules still read them, and an anomalous object's go out raw. Absent, on. */
+      cohortOutputs?: boolean;
       /** @description The dataset whose metrics lake keeps every raw point at full granularity, besides the sinks. Absent, the pipeline keeps no lake. */
       datasetId?: string;
       /** @description The reducer's drop rules, as given. */
@@ -12048,13 +12040,13 @@ export interface components {
     /** @description How the pipeline treats late points. */
     MetricsTemplateLateMetrics: {
       /**
-       * @description Recompute a window that a point arriving past the reducer's hold lands in, from the pipeline's dataset, and send it again: the reducer marks such windows in the data lake. Off, or without a dataset, such points stay in the lake only. Absent, on.
+       * @description Recompute a time rollup from the pipeline's dataset and send it again when a point for it arrives after its late acceptance window: the reducer marks such time rollups in the data lake. Off, or without a dataset, such points stay in the lake only. Absent, on.
        * @example true
        */
       recompute?: boolean;
       /**
        * Format: ISO-8601
-       * @description How long after a window ends the reducer first sends it, and how often it re-sends a window a late point changed: the source's wait for late points and the reducer's softLateDeadline, both. It must be positive and under the reducer's lateDataMinWait, which the template sets to 30 s. Absent, 15 s; shorter sends windows sooner, and more often.
+       * @description How long after a time rollup ends the reducer first sends it, and how often it re-sends a time rollup that a late point changed: the source's wait for late points and the reducer's softLateDeadline, both. It must be positive and under the reducer's lateDataMinWait, which the template sets to 30 s. Absent, 15 s; shorter sends time rollups sooner, and more often.
        * @example PT20.345S
        */
       softLateDeadline?: string;
@@ -18110,6 +18102,10 @@ export type SchemaAnnualSaasPreCommitmentSummary =
   components["schemas"]["AnnualSaasPreCommitmentSummary"];
 export type SchemaAnomalyActions = components["schemas"]["AnomalyActions"];
 export type SchemaAnomalyConfig = components["schemas"]["AnomalyConfig"];
+export type SchemaAnomalyLogsBackfill =
+  components["schemas"]["AnomalyLogsBackfill"];
+export type SchemaAnomalyMetricsBackfill =
+  components["schemas"]["AnomalyMetricsBackfill"];
 export type SchemaAnthropic = components["schemas"]["Anthropic"];
 export type SchemaAny = components["schemas"]["Any"];
 export type SchemaApiKey = components["schemas"]["ApiKey"];
@@ -18243,7 +18239,6 @@ export type SchemaDatadogQueryPredicate =
   components["schemas"]["DatadogQueryPredicate"];
 export type SchemaDatadogQueryRuleConfig =
   components["schemas"]["DatadogQueryRuleConfig"];
-export type SchemaDatadogSendQueue = components["schemas"]["DatadogSendQueue"];
 export type SchemaDatadogStatsSink = components["schemas"]["DatadogStatsSink"];
 export type SchemaDatadogTemplateSourceSettings =
   components["schemas"]["DatadogTemplateSourceSettings"];
