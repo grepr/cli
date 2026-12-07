@@ -6703,7 +6703,7 @@ export interface components {
       | components["schemas"]["IgnoreAttributesMergeStrategy"];
     /**
      * Attributes merge strategy entries
-     * @description List of attribute paths and their corresponding merge strategies. If no strategy is defined for a path, the default merge strategy is used.
+     * @description List of attribute paths and their corresponding merge strategies. If no strategy is defined for a path, the default merge strategy is used. Merge strategies decide the attribute values on a summary, and they apply whether or not tokenizationInput uses an attribute to build patterns. The exception is the attribute the message is read from: when a pattern has message text, that attribute holds the summary message and is not merged.
      */
     AttributesMergeStrategyEntry: {
       /**
@@ -10626,12 +10626,12 @@ export interface components {
     LogReducer: {
       /**
        * Attributes merge strategy entries
-       * @description List of attribute paths and their corresponding merge strategies. If no strategy is defined for a path, the default merge strategy is used.
+       * @description List of attribute paths and their corresponding merge strategies. If no strategy is defined for a path, the default merge strategy is used. Merge strategies decide the attribute values on a summary, and they apply whether or not tokenizationInput uses an attribute to build patterns. The exception is the attribute the message is read from: when a pattern has message text, that attribute holds the summary message and is not merged.
        * @default []
        */
       attributeMergeStrategyEntries?: components["schemas"]["AttributesMergeStrategyEntry"][];
       /**
-       * @description Whether selected attribute values count toward similarity, or only their keys, nesting and kind of value.
+       * @description Whether selected attribute values count toward similarity, or only their keys, nesting and kind of value. Applies only where tokenizationInput uses attributes: not with MESSAGE_ONLY, and with AUTO only to events with an empty message.
        * @default KEYS_AND_VALUES
        * @enum {string}
        */
@@ -10708,12 +10708,12 @@ export interface components {
        */
       enabledMasks: string[];
       /**
-       * @description Excluded attribute prefixes as arrays of literal key segments. Does not affect partition-by values or output attributes.
+       * @description Excluded attribute prefixes as arrays of literal key segments. Does not affect partition-by values or output attributes. Applies only where tokenizationInput uses attributes: not with MESSAGE_ONLY, and with AUTO only to events with an empty message.
        * @default []
        */
       excludedAttributePrefixes?: string[][];
       /**
-       * @description Included attribute prefixes as arrays of literal key segments. Empty selects all. Array elements are traversed without indices.
+       * @description Included attribute prefixes as arrays of literal key segments. Empty selects all. Array elements are traversed without indices. Applies only where tokenizationInput uses attributes: not with MESSAGE_ONLY, and with AUTO only to events with an empty message.
        * @default []
        */
       includedAttributePrefixes?: string[][];
@@ -10834,7 +10834,7 @@ export interface components {
        */
       similarityThreshold?: number;
       /**
-       * @description Selects message text, attributes, both, or message text with an attributes fallback.
+       * @description What an event's pattern is built from. MESSAGE_ONLY uses the message and ignores attributes. ATTRIBUTES_ONLY ignores the message and uses the selected attributes. MESSAGE_AND_ATTRIBUTES uses both. AUTO decides for each event: it uses the message when the message is not empty, and the selected attributes when it is empty. With AUTO, an event built from its attributes never shares a pattern with an event built from its message. With MESSAGE_ONLY, an event with an empty message passes through without reduction. A summary of a pattern that has no message text has a null message.
        * @default MESSAGE_ONLY
        * @enum {string}
        */
@@ -12745,7 +12745,7 @@ export interface components {
     };
     PatternMatcher: {
       /**
-       * @description Whether selected attribute values count toward similarity, or only their keys, nesting and kind of value.
+       * @description Whether selected attribute values count toward similarity, or only their keys, nesting and kind of value. Applies only where tokenizationInput uses attributes: not with MESSAGE_ONLY, and with AUTO only to events with an empty message.
        * @default KEYS_AND_VALUES
        * @enum {string}
        */
@@ -12813,12 +12813,12 @@ export interface components {
        */
       enabledMasks: string[];
       /**
-       * @description Excluded attribute prefixes as arrays of literal key segments. Does not affect partition-by values or output attributes.
+       * @description Excluded attribute prefixes as arrays of literal key segments. Does not affect partition-by values or output attributes. Applies only where tokenizationInput uses attributes: not with MESSAGE_ONLY, and with AUTO only to events with an empty message.
        * @default []
        */
       excludedAttributePrefixes?: string[][];
       /**
-       * @description Included attribute prefixes as arrays of literal key segments. Empty selects all. Array elements are traversed without indices.
+       * @description Included attribute prefixes as arrays of literal key segments. Empty selects all. Array elements are traversed without indices. Applies only where tokenizationInput uses attributes: not with MESSAGE_ONLY, and with AUTO only to events with an empty message.
        * @default []
        */
       includedAttributePrefixes?: string[][];
@@ -12888,7 +12888,7 @@ export interface components {
        */
       similarityThreshold?: number;
       /**
-       * @description Selects message text, attributes, both, or message text with an attributes fallback.
+       * @description What an event's pattern is built from. MESSAGE_ONLY uses the message and ignores attributes. ATTRIBUTES_ONLY ignores the message and uses the selected attributes. MESSAGE_AND_ATTRIBUTES uses both. AUTO decides for each event: it uses the message when the message is not empty, and the selected attributes when it is empty. With AUTO, an event built from its attributes never shares a pattern with an event built from its message.
        * @default MESSAGE_ONLY
        * @enum {string}
        */

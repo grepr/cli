@@ -73,6 +73,8 @@ When attributes participate, logs share a pattern only when their selected attri
 
 With the default, **Message only**, attributes are not used. The attribute settings below appear when you set **Build patterns from** to an option that uses attributes.
 
+With **Message, or attributes when empty**, the reducer decides for each log. A log with a message forms its pattern from the message, as it does with **Message only**, and its selected attributes don't affect which pattern it joins. A log with an empty message forms its pattern from its selected attributes. [Grouping fields](#group-by-configuration) still apply to both kinds of log. A pattern built from attributes never includes a log that has a message, and a pattern built from messages never includes a log with an empty message, so the two kinds of log are reduced separately even when their attributes are identical. The attribute settings below apply only to the logs with an empty message.
+
 Use **Attribute values** to choose how selected attributes affect similarity scoring:
 
 - **Compare values**: Logs whose attribute values differ too much form separate patterns. A mask applies to a value only when it matches the entire value.
@@ -181,13 +183,26 @@ To modify the delimiter list:
 
 The log reducer groups events using the configured [pattern inputs](#structured-configuration). Attribute values can differ within a group, so the reducer provides multiple strategies to merge them. These merge strategies also apply to attributes excluded from pattern matching.
 
+Apart from the attribute that the message is read from, the merge strategies don't depend on **Build patterns from**. That setting, together with **Attribute values**, **Include attributes**, and **Exclude attributes**, decides which logs share a pattern. The merge strategy decides which value the summary shows for an attribute whose values differ across those logs. This holds for every option, including **Message, or attributes when empty**: a summary of logs grouped by their attributes merges those attributes with the strategies you configured.
+
+When the message is read from an attribute, what happens to that attribute depends on whether the pattern has message text. When it does, the summary writes its message to that attribute, and no merge strategy applies to it. When it doesn't, such as with **Attributes only** or for logs with an empty message, the reducer merges that attribute with its strategy, like any other attribute.
+
+For example, with **Message, or attributes when empty**, **Ignore values**, and the default **Match or drop** strategy, logs with empty messages and these attributes share a pattern:
+
+```json
+{"event": "login", "outcome": "denied", "user": "alice"}
+{"event": "login", "outcome": "denied", "user": "bob"}
+```
+
+When the reducer summarizes logs like these, the summary has a null message, keeps `event` as `login` and `outcome` as `denied`, and stores `*` for `user`. To keep the `user` values instead, add a **Sample** strategy for `user`.
+
 To control how the reducer combines attributes, you use the **Attribute Configuration** section to specify merge strategies for individual attribute paths and configure a default strategy that applies to any attribute path without an explicit configuration.
 
 The reducer supports the following merge strategy types:
 
 | Strategy | Behavior |
 |:---------|:---------|
-| **Exact Match** | If all aggregated messages have the same value for the attribute, the summary preserves that value. If they differ, the summary stores a wildcard, `*`. |
+| **Match or drop** | If all aggregated messages have the same value for the attribute, the summary preserves that value. If they differ, the summary stores a wildcard, `*`. |
 | **Sample** | Collects up to a configured **Sample Limit** of values from the aggregated messages. When the limit is reached, additional values are dropped. |
 | **Preserve All** | Collects every distinct or repeated value from the aggregated messages, up to a configured **Preserve Limit**. When the incoming data exceeds the limit, the reducer emits the current summary and starts a new one, rather than dropping values. |
 | **Sum** | Sums numeric values across aggregated messages and stores the result as a scalar number. Non-numeric values are ignored. Collections of numbers are summed element by element. |
@@ -216,7 +231,7 @@ Each strategy type can be used only once per attribute path.
 
 ### Configure the default strategy
 
-The **Default Strategy** section defines the strategies that apply to every attribute path that is not configured under **Attribute merging strategies**. You must configure at least one default strategy. **Exact Match** is the default.
+The **Default Strategy** section defines the strategies that apply to every attribute path that is not configured under **Attribute merging strategies**. You must configure at least one default strategy. **Match or drop** is the default.
 
 As with path-specific strategies, you can add multiple default strategies. When you add multiple default strategies, each strategy produces a suffixed attribute in the summary, and the first strategy also writes to the base attribute name.
 
@@ -264,6 +279,10 @@ Each pattern signals each subscribed agent once rather than on every occurrence,
         a: "On the Patterns card, set Build patterns from to 'Message, or attributes when empty', 'Attributes only', or 'Message and attributes'. The default, 'Message only', passes empty-message events through without reduction. Selected attribute keys define exact grouping boundaries. With 'Compare values', selected values also participate in similarity matching; with 'Ignore values', they do not. Summaries of patterns without message text have a null message."
     },
     {
+        q: "What is the difference between 'Message only' and 'Message, or attributes when empty'?",
+        a: "With 'Message only', the reducer builds every pattern from the message, and logs with an empty message pass through without reduction. With 'Message, or attributes when empty', the reducer decides for each log. A log with a message forms its pattern from the message, and a log with an empty message forms its pattern from its selected attributes. Grouping fields still apply to both kinds of log. The two kinds of log never share a pattern, and a summary of logs grouped by their attributes has a null message. The Attribute values, Include attributes, and Exclude attributes settings apply only to the logs with an empty message. Attribute merge strategies apply either way, except to the attribute that the message is read from: when a pattern has message text, that attribute holds the summary message."
+    },
+    {
         q: "Can I add my own masks?",
         a: "Yes. Click Add Custom Mask in the Mask Configuration section. The mask name must contain only lowercase letters, be no more than 50 characters long, and be unique across all masks in the reducer. Then enter the regular expression pattern to apply."
     },
@@ -281,7 +300,7 @@ Each pattern signals each subscribed agent once rather than on every occurrence,
     },
     {
         q: "What does each attribute merge strategy do?",
-        a: "Exact Match keeps a single value if all messages agree and stores a wildcard otherwise. Sample collects up to a limit of values and drops overflow. Preserve All collects every value up to a limit and emits the current summary when the limit would be exceeded. Sum, Min, Max, and Average compute the corresponding aggregation over numeric values, ignoring non-numeric values."
+        a: "Match or drop keeps a single value if all messages agree and stores a wildcard otherwise. Sample collects up to a limit of values and drops overflow. Preserve All collects every value up to a limit and emits the current summary when the limit would be exceeded. Sum, Min, Max, and Average compute the corresponding aggregation over numeric values, ignoring non-numeric values."
     },
     {
         q: "What is the difference between Sample and Preserve All?",
@@ -301,6 +320,6 @@ Each pattern signals each subscribed agent once rather than on every occurrence,
     },
     {
         q: "What does the default strategy apply to?",
-        a: "The default strategy applies to every attribute path that does not have an explicit entry in Attribute merging strategies. Exact Match is the default, but you can configure one or more other strategies. As with path-specific strategies, additional default strategies produce suffixed attributes."
+        a: "The default strategy applies to every attribute path that does not have an explicit entry in Attribute merging strategies. Match or drop is the default, but you can configure one or more other strategies. As with path-specific strategies, additional default strategies produce suffixed attributes."
     }
 ]} />
