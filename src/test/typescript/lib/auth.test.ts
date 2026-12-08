@@ -1,10 +1,16 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'bun:test';
+import { once } from 'events';
+import { Agent, createServer, get } from 'http';
+import { connect } from 'net';
+import os from 'os';
+import path from 'path';
 import type { ApiClientConfig } from '../../../main/typescript/types.js';
 
 const mockPathExists = vi.fn();
 const mockReadJson = vi.fn();
 const mockEnsureDir = vi.fn();
 const mockWriteJson = vi.fn();
+const mockRemove = vi.fn();
 
 vi.mock('fs-extra', () => ({
   default: {
@@ -12,6 +18,7 @@ vi.mock('fs-extra', () => ({
     readJson: mockReadJson,
     ensureDir: mockEnsureDir,
     writeJson: mockWriteJson,
+    remove: mockRemove,
   },
 }));
 
@@ -23,7 +30,7 @@ vi.mock('axios', () => ({
   },
 }));
 
-const { ClientCredentialsAuth, NoAuth } = await import('../../../main/typescript/lib/auth.js');
+const { ClientCredentialsAuth, GreprAuth, NoAuth, respondAndClose } = await import('../../../main/typescript/lib/auth.js');
 
 const BASE_CONFIG: ApiClientConfig = {
   orgName: 'test-org',
@@ -304,6 +311,305 @@ describe('ClientCredentialsAuth', () => {
       expect(mockAxiosPost).not.toHaveBeenCalled();
       expect(mockPathExists).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe('ClientCredentialsAuth login and logout', () => {
+  const cachePath = path.join(os.homedir(), '.grepr', 'auth', 'test-client-id-m2m.json');
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  afterEach(() => {
+    vi.resetAllMocks();
+  });
+
+  it('test_login_cacheDisabled_shouldFetchFreshTokenAndWriteCache', async () => {
+    const auth = new ClientCredentialsAuth({ ...BASE_CONFIG, authCache: false });
+    mockAuth0Success('login-token');
+    mockDiskWriteSuccess();
+
+    await auth.login();
+
+    expect(mockAxiosPost).toHaveBeenCalledTimes(1);
+    expect(mockPathExists).not.toHaveBeenCalled();
+    expect(mockWriteJson).toHaveBeenCalledWith(
+      cachePath, expect.objectContaining({ access_token: 'login-token' }), { spaces: 2, mode: 0o600 });
+  });
+
+  it('test_login_validDiskToken_shouldStillFetchFreshToken', async () => {
+    const auth = new ClientCredentialsAuth(BASE_CONFIG);
+    mockAuth0Success('login-token');
+    mockDiskWriteSuccess();
+
+    await auth.login();
+
+    expect(mockReadJson).not.toHaveBeenCalled();
+    expect(mockAxiosPost).toHaveBeenCalledTimes(1);
+    const headers = await auth.getAuthHeaders();
+    expect(headers).toEqual({ Authorization: 'Bearer login-token' });
+    expect(mockAxiosPost).toHaveBeenCalledTimes(1);
+  });
+
+  it('test_login_auth0Failure_shouldThrowWithoutWritingCache', async () => {
+    const auth = new ClientCredentialsAuth(BASE_CONFIG);
+    mockAuth0Failure('invalid client');
+
+    await expect(auth.login()).rejects.toThrow('invalid client');
+    expect(mockWriteJson).not.toHaveBeenCalled();
+  });
+
+  it('test_login_diskWriteError_shouldThrow', async () => {
+    const auth = new ClientCredentialsAuth(BASE_CONFIG);
+    mockAuth0Success();
+    mockEnsureDir.mockResolvedValueOnce(undefined);
+    mockWriteJson.mockRejectedValueOnce(new Error('EACCES'));
+
+    await expect(auth.login()).rejects.toThrow('EACCES');
+  });
+
+  it('test_logout_cacheFileExists_shouldRemoveItAndReturnTrue', async () => {
+    const auth = new ClientCredentialsAuth(BASE_CONFIG);
+    mockPathExists.mockResolvedValueOnce(true);
+    mockRemove.mockResolvedValueOnce(undefined);
+
+    expect(await auth.logout()).toBe(true);
+    expect(mockRemove).toHaveBeenCalledWith(cachePath);
+  });
+
+  it('test_logout_noCacheFile_shouldReturnFalseWithoutRemoving', async () => {
+    const auth = new ClientCredentialsAuth(BASE_CONFIG);
+    mockDiskTokenMissing();
+
+    expect(await auth.logout()).toBe(false);
+    expect(mockRemove).not.toHaveBeenCalled();
+  });
+
+  it('test_logout_afterLogin_shouldDropInMemoryToken', async () => {
+    const auth = new ClientCredentialsAuth({ ...BASE_CONFIG, authCache: false });
+    mockAuth0Success('first-token');
+    mockDiskWriteSuccess();
+    await auth.login();
+    mockPathExists.mockResolvedValueOnce(true);
+    mockRemove.mockResolvedValueOnce(undefined);
+    await auth.logout();
+    mockAuth0Success('second-token');
+
+    const headers = await auth.getAuthHeaders();
+
+    expect(headers).toEqual({ Authorization: 'Bearer second-token' });
+  });
+});
+
+describe('GreprAuth login and logout', () => {
+  const OAUTH_CONFIG: ApiClientConfig = { ...BASE_CONFIG, authMethod: 'oauth', clientSecret: undefined };
+  const cachePath = path.join(os.homedir(), '.grepr', 'auth', 'test-org.json');
+
+  function tokenWithRefresh(refreshToken = 'refresh-token') {
+    return { ...validToken('oauth-token'), refresh_token: refreshToken };
+  }
+
+  function mockRevokeAnswers() {
+    mockAxiosPost.mockResolvedValueOnce({ data: {} });
+  }
+
+  function expectRevoked(refreshToken: string) {
+    expect(mockAxiosPost).toHaveBeenCalledWith(
+      'https://auth.grepr.ai/oauth/revoke',
+      { client_id: 'test-client-id', token: refreshToken },
+      expect.objectContaining({ headers: { 'Content-Type': 'application/json' } }));
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  afterEach(() => {
+    vi.resetAllMocks();
+    vi.restoreAllMocks();
+  });
+
+  it('test_login_noCachedToken_shouldRunBrowserFlowAndWriteCacheWithoutRevoking', async () => {
+    const auth = new GreprAuth(OAUTH_CONFIG);
+    const newToken = tokenWithRefresh();
+    const pkce = vi.spyOn(auth, 'authenticateWithPKCE').mockResolvedValueOnce(newToken);
+    mockDiskTokenMissing();
+    mockDiskWriteSuccess();
+
+    await auth.login();
+
+    expect(pkce).toHaveBeenCalledTimes(1);
+    expect(mockWriteJson).toHaveBeenCalledWith(cachePath, newToken, { spaces: 2, mode: 0o600 });
+    expect(mockAxiosPost).not.toHaveBeenCalled();
+  });
+
+  it('test_login_replacesCachedRefreshToken_shouldRevokeTheReplacedOneAfterWriting', async () => {
+    const auth = new GreprAuth(OAUTH_CONFIG);
+    const newToken = tokenWithRefresh('new-refresh');
+    vi.spyOn(auth, 'authenticateWithPKCE').mockResolvedValueOnce(newToken);
+    mockDiskTokenFound(tokenWithRefresh('old-refresh'));
+    mockDiskWriteSuccess();
+    mockRevokeAnswers();
+
+    await auth.login();
+
+    expect(mockWriteJson).toHaveBeenCalledWith(cachePath, newToken, { spaces: 2, mode: 0o600 });
+    expectRevoked('old-refresh');
+    expect(mockAxiosPost).toHaveBeenCalledTimes(1);
+    expect(mockWriteJson.mock.invocationCallOrder[0]).toBeLessThan(mockAxiosPost.mock.invocationCallOrder[0]);
+  });
+
+  it('test_login_cachedTokenHasSameRefreshToken_shouldNotRevokeIt', async () => {
+    const auth = new GreprAuth(OAUTH_CONFIG);
+    vi.spyOn(auth, 'authenticateWithPKCE').mockResolvedValueOnce(tokenWithRefresh('same-refresh'));
+    mockDiskTokenFound(tokenWithRefresh('same-refresh'));
+    mockDiskWriteSuccess();
+
+    await auth.login();
+
+    expect(mockAxiosPost).not.toHaveBeenCalled();
+  });
+
+  it('test_login_browserFlowFails_shouldThrowWithoutTouchingCache', async () => {
+    const auth = new GreprAuth(OAUTH_CONFIG);
+    vi.spyOn(auth, 'authenticateWithPKCE').mockRejectedValueOnce(new Error('OAuth error: access_denied'));
+
+    await expect(auth.login()).rejects.toThrow('access_denied');
+    expect(mockWriteJson).not.toHaveBeenCalled();
+    expect(mockAxiosPost).not.toHaveBeenCalled();
+  });
+
+  it('test_login_diskWriteError_shouldThrowWithoutRevokingTheCachedToken', async () => {
+    const auth = new GreprAuth(OAUTH_CONFIG);
+    vi.spyOn(auth, 'authenticateWithPKCE').mockResolvedValueOnce(tokenWithRefresh('new-refresh'));
+    mockDiskTokenFound(tokenWithRefresh('old-refresh'));
+    mockEnsureDir.mockResolvedValueOnce(undefined);
+    mockWriteJson.mockRejectedValueOnce(new Error('EACCES'));
+
+    await expect(auth.login()).rejects.toThrow('EACCES');
+    expect(mockAxiosPost).not.toHaveBeenCalled();
+  });
+
+  it('test_logout_withRefreshToken_shouldRemoveCacheBeforeRevoking', async () => {
+    const auth = new GreprAuth(OAUTH_CONFIG);
+    mockDiskTokenFound(tokenWithRefresh());
+    mockPathExists.mockResolvedValueOnce(true);
+    mockRemove.mockResolvedValueOnce(undefined);
+    mockRevokeAnswers();
+
+    expect(await auth.logout()).toBe(true);
+    expect(mockRemove).toHaveBeenCalledWith(cachePath);
+    expectRevoked('refresh-token');
+    expect(mockRemove.mock.invocationCallOrder[0]).toBeLessThan(mockAxiosPost.mock.invocationCallOrder[0]);
+  });
+
+  it('test_logout_revokeFails_shouldWarnAndReturnTrue', async () => {
+    const auth = new GreprAuth(OAUTH_CONFIG);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    mockDiskTokenFound(tokenWithRefresh());
+    mockPathExists.mockResolvedValueOnce(true);
+    mockRemove.mockResolvedValueOnce(undefined);
+    mockAxiosPost.mockRejectedValueOnce(new Error('network down'));
+
+    expect(await auth.logout()).toBe(true);
+    expect(warn).toHaveBeenCalledWith('Failed to revoke the refresh token:', 'network down');
+    expect(mockRemove).toHaveBeenCalledWith(cachePath);
+  });
+
+  it('test_logout_revokeNeverAnswers_shouldGiveUpWithinTheBound', async () => {
+    const auth = new GreprAuth(OAUTH_CONFIG);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    mockDiskTokenFound(tokenWithRefresh());
+    mockPathExists.mockResolvedValueOnce(true);
+    mockRemove.mockResolvedValueOnce(undefined);
+    mockAxiosPost.mockImplementationOnce((_url: string, _body: object, options: { signal: AbortSignal }) =>
+      new Promise((_resolve, reject) => {
+        options.signal.addEventListener('abort', () => reject(new Error('canceled')), { once: true });
+      }));
+    const started = Date.now();
+
+    expect(await auth.logout()).toBe(true);
+
+    const waited = Date.now() - started;
+    expect(waited).toBeGreaterThanOrEqual(1900);
+    expect(waited).toBeLessThan(4000);
+    expect(warn).toHaveBeenCalledWith('Failed to revoke the refresh token:', 'no answer within 2000 ms');
+  }, 10_000);
+
+  it('test_logout_tokenWithoutRefreshToken_shouldRemoveCacheWithoutRevoking', async () => {
+    const auth = new GreprAuth(OAUTH_CONFIG);
+    mockDiskTokenFound(validToken());
+    mockPathExists.mockResolvedValueOnce(true);
+    mockRemove.mockResolvedValueOnce(undefined);
+
+    expect(await auth.logout()).toBe(true);
+    expect(mockAxiosPost).not.toHaveBeenCalled();
+    expect(mockRemove).toHaveBeenCalledWith(cachePath);
+  });
+
+  it('test_logout_noCacheFile_shouldReturnFalseWithoutRevokingOrRemoving', async () => {
+    const auth = new GreprAuth(OAUTH_CONFIG);
+    mockDiskTokenMissing();
+    mockDiskTokenMissing();
+
+    expect(await auth.logout()).toBe(false);
+    expect(mockAxiosPost).not.toHaveBeenCalled();
+    expect(mockRemove).not.toHaveBeenCalled();
+  });
+
+  it('test_refreshToken_responseWithoutRefreshToken_shouldKeepTheOneSent', async () => {
+    const auth = new GreprAuth(OAUTH_CONFIG);
+    mockAuth0Success('refreshed-access');
+
+    const refreshed = await auth.refreshToken('kept-refresh');
+
+    expect(refreshed.access_token).toBe('refreshed-access');
+    expect(refreshed.refresh_token).toBe('kept-refresh');
+  });
+
+  it('test_refreshToken_responseWithRotatedRefreshToken_shouldUseTheNewOne', async () => {
+    const auth = new GreprAuth(OAUTH_CONFIG);
+    mockAxiosPost.mockResolvedValueOnce({
+      data: { access_token: 'refreshed-access', refresh_token: 'rotated-refresh', token_type: 'Bearer', expires_in: 86400 },
+    });
+
+    const refreshed = await auth.refreshToken('old-refresh');
+
+    expect(refreshed.refresh_token).toBe('rotated-refresh');
+  });
+});
+
+describe('respondAndClose', () => {
+  // Under Node, server.close() waits for a browser's open connections, so the sign-in command kept running
+  // after the page was sent; respondAndClose closes them (checked under Node on macOS and Linux). Bun's
+  // server.close() never waits, and on Linux bun leaves a connection that sent no request open, so this
+  // checks what holds everywhere: the response tells the browser to close its connection.
+  it('test_respondAndClose_browserHoldsConnectionsOpen_shouldTellItToCloseAndCloseTheServer', async () => {
+    const server = createServer((_req, res) => respondAndClose(server, res, 200, '<p>signed in</p>'));
+    await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
+    const address = server.address();
+    if (address === null || typeof address === 'string') {
+      throw new Error('expected a TCP address');
+    }
+    // A browser opens a spare connection that sends nothing, and keeps the request's one alive.
+    const spare = connect(address.port, '127.0.0.1');
+    await once(spare, 'connect');
+    const agent = new Agent({ keepAlive: true });
+    const serverClosed = once(server, 'close');
+
+    const response = await new Promise<{ connection?: string; body: string }>((resolve, reject) => {
+      get({ host: '127.0.0.1', port: address.port, agent }, res => {
+        let body = '';
+        res.on('data', chunk => { body += chunk; });
+        res.on('end', () => resolve({ connection: res.headers.connection, body }));
+      }).on('error', reject);
+    });
+    await serverClosed;
+
+    expect(response).toEqual({ connection: 'close', body: '<p>signed in</p>' });
+    agent.destroy();
+    spare.destroy();
   });
 });
 

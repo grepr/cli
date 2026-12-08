@@ -86,7 +86,7 @@ export GREPR_OUTPUT_FORMAT=compact
 |-------|-----|
 | `grepr: command not found` | Ask the user, then `npm install -g @grepr/cli` |
 | Missing organization | `--org-name <org>`, or save a config with `config:save` |
-| 401 or a login loop | Delete the cached token in `~/.grepr/auth/` (`<org>.json`, or `<client-id>-m2m.json` for client credentials) and re-run |
+| 401 or a login loop | `grepr logout` (removes the cached token and, for OAuth, revokes its refresh token), then `grepr login` and re-run |
 | 403 | The user's Grepr role lacks access to that resource |
 | Unknown option | `grepr <command> --help`; upgrade with `npm install -g @grepr/cli@latest` |
 

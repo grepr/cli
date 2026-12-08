@@ -9,6 +9,7 @@ import { ConfigManager } from './lib/config.js';
 import { CommandRegistry } from './lib/command-registry.js';
 import { QueryCommand } from './commands/query-command.js';
 import { ConfigCommand } from './commands/config-command.js';
+import { AuthCommand } from './commands/auth-command.js';
 import { JobListCommand, JobCrudCommand } from './commands/job-command.js';
 import { JobPlanCommand } from './commands/job-plan-command.js';
 import { JobDraftCommand } from './commands/job-draft-command.js';
@@ -201,7 +202,8 @@ export class GreprQueryCLI {
     // Register public write workflow commands
     this.commandRegistry.register(new BackfillCommand());
 
-    // Register configuration commands
+    // Register session and configuration commands
+    this.commandRegistry.register(new AuthCommand());
     this.commandRegistry.register(new ConfigCommand());
 
     // Register job commands

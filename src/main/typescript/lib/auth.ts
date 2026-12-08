@@ -2,7 +2,7 @@ import fs from 'fs-extra';
 import path from 'path';
 import os from 'os';
 import { randomBytes, createHash } from 'crypto';
-import { createServer, IncomingMessage, ServerResponse } from 'http';
+import { createServer, IncomingMessage, Server, ServerResponse } from 'http';
 import { URL } from 'url';
 import open from 'open';
 import axios from 'axios';
@@ -10,7 +10,64 @@ import { ApiClientConfig } from '../types.js';
 
 const AUTH_CACHE_DIR = path.join(os.homedir(), '.grepr', 'auth');
 
-export interface AuthConfig extends ApiClientConfig {
+/** Writes a token cache file readable only by the user. Errors propagate. */
+async function writeTokenFile(filePath: string, tokenData: TokenData): Promise<void> {
+  await fs.ensureDir(AUTH_CACHE_DIR, { mode: 0o700 });
+  await fs.writeJson(filePath, tokenData, { spaces: 2, mode: 0o600 });
+}
+
+/** Deletes a token cache file. Returns false when there was none. */
+async function removeTokenFile(filePath: string): Promise<boolean> {
+  if (!(await fs.pathExists(filePath))) {
+    return false;
+  }
+  await fs.remove(filePath);
+  return true;
+}
+
+/** What authentication reads from the client configuration: everything but the API's URL. */
+export type AuthConfig = Omit<ApiClientConfig, 'apiBaseUrl'>;
+
+/**
+ * Auth0 answers a revoke in about 150 ms. A stalled one must not hold up a command for long;
+ * the same bound as the web app's logout.
+ */
+const REVOKE_WAIT_MS = 2_000;
+
+/**
+ * Revokes a refresh token at Auth0, giving up after REVOKE_WAIT_MS. A failure only warns:
+ * the cached copy is already gone, and the token then lapses on its own.
+ */
+async function revokeRefreshToken(config: AuthConfig, refreshToken: string, signal?: AbortSignal): Promise<void> {
+  const timeout = AbortSignal.timeout(REVOKE_WAIT_MS);
+  try {
+    await axios.post(`${config.authBaseUrl}/oauth/revoke`, {
+      client_id: config.clientId,
+      token: refreshToken,
+    }, {
+      signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  } catch (error) {
+    signal?.throwIfAborted();
+    const errorMessage = timeout.aborted
+      ? `no answer within ${REVOKE_WAIT_MS} ms`
+      : error instanceof Error ? error.message : 'Unknown error';
+    console.warn('Failed to revoke the refresh token:', errorMessage);
+  }
+}
+
+/**
+ * Answers the sign-in callback and closes the server, then every connection still open to it
+ * once the response is done, whether it was sent or cut off. A browser keeps its connection
+ * alive and may hold a spare one, and server.close() alone waits for them, which kept the
+ * command running after the sign-in.
+ */
+export function respondAndClose(server: Server, res: ServerResponse, status: number, html: string): void {
+  res.writeHead(status, { 'Content-Type': 'text/html', 'Connection': 'close' });
+  res.once('close', () => server.closeAllConnections());
+  res.end(html);
+  server.close();
 }
 
 interface TokenData {
@@ -49,7 +106,7 @@ export class ClientCredentialsAuth {
   public config: ClientCredentialsConfig;
   private cachedToken: TokenData | null = null;
 
-  constructor(options: ApiClientConfig) {
+  constructor(options: AuthConfig) {
     this.config = this.buildConfig(options);
   }
 
@@ -63,7 +120,7 @@ export class ClientCredentialsAuth {
   /**
    * Build configuration from command-line options
    */
-  private buildConfig(options: ApiClientConfig): ClientCredentialsConfig {
+  private buildConfig(options: AuthConfig): ClientCredentialsConfig {
     const { clientSecret } = options;
 
     if (!clientSecret) {
@@ -109,8 +166,7 @@ export class ClientCredentialsAuth {
    */
   private async saveCachedToken(tokenData: TokenData): Promise<void> {
     try {
-      await fs.ensureDir(AUTH_CACHE_DIR, { mode: 0o700 });
-      await fs.writeJson(this.tokenCachePath, tokenData, { spaces: 2, mode: 0o600 });
+      await writeTokenFile(this.tokenCachePath, tokenData);
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Unknown error';
       console.warn('Failed to save M2M token to cache:', errorMessage);
@@ -135,6 +191,33 @@ export class ClientCredentialsAuth {
       }
     }
 
+    const tokenData = await this.fetchToken(signal);
+    this.cachedToken = tokenData;
+    if (this.config.authCache) {
+      await this.saveCachedToken(tokenData);
+    }
+    return tokenData.access_token;
+  }
+
+  /**
+   * Fetches a fresh token and caches it on disk, whatever the cache setting, so later
+   * commands reuse it. Fails when Auth0 rejects the credentials or the cache can't be written.
+   */
+  async login(signal?: AbortSignal): Promise<void> {
+    const tokenData = await this.fetchToken(signal);
+    this.cachedToken = tokenData;
+    await writeTokenFile(this.tokenCachePath, tokenData);
+  }
+
+  /** Deletes the cached token. Returns false when there was none. */
+  async logout(): Promise<boolean> {
+    this.cachedToken = null;
+    return removeTokenFile(this.tokenCachePath);
+  }
+
+  /** Exchanges the client id and secret for a token at Auth0. */
+  private async fetchToken(signal?: AbortSignal): Promise<TokenData> {
+    signal?.throwIfAborted();
     const tokenUrl = `${this.config.authBaseUrl}/oauth/token`;
     const tokenParams = {
       client_id: this.config.clientId,
@@ -153,13 +236,7 @@ export class ClientCredentialsAuth {
 
       const tokenData: TokenData = response.data;
       tokenData.expires_at = Date.now() + (tokenData.expires_in * 1000);
-      this.cachedToken = tokenData;
-
-      if (this.config.authCache) {
-        await this.saveCachedToken(tokenData);
-      }
-
-      return tokenData.access_token;
+      return tokenData;
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Unknown error';
       const response =
@@ -194,6 +271,16 @@ export class NoAuth {
     signal?.throwIfAborted();
     return {};
   }
+
+  /** There is no session to sign in to. */
+  login(): Promise<void> {
+    return Promise.resolve();
+  }
+
+  /** There is no session, so nothing to remove. */
+  logout(): Promise<boolean> {
+    return Promise.resolve(false);
+  }
 }
 
 /**
@@ -202,7 +289,7 @@ export class NoAuth {
 export class GreprAuth {
   public config: OAuthAuthConfig;
 
-  constructor(options: ApiClientConfig) {
+  constructor(options: AuthConfig) {
     this.config = this.buildConfig(options);
   }
 
@@ -216,7 +303,7 @@ export class GreprAuth {
   /**
    * Build configuration from command-line options
    */
-  private buildConfig(options: ApiClientConfig): OAuthAuthConfig {
+  private buildConfig(options: AuthConfig): OAuthAuthConfig {
     const {
       orgName,
       authBaseUrl,
@@ -303,6 +390,35 @@ export class GreprAuth {
   }
 
   /**
+   * Signs in through the browser, even when a cached token is still valid, and caches the
+   * new token whatever the cache setting, so later commands reuse it. The refresh token it
+   * replaces is revoked, so a copy of the old cache file stops working.
+   */
+  async login(signal?: AbortSignal): Promise<void> {
+    const newToken = await this.authenticateWithPKCE(signal);
+    const replaced = await this.loadCachedToken();
+    await writeTokenFile(this.tokenCachePath, newToken);
+    if (replaced?.refresh_token && replaced.refresh_token !== newToken.refresh_token) {
+      await revokeRefreshToken(this.config, replaced.refresh_token, signal);
+    }
+  }
+
+  /**
+   * Deletes the cached token, then revokes its refresh token at Auth0, so a copy of the cache
+   * file can't mint new access tokens. The file goes first, so an interrupted or failed
+   * revocation still leaves no token on disk; the access token expires on its own. Returns
+   * false when there was no cached token.
+   */
+  async logout(signal?: AbortSignal): Promise<boolean> {
+    const cachedToken = await this.loadCachedToken();
+    const removed = await removeTokenFile(this.tokenCachePath);
+    if (cachedToken?.refresh_token) {
+      await revokeRefreshToken(this.config, cachedToken.refresh_token, signal);
+    }
+    return removed;
+  }
+
+  /**
    * OAuth 2.0 PKCE flow with local callback server
    */
   async authenticateWithPKCE(signal?: AbortSignal): Promise<TokenData> {
@@ -366,32 +482,24 @@ export class GreprAuth {
         const error = url.searchParams.get('error');
 
         if (error) {
-          res.writeHead(400, { 'Content-Type': 'text/html' });
-          res.end(`<h1>Authentication Error</h1><p>${error}</p>`);
-          server.close();
+          respondAndClose(server, res, 400, `<h1>Authentication Error</h1><p>${error}</p>`);
           reject(new Error(`OAuth error: ${error}`));
           return;
         }
 
         if (state !== expectedState) {
-          res.writeHead(400, { 'Content-Type': 'text/html' });
-          res.end('<h1>Authentication Error</h1><p>Invalid state parameter</p>');
-          server.close();
+          respondAndClose(server, res, 400, '<h1>Authentication Error</h1><p>Invalid state parameter</p>');
           reject(new Error('Invalid state parameter'));
           return;
         }
 
         if (!code) {
-          res.writeHead(400, { 'Content-Type': 'text/html' });
-          res.end('<h1>Authentication Error</h1><p>No authorization code received</p>');
-          server.close();
+          respondAndClose(server, res, 400, '<h1>Authentication Error</h1><p>No authorization code received</p>');
           reject(new Error('No authorization code received'));
           return;
         }
 
-        res.writeHead(200, { 'Content-Type': 'text/html' });
-        res.end('<h1>Authentication Successful</h1><p>You can close this window.</p>');
-        server.close();
+        respondAndClose(server, res, 200, '<h1>Authentication Successful</h1><p>You can close this window.</p>');
         resolve(code);
       });
 
@@ -473,6 +581,9 @@ export class GreprAuth {
 
       const tokenData = response.data;
       tokenData.expires_at = Date.now() + (tokenData['expires_in'] * 1000);
+      // Without rotation, Auth0 answers with no refresh token and the one sent stays valid. Keep
+      // it, so the cache can refresh again at the next expiry and logout can revoke it.
+      tokenData.refresh_token ??= refreshToken;
 
       return tokenData;
     } catch (error) {
@@ -502,8 +613,7 @@ export class GreprAuth {
    */
   async saveCachedToken(tokenData: TokenData): Promise<void> {
     try {
-      await fs.ensureDir(AUTH_CACHE_DIR, { mode: 0o700 });
-      await fs.writeJson(this.tokenCachePath, tokenData, { spaces: 2, mode: 0o600 });
+      await writeTokenFile(this.tokenCachePath, tokenData);
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'Unknown error';
       console.warn('Failed to save token to cache:', errorMessage);

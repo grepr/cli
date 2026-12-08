@@ -43,7 +43,7 @@ import type {
   SchemaInvestigationsList, SchemaInvestigationTranscript, SchemaTranscriptTurnsList,
   SchemaMemoryDetail, SchemaMemorySearchRequest, SchemaMemorySearchResponse
 } from '@/openapi/openApiTypes'
-import { GreprAuth, ClientCredentialsAuth, NoAuth } from './auth.js'
+import { Auth, createAuth } from './auth-factory.js'
 import {
   ApiClientConfig, IntegrationReadType,
   IntegrationTypeAndList,
@@ -126,7 +126,7 @@ function requireReadData<T>(result: { data?: T; error?: unknown; response: Respo
 export class GreprApiClient {
   private config: ApiClientConfig;
   private client: ReturnType<typeof createClient<paths>>;
-  private auth: ClientCredentialsAuth | GreprAuth | NoAuth;
+  private auth: Auth;
 
   constructor(config: ApiClientConfig) {
     this.config = config;
@@ -137,13 +137,7 @@ export class GreprApiClient {
     });
 
     // Set up authentication
-    if (config.authMethod === 'client-credentials') {
-      this.auth = new ClientCredentialsAuth(config);
-    } else if (config.authMethod === 'none') {
-      this.auth = new NoAuth(config);
-    } else {
-      this.auth = new GreprAuth(config);
-    }
+    this.auth = createAuth(config);
 
     // Add auth middleware
     // noinspection JSUnusedGlobalSymbols

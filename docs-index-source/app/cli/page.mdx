@@ -154,6 +154,10 @@ If you set `GREPR_CLIENT_SECRET` but don't set `GREPR_AUTH_METHOD` or `--auth-me
 
 You authenticate to the CLI using the login credentials for your Grepr organization. When you run your first CLI command or if your authentication token has expired, you're redirected to a login form to sign in. After signing in with your Grepr credentials, you can return to the command line and wait for your command to complete.
 
+To sign in before you run other commands, run `grepr login`. The CLI caches your authentication token for the organization, and later commands use it until it expires. Because later commands that use the `--no-auth-cache` option don't read cached tokens, you can't run `grepr login` with that option or with a saved configuration that includes it.
+
+To remove the cached token, run `grepr logout`. With browser-based authentication, `grepr logout` also revokes the token that the CLI uses to renew your session. `grepr logout` doesn't sign you out of Grepr in your browser, so the next browser-based sign-in might use the same account without asking for your credentials. To sign in to the CLI as a different account, first sign out of Grepr in your browser.
+
 To authenticate from non-interactive sessions, see [Use environment variables to configure the CLI](#environment-variables).
 
 ## Grepr jobs, pipelines, and queries
@@ -439,6 +443,7 @@ The CSV format is useful for data analysis tasks, importing events into spreadsh
 
 The Grepr CLI includes commands to:
 
+- Sign in to and sign out of your Grepr organization: `login`, `logout`.
 - Configure CLI settings and preferences: `config:save`, `config:delete`, `config:list`, `config:show`, `config:default`.
 - Create and manage Grepr jobs: `job:create`, `job:list`, `job:get`, `job:update`, `job:delete`.
 - Plan, validate, and apply changes to an existing pipeline: `job:plan`, `job:draft`, `job:apply`.
@@ -1161,12 +1166,12 @@ grepr --conf dev --debug job:create job.json
 
 ### Authentication failures
 
-If you experience an authentication issue, you can often resolve it by re-authenticating. To re-authenticate, remove any currently cached tokens so that the next command you run requires authentication:
+If you experience an authentication issue, you can often resolve it by re-authenticating. To re-authenticate, sign out to remove the cached token, and then sign in again:
 
 ```console copy
-# Clear cached tokens and re-authenticate
-rm -rf ~/.grepr/auth/
-grepr --conf dev integration:list
+# Remove the cached token and re-authenticate
+grepr --conf dev logout
+grepr --conf dev login
 ```
 
 <HiddenFAQ faqs={[
@@ -1188,7 +1193,7 @@ grepr --conf dev integration:list
   },
   {
     q: "How do I clear cached authentication tokens?",
-    a: "Run: rm -rf ~/.grepr/auth/ to remove cached tokens. The next CLI command will require you to re-authenticate."
+    a: "Run grepr logout to remove the cached token for your organization. With browser-based authentication, grepr logout also revokes the token that the CLI uses to renew your session. The next CLI command requires you to re-authenticate."
   },
   {
     q: "What output formats does the CLI support?",
