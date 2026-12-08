@@ -2823,7 +2823,7 @@ export interface paths {
     get?: never;
     /**
      * Creates or updates a Slack MCP integration token
-     * @description Creates a token for a Slack MCP integration if it doesn't exist and updates it otherwise. A user token, which begins with xoxp-, gives an agent the tools of Slack's MCP server. A bot token, which begins with xoxb-, gives an agent the slack_send_message, slack_read_channel and slack_read_thread tools, which Grepr serves, because Slack's MCP server accepts only user tokens. A token from a Slack app with token rotation, which begins with xoxe, is refused, because it expires after 12 hours. Unless validateKeysOnSave is false, a bot token is checked with Slack first, and Grepr refuses it when Slack does not accept it as a bot token or reports that it lacks the chat:write scope. If the token is updated while the integration is being used by a pipeline, the new token will be picked at pipeline restart, rescaling or an update.
+     * @description Creates a token for a Slack MCP integration if it doesn't exist and updates it otherwise. A user token, which begins with xoxp-, gives an agent the tools of Slack's MCP server. A bot token, which begins with xoxb-, gives an agent the slack_send_message, slack_read_channel and slack_read_thread tools, which Grepr serves, because Slack's MCP server accepts only user tokens. A token from a Slack app with token rotation, which begins with xoxe, is refused, because it expires after 12 hours. Unless validateKeysOnSave is false, a bot token is checked with Slack first, and Grepr refuses it when Slack does not accept it as a bot token or reports that it lacks the chat:write scope. Grepr refuses a token for an integration that Add to Slack created, because that integration gets its token from Slack. If the token is updated while the integration is being used by a pipeline, the new token will be picked at pipeline restart, rescaling or an update.
      */
     put: operations["upsertApiKey_7"];
     post?: never;
@@ -8530,6 +8530,7 @@ export interface components {
       intercomEnabled?: boolean;
       kafkaToolkitClusterName?: string;
       region?: string;
+      slackAppEnabled?: boolean;
     };
     /** @description The payload containing integration data. */
     Gemini: {
@@ -14795,10 +14796,39 @@ export interface components {
       /** @enum {string} */
       reason?: SkippedInvestigationReason;
     };
+    /** @description The Slack workspace that installed the Grepr Slack app. */
+    SlackAppInstall: {
+      /**
+       * @description User ID of the app's bot user in the workspace.
+       * @example U0123456789
+       */
+      botUserId?: string;
+      /**
+       * Format: date-time
+       * @description When Slack reported that the app was removed from the workspace or its token was revoked. Null while the app is installed.
+       */
+      disconnectedAt?: string;
+      /**
+       * Format: date-time
+       * @description When the app was installed or connected again most recently.
+       */
+      installedAt?: string;
+      /**
+       * @description ID of the Slack workspace.
+       * @example T0123456789
+       */
+      teamId?: string;
+      /**
+       * @description Name of the Slack workspace.
+       * @example Acme
+       */
+      teamName?: string;
+    };
     /** @description The payload containing integration data. */
     SlackMcp: {
       /** @description Masked API key for the MCP server. */
       readonly apiKey?: string;
+      install?: components["schemas"]["SlackAppInstall"];
       /**
        * @description MCP server endpoint URL.
        * @example https://mcp.notion.so/v1
@@ -18772,6 +18802,7 @@ export type SchemaSkillFile = components["schemas"]["SkillFile"];
 export type SchemaSkillView = components["schemas"]["SkillView"];
 export type SchemaSkippedInvestigation =
   components["schemas"]["SkippedInvestigation"];
+export type SchemaSlackAppInstall = components["schemas"]["SlackAppInstall"];
 export type SchemaSlackMcp = components["schemas"]["SlackMcp"];
 export type SchemaSocialUserInfo = components["schemas"]["SocialUserInfo"];
 export type SchemaSortFieldConfig = components["schemas"]["SortFieldConfig"];
@@ -27396,7 +27427,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description The token has a space or another character a Slack token does not have, comes from a Slack app with token rotation, or is a bot token that Slack refuses or that lacks chat:write. */
+      /** @description The token has a space or another character a Slack token does not have, comes from a Slack app with token rotation, or is a bot token that Slack refuses or that lacks chat:write, or Add to Slack created the integration. */
       400: {
         headers: {
           [name: string]: unknown;

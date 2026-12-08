@@ -22,7 +22,7 @@ An MCP integration connects Grepr to a Model Context Protocol server, or MCP ser
 
 To create an MCP integration, you need:
 
-- A credential for the system you are connecting. See [Create an MCP integration](#create) for where to get it.
+- A credential for the system you are connecting. See [Create an MCP integration](#create) for where to get it. For Slack, you can install the Grepr app in your Slack workspace instead. See [Connect Slack with the Grepr app](#slack-app).
 
 ## What an agent can do through a connected server [#server-tools]
 
@@ -34,7 +34,7 @@ The tools an agent gains depend on the server you connect:
 | GitHub MCP | Read and change repository content, issues, pull requests, and workflow runs. |
 | Jira MCP | Read, search, comment on, create, transition, and assign issues on your Jira Cloud site. |
 | PagerDuty MCP | Read and act on incidents, services, and schedules. |
-| Slack MCP | Read and post messages in the channels the token can reach. |
+| Slack MCP | Read and post messages in the channels that the Grepr app or the token can reach. |
 
 Each integration has a server URL you set, so you can point one at a self-hosted or regional endpoint rather than the vendor's. The Jira MCP and Slack MCP are the exceptions. The Jira MCP's server URL must be on `mcp.atlassian.com`, so Grepr sends its credential only to Atlassian. The Slack MCP always uses Slack's MCP server, `https://mcp.slack.com/mcp`, so its form has no server URL field, and Grepr sends the token only to Slack.
 
@@ -144,6 +144,10 @@ The credential decides what the agent can do through that MCP. Grepr passes it t
 
   <Tabs.Tab>
 
+    To connect Slack, click **Connect Slack** and approve the Grepr app in Slack. See [Connect Slack with the Grepr app](#slack-app).
+
+    To enter a token instead, click **Use a token instead**. If the dialog has no **Connect Slack** button, enter the token in the form that the dialog shows.
+
     | Field | Value |
     |---|---|
     | **Token** | A Slack bot token, which begins with `xoxb-`, or a Slack user token, which begins with `xoxp-`. To read and post as a Slack app, use a bot token. See [Connect Slack as an app](#slack-bot). |
@@ -173,7 +177,7 @@ The credential decides what the agent can do through that MCP. Grepr passes it t
     1. On the app's **OAuth & Permissions** page, copy the **User OAuth Token**.
     1. Add the agent's user to the channel the agent posts to, such as with `/invite @Grepr Agent`. A new Slack user joins your workspace's default channels, so have the user leave the ones the agent does not post to. The user cannot leave your workspace's general channel, so the agent can post there unless a workspace owner or admin restricts who can post in it.
     1. Copy the channel ID. In Slack, click the channel name. The ID is at the bottom of the **About** tab.
-    1. In Grepr, create a Slack MCP integration and enter the user token in the **Token** field. See [Create an MCP integration](#create).
+    1. In Grepr, create a Slack MCP integration, click **Use a token instead**, and enter the user token in the **Token** field. See [Create an MCP integration](#create).
     1. Enable the integration on the agent. A new integration on an agent starts with all of the server's tools allowed. To limit the agent to posting, edit its allowed tools, select **Only the tools I choose**, and select `slack_send_message`. See [Choose which tools an agent can call](#allowed-tools).
     1. In the agent's system prompt, give the channel ID and tell the agent when to post, such as `Post a summary of each investigation to Slack channel C0123456789.` See [_](/ai-agents/create-an-agent#system-prompt).
 
@@ -183,6 +187,38 @@ The credential decides what the agent can do through that MCP. Grepr passes it t
 
   </Tabs.Tab>
 </Tabs>
+
+### Connect Slack with the Grepr app [#slack-app]
+
+When you connect Slack with the Grepr app, you install the app in your Slack workspace, and Grepr gets the app's bot token from Slack. You do not create a Slack app or copy a token. The agent works as the Grepr app, with the Slack tools that Grepr provides for a bot token. See [Connect Slack as an app with a bot token](#slack-bot).
+
+The Grepr app asks Slack for these scopes:
+
+| Scope | Why the app needs it |
+|---|---|
+| `chat:write` | To post messages and thread replies in the channels that the app is a member of. |
+| `channels:history` | To read the messages of the public channels that the app is a member of. |
+| `groups:history` | To read the messages of the private channels that the app is a member of. |
+
+To let an agent read and post in a channel with the Grepr app:
+
+1. On the **Integrations** page, next to the **MCP Servers** section heading, click **Add new**.
+1. In the **Add MCP Server** dialog, select **Slack MCP** from the **Type** menu, and click **Connect Slack**.
+1. In Slack, select the workspace, read the permissions that the app asks for, and click **Allow**. If your workspace requires app approval, request it, and add the app again after a Slack admin approves it. Install the app in one workspace. A Slack workspace can connect to one Grepr organization. Grepr does not accept an install for a whole Enterprise Grid organization.
+
+   Slack sends you back to Grepr, and Grepr creates a Slack MCP integration named after the workspace, such as `slack_acme` for a workspace named Acme. If the Grepr app already connected an integration for the workspace in your organization, Grepr connects that integration again instead. An integration with a token that you entered for the same workspace stays separate.
+
+1. Add the Grepr app to each channel that the agent reads or posts in. In the channel, type or paste `/invite @Grepr Agent`, select **Grepr Agent** from the list that Slack shows, and send the command. The integration's edit dialog has the command to copy.
+1. Copy the channel ID. In Slack, click the channel name. The ID is at the bottom of the **About** tab.
+1. Enable the integration on the agent. See [Choose which tools an agent can call](#allowed-tools).
+1. In the agent's system prompt, give the channel ID and tell the agent when to post, such as `Post a summary of each investigation to Slack channel C0123456789.` See [_](/ai-agents/create-an-agent#system-prompt).
+
+When someone removes the Grepr app from the workspace, or Slack revokes the app's token, Grepr marks the integration **Disconnected** and stops using its token. Grepr keeps the integration and its place on your agents, and agents skip it. To connect it again, edit the integration, click **Reconnect**, and select the same workspace in Slack.
+
+Use a bot token from your own Slack app, as described in the next section, when:
+
+- Your workspace does not allow the Grepr app.
+- The agent reads channels often. Slack limits how an app that is not in the Slack Marketplace reads channels: 1 request per minute, with at most 15 messages in each request. The Grepr app is not in the Slack Marketplace, so these limits apply to it. An app that is internal to your workspace keeps Slack's usual limits.
 
 ### Connect Slack as an app with a bot token [#slack-bot]
 
@@ -227,7 +263,7 @@ To let an agent read and post in a channel as a Slack app:
 1. On the app's **OAuth & Permissions** page, copy the **Bot User OAuth Token**, which begins with `xoxb-`. When you save it in Grepr, Grepr checks it with Slack: Slack must accept it as a bot token, and the app must have `chat:write`. Grepr stores the token only when it passes.
 1. Add the app to each channel that the agent reads or posts in, such as with `/invite @Grepr Agent` in the channel.
 1. Copy the channel ID. In Slack, click the channel name. The ID is at the bottom of the **About** tab.
-1. In Grepr, create a Slack MCP integration and enter the bot token in the **Token** field. See [Create an MCP integration](#create).
+1. In Grepr, create a Slack MCP integration, click **Use a token instead**, and enter the bot token in the **Token** field. See [Create an MCP integration](#create).
 1. Enable the integration on the agent. See [Choose which tools an agent can call](#allowed-tools).
 1. In the agent's system prompt, give the channel ID and tell the agent when to post, such as `Post a summary of each investigation to Slack channel C0123456789.` See [_](/ai-agents/create-an-agent#system-prompt).
 
