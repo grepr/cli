@@ -4241,6 +4241,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
+    /** Query at a single point in time. */
     post: operations["query"];
     delete?: never;
     options?: never;
@@ -4257,6 +4258,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
+    /** Query over a range of time. */
     post: operations["queryRange"];
     delete?: never;
     options?: never;
@@ -31687,11 +31689,14 @@ export interface operations {
       path?: never;
       cookie?: never;
     };
-    requestBody?: {
+    requestBody: {
       content: {
         "application/x-www-form-urlencoded": {
-          query?: string;
-          /** Format: double */
+          query: string;
+          /**
+           * Format: double
+           * @description Unix seconds. Omitted or empty defaults to now; non-empty values must be finite numbers.
+           */
           time?: number;
           timeout?: string;
         };
@@ -31716,16 +31721,25 @@ export interface operations {
       path?: never;
       cookie?: never;
     };
-    requestBody?: {
+    requestBody: {
       content: {
         "application/x-www-form-urlencoded": {
-          /** Format: double */
-          end?: number;
-          query?: string;
-          /** Format: double */
-          start?: number;
-          /** Format: float */
-          step?: number;
+          /**
+           * Format: double
+           * @description Unix seconds. A missing or non-finite value is refused.
+           */
+          end: number;
+          query: string;
+          /**
+           * Format: double
+           * @description Unix seconds. A missing or non-finite value is refused.
+           */
+          start: number;
+          /**
+           * Format: float
+           * @description Seconds between evaluations. A missing or non-finite value is refused.
+           */
+          step: number;
           timeout?: string;
         };
       };
