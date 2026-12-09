@@ -376,6 +376,8 @@ Starting with provider version 1.4.0, the integration resources manage every key
 
 The `grepr_datadog_integration`, `grepr_newrelic_integration`, `grepr_splunk_integration`, `grepr_sumo_integration`, and `grepr_otlp_integration` resources have these attributes. Datadog has two credentials. The attributes for its client tokens are `client_token_keys`, `generated_client_token_keys`, and `generated_client_token_key_values`.
 
+Starting with provider version 1.5.0, each resource also has the read-only `key_names` attribute, a set of strings that holds the names in `keys`. Because `keys` is sensitive, a plan shows it only as `(sensitive value)`. `key_names` shows the names that a plan adds and removes, and never a value. A plan that changes only the value of a key shows no change in `key_names`. The attribute for Datadog client tokens is `client_token_key_names`.
+
 Pass every key through a sensitive variable, as the excerpts do, so that no key is in your `.tf` files or your version control. Set the variables with `TF_VAR_<name>` environment variables or read them from your secrets manager. Terraform keeps every key in its state, so protect the state too. Grepr's end-to-end tests apply every excerpt, so the attributes and outputs work as shown. In an excerpt, `# ...` stands for the lines that the excerpt leaves out.
 
 ### How Terraform applies the keys [#tf-keys-apply]
