@@ -13860,14 +13860,20 @@ export interface components {
       maxAnthropicIntegrations?: number;
       /** Format: int32 */
       maxDataWarehouseIntegrations?: number;
-      /** Format: int32 */
-      maxDatadogApiKeysPerIntegration?: number;
+      /**
+       * Format: int32
+       * @deprecated
+       * @description The earlier name of maxKeysPerIntegration, with the same value.
+       */
+      readonly maxDatadogApiKeysPerIntegration?: number;
       /** Format: int32 */
       maxDatadogIntegrations?: number;
       /** Format: int32 */
       maxGeminiIntegrations?: number;
       /** Format: int32 */
       maxGreprPipeIntegrations?: number;
+      /** Format: int32 */
+      maxKeysPerIntegration?: number;
       /** Format: int32 */
       maxLiteLlmIntegrations?: number;
       /** Format: int32 */
