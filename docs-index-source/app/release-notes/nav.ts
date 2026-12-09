@@ -19,6 +19,12 @@ const releaseNotesNav = {
       title: "2026",
       children: [
         {
+          name: "december",
+          route: "/release-notes/2026/december",
+          type: "page",
+          title: "December",
+        },
+        {
           name: "november",
           route: "/release-notes/2026/november",
           type: "page",

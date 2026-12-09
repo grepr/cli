@@ -1,0 +1,22 @@
+---
+description: Release notes for new features, improvements, and bug fixes to the Grepr platform released in December 2026.
+---
+
+# Release notes for December 2026
+
+Grepr released these feature updates, improvements, and bug fixes in December 2026.
+
+## December 8, 2026
+
+### Other improvements and fixes
+
+- {/* ENGT-7539 */} You can sign in to and sign out of the Grepr CLI with the `grepr login` and `grepr logout` commands. See [_](/cli).
+- {/* ENGT-7247 */} Pipelines you create from now on keep running through a vendor slowdown or outage of up to 10 minutes, instead of restarting after 4 minutes.
+- {/* ENGT-7734 */} With version 1.5.0 of the Grepr Terraform provider, a Terraform plan shows the names of the keys that it adds to and removes from an integration, without their values. See [_](/integrations/key-management#terraform).
+- {/* ENGT-7289 */} The **Team access** section in the forms for pipelines, datasets, and integrations stays closed until you open it, and shows which teams have access while it is closed.
+- {/* ENGT-7525 */} The pipeline **Overview** fits narrower windows, with its charts stacked instead of extending past the edge of the page.
+- {/* ENGT-7611 */} Fixed an issue where, in rare circumstances, New Relic dropped reducer summaries that a pipeline sent to it.
+- {/* ENGT-7599 */} Fixed an issue where MCP clients connected to the Grepr MCP server had to sign in again a day after each sign-in.
+- {/* ENGT-7733 */} Fixed several issues when you edit a source or sink of a pipeline, including an incorrect error that its name is already in use, and an edit form that did not always show the saved values.
+- {/* ENGT-7614 */} Fixed an issue where a request with an incorrect API key returned a server error instead of an authentication error.
+- {/* ENGT-7625 */} Fixed an issue where metrics queries sent to the Grepr API with a missing time, start, end, or step returned an empty result: a query without a time runs at the current time, and a range query without a start, end, or step returns an error.
