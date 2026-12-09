@@ -358,6 +358,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/agents/templates": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List agent templates
+     * @description Returns the agent templates Grepr ships. Fill a create request from a template's defaults, add a name, a model, a service account and empty enabledTools and enabledMcpIntegrations lists, and name the template in the request.
+     */
+    get: operations["templates"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/agents/tools": {
     parameters: {
       query?: never;
@@ -5189,6 +5209,7 @@ export interface components {
       payload: components["schemas"]["AgentConfigPayload"];
       /** @enum {string} */
       state?: AgentConfigState;
+      template?: components["schemas"]["AgentTemplateRef"];
       /** Format: date-time */
       updatedAt: string;
       /** Format: int32 */
@@ -5246,6 +5267,7 @@ export interface components {
       schedule?: components["schemas"]["AgentSchedule"];
       serviceAccountId: string;
       systemPrompt: string;
+      template?: components["schemas"]["AgentTemplateRef"];
       /** @description Whether the agent files and works on issues; null means true. */
       worksOnIssues?: boolean;
     };
@@ -5917,6 +5939,48 @@ export interface components {
       agent?: components["schemas"]["AgentConfig"];
       recentHealth?: components["schemas"]["AgentRecentHealth"];
       subscriptionCounts?: components["schemas"]["AgentSubscriptionCounts"];
+    };
+    /** @description An agent template that Grepr ships. */
+    AgentTemplate: {
+      defaults: components["schemas"]["AgentTemplateDefaults"];
+      description: string;
+      /** @description The platform skill that holds the template's guidance. */
+      guidanceSkillId: string;
+      id: string;
+      name: string;
+      /** @description The model to suggest for each provider. */
+      recommendedModels: {
+        [key: string]: string;
+      };
+      /** Format: int32 */
+      version: number;
+    };
+    AgentTemplateDefaults: {
+      /** Format: int32 */
+      automaticSignalMaxQueueAgeMinutes?: number;
+      /** @enum {string} */
+      changeApprovalMode: AgentConfigCreateChangeApprovalMode;
+      /** @enum {string} */
+      concurrencyLimitPolicy?: AgentConfigCreateConcurrencyLimitPolicy;
+      enabledSkills: string[];
+      /** Format: int32 */
+      maxConcurrentInvestigations?: number;
+      /** Format: int32 */
+      maxTokens?: number;
+      /** Format: int32 */
+      maxTurns: number;
+      systemPrompt: string;
+      worksOnIssues: boolean;
+    };
+    /** @description The template an agent was created from. */
+    AgentTemplateRef: {
+      /** @description The template's id. */
+      id: string;
+      /**
+       * Format: int32
+       * @description The template version that filled the agent's settings.
+       */
+      version: number;
     };
     AggregationAccumulator: {
       /** @enum {string} */
@@ -18090,6 +18154,10 @@ export type SchemaAgentSuggestionApplyResult =
 export type SchemaAgentSuggestionsList =
   components["schemas"]["AgentSuggestionsList"];
 export type SchemaAgentSummary = components["schemas"]["AgentSummary"];
+export type SchemaAgentTemplate = components["schemas"]["AgentTemplate"];
+export type SchemaAgentTemplateDefaults =
+  components["schemas"]["AgentTemplateDefaults"];
+export type SchemaAgentTemplateRef = components["schemas"]["AgentTemplateRef"];
 export type SchemaAggregationAccumulator =
   components["schemas"]["AggregationAccumulator"];
 export type SchemaAggregationDecl = components["schemas"]["AggregationDecl"];
@@ -19630,7 +19698,7 @@ export interface operations {
           "application/json": components["schemas"]["AgentConfig"];
         };
       };
-      /** @description A referenced model or MCP integration does not exist, or the schedule is invalid: not a five-field cron, fires under five minutes apart, an unknown timezone, or no agentMaxTokens to bound it */
+      /** @description A referenced model or MCP integration does not exist, the schedule is invalid (not a five-field cron, fires under five minutes apart, an unknown timezone, or no agentMaxTokens to bound it), or the request names an unknown agent template */
       400: {
         headers: {
           [name: string]: unknown;
@@ -19752,6 +19820,33 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["AgentRosterEntry"][];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  templates: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Templates retrieved successfully */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AgentTemplate"][];
         };
       };
       /** @description Unauthorized */
@@ -34847,6 +34942,7 @@ export enum ReadFeatureFlags {
   TRINO_QUERY_ENGINE = "TRINO_QUERY_ENGINE",
   CHAT_TOOL_DETAILS = "CHAT_TOOL_DETAILS",
   METRICS_PIPELINES = "METRICS_PIPELINES",
+  AGENT_TEMPLATES = "AGENT_TEMPLATES",
   UNKNOWN = "UNKNOWN",
 }
 export enum ReadAnthropicType {
