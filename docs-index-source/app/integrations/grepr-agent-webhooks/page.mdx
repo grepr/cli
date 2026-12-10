@@ -2,7 +2,6 @@
 description: Create a Grepr Agent integration so any system that can send JSON over HTTP starts an AI agent investigation for each event it reports.
 ---
 
-import { Callout } from 'nextra/components'
 import AddTeamAccess from '@/app/shared/add-team-access-to-integration.mdx'
 import { HiddenFAQ } from '@/components/HiddenFAQ'
 
@@ -11,10 +10,6 @@ import { HiddenFAQ } from '@/components/HiddenFAQ'
 A Grepr Agent integration is a webhook endpoint that turns events from another system into AI agent investigations. Any system that can send a JSON body over HTTP can use it, such as an alerting platform, a Kubernetes event forwarder, or a script of your own. Each accepted event starts an investigation on every agent subscribed to the integration.
 
 The integration carries a description of the payload you send. The agent reads that description alongside every event, which is what lets one agent make sense of alerts from several different systems without you writing a parser for each.
-
-<Callout type="info">
-Grepr Agent integrations, along with the rest of the Grepr AI agent features, are in a closed beta. To request access, contact [support@grepr.ai](mailto:support@grepr.ai).
-</Callout>
 
 ## Requirements
 

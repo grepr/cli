@@ -2,14 +2,9 @@
 description: Choose what a Grepr metrics pipeline does with each metric, such as drop it, keep it raw, roll it up in time, or combine it across hosts and containers.
 ---
 
-import { Callout } from 'nextra/components'
 import { HiddenFAQ } from '@/components/HiddenFAQ'
 
 # Configure the metrics reducer
-
-<Callout type="info">
-  Metrics pipelines are in a closed beta. To request access, contact [support@grepr.ai](mailto:support@grepr.ai).
-</Callout>
 
 The reducer of a [metrics pipeline](/pipelines/metrics-pipelines) decides what the pipeline sends for each metric. You configure it on the pipeline's **Reducer** step, which shows the reducer as a board. Each column of the board is one outcome, and each card in a column names the metrics that get that outcome:
 

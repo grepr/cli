@@ -2,14 +2,9 @@
 description: Create a Grepr metrics pipeline that drops, rolls up, and aggregates your agents' metrics before sending them to your observability platform.
 ---
 
-import { Callout } from 'nextra/components'
 import { HiddenFAQ } from '@/components/HiddenFAQ'
 
 # Reduce metrics with a metrics pipeline
-
-<Callout type="info">
-  Metrics pipelines are in a closed beta. To request access, contact [support@grepr.ai](mailto:support@grepr.ai).
-</Callout>
 
 A _metrics pipeline_ reduces the number of metric points that your agents send to your observability platform. Your agents send their metrics to a Grepr integration instead of to the platform. The pipeline drops the metrics you don't need, rolls the rest up to one point per series per time rollup, and can combine the series of many hosts or containers into one series per group, such as one series per environment. It then sends the reduced metrics to your platform. Optionally, the pipeline also keeps every raw point it receives in a Grepr data lake, where you can explore and query the full-resolution data.
 

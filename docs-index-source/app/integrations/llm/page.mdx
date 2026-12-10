@@ -2,7 +2,7 @@
 description: Connect a model provider with a Grepr LLM integration, and cap how many tokens your agents consume per time window.
 ---
 
-import { Callout, Tabs } from 'nextra/components'
+import { Tabs } from 'nextra/components'
 import AddTeamAccess from '@/app/shared/add-team-access-to-integration.mdx'
 import { HiddenFAQ } from '@/components/HiddenFAQ'
 
@@ -11,10 +11,6 @@ import { HiddenFAQ } from '@/components/HiddenFAQ'
 An LLM integration holds the credentials Grepr uses to call a large language model provider. Grepr AI agents can use LLM integrations for two purposes: a generative model used for reasoning, or an embedding model used for similarity analysis.
 
 An LLM integration can be assigned a token budget, which is a mechanism that caps the amount of tokens your agents can spend. When several agents share one integration, the budget applies to all of them together.
-
-<Callout type="info">
-  LLM integrations, along with the rest of the Grepr AI agent features, are in a closed beta. To request access, contact [support@grepr.ai](mailto:support@grepr.ai).
-</Callout>
 
 ## Requirements
 
