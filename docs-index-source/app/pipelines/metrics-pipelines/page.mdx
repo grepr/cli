@@ -251,7 +251,11 @@ A saved change to this setting applies within 20 seconds, without a restart. On 
 
 ### Across-objects rollups in Datadog [#datadog-cohorts]
 
-When `host` is an **Objects** key of the reducer, as it is by default, Grepr also sends Datadog a virtual host for each group, named for the group, such as `cohort_env-prod_<hash>`. The combined series appear under that host in Datadog. To learn how the reducer names a group, see [_](/pipelines/metrics-pipelines/reducer#across-objects).
+When `host` is an **Objects** key of the reducer, as it is by default, Grepr also sends Datadog a virtual host for each group, named for the group, such as `cohort_env-prod_<hash>`. The combined series, your containers' series among them, appear under that host in Datadog and not under your hosts. To learn how the reducer names a group, see [_](/pipelines/metrics-pipelines/reducer#across-objects).
+
+Each combined series carries, as its own tags, the host tags whose key has the same values on every host combined into it when Grepr first sends its window. A container runs on one host, so the combined series of a container keeps that host's tags, such as `kube_node`, and you can filter and group the container's metrics by them in Datadog. A series combined from several hosts keeps only the host tags that all of those hosts share. When the hosts in a series change from one window to the next, so that the tags they share change, Datadog shows the series under each set of tags as a separate series. When the series, or the tags that the Datadog sink adds to every series, already have a tag with the same key, Grepr doesn't add that host tag to the series. The virtual host carries the host tags that all of its combined series share, and Datadog shows them on each of those series, also on a series that has its own tag with the same key.
+
+The Datadog Agent sends its Live Containers and Live Processes data to Datadog directly and not to Grepr, so the pipeline doesn't change it.
 
 ### Late points in Datadog [#datadog-late]
 
