@@ -111,7 +111,7 @@ The credential decides what the agent can do through that MCP. Grepr passes it t
 
     Before you create the integration, do these steps in Atlassian:
 
-    1. An Atlassian organization admin must turn on API token authentication for the Rovo MCP server. In Atlassian Administration, go to **Connectors** > **Atlassian MCP server** > **Authentication**, and select **Allow API token authentication**.
+    1. An Atlassian organization admin must turn on API token authentication for the Rovo MCP server. In Atlassian Administration, go to **Connectors** > **Atlassian MCP server** > **Authentication**, and select **Allow API token authentication**. Without it, Atlassian refuses every Jira tool call, even when Grepr accepts the token.
     1. Create a service account for the agent. Give it the **User** role on the Jira app of your site.
     1. Create an API token for the service account with these scopes: `read:jira:agent-interface`, `search:jira:agent-interface`, and `write:jira:agent-interface`.
     1. Give the service account access only to the Jira projects the agent needs. Do not give it access to Jira Service Management projects, because a comment there can go to your customers by email.
@@ -119,6 +119,8 @@ The credential decides what the agent can do through that MCP. Grepr passes it t
     A new Jira MCP integration on an agent can only read until someone turns on its write tools. After that, an investigation runs those tools with no approval step, and the logs and alerts it reads can contain text that tries to steer the agent. The projects and scopes of the service account are what limit the agent. Keep the token to the three scopes above. With more scopes, **All tools** on an agent also gives Confluence, Compass, or delete tools.
 
     When you save the API token, Grepr checks it with Atlassian. Grepr stores the token only when Atlassian accepts it and it gives access to Jira tools.
+
+    To send a Grepr issue to Jira from the issue page, you need edit access on the integration. Its API token needs all three scopes above, and its service account must be able to create tickets in the projects you send issues to. See [Send an issue to Jira](/ai-agents/issue-board#jira).
 
     Grepr uses the **Jira site URL** to make links to the issues that an agent creates, comments on, transitions, or edits. An action has a link only when the Atlassian result names the issue key.
 

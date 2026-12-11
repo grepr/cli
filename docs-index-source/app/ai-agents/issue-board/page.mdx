@@ -92,6 +92,60 @@ If the agent's run never starts, because it was discarded while waiting, failed 
 
 When you continue an investigation that was on an open issue, the new investigation works on that issue too, as if you handed the issue to the agent. If the issue is closed, the new investigation isn't on an issue.
 
+## Send an issue to Jira [#jira]
+
+To create a Jira ticket for an issue:
+
+1. On the issue page, click **Send to Jira**.
+1. If your organization has more than one Jira integration, choose the **Jira site**.
+1. Choose the **Project** and the **Issue type**. The dialog lists only the projects where the integration's service account can create tickets, and remembers your last choice. To find a project that isn't listed, type part of its key or name.
+1. Click **Send**.
+
+**Send to Jira** is next to **Hand to an agent** on an open issue that has no ticket yet, when your organization has a Jira MCP integration and you have edit access on the issue. It's greyed out when you don't have edit access on integrations. A send also needs edit access on the integration that it goes through.
+
+A send needs these settings on the integration and in Atlassian:
+
+- The integration's server URL is `https://mcp.atlassian.com/v2/mcp?tools=all`.
+- The integration's service account API token has the `read:jira:agent-interface`, `search:jira:agent-interface`, and `write:jira:agent-interface` scopes. See [Jira MCP](/integrations/mcp#create).
+- An Atlassian organization admin has turned on **Allow API token authentication** in Atlassian Administration, under **Connectors** > **Atlassian MCP server** > **Authentication**. Without it, Jira refuses every send.
+- The integration's service account has the **User** role on the Jira app of your site, and can create tickets in the projects you send issues to.
+
+A send uses the `listJiraProjects`, `searchJiraIssuesUsingJql`, and `createJiraIssue` tools of the Atlassian MCP server. The server offers these tools to the integration only with the token scopes above. It offers `listJiraProjects`, which lists the projects in the dialog, only with the `?tools=all` server URL above. When the dialog or a send reports a missing tool, correct those two settings.
+
+Grepr sends the issue only to the Jira site you chose. If someone points the integration at another site after you choose it, Grepr doesn't send the issue. To send it to the integration's new site, open the dialog again.
+
+While Grepr sends the issue or checks Jira for its ticket, the issue page shows **Sending to Jira…** in place of **Send to Jira**, or in place of a [send that Jira didn't confirm](#unconfirmed). Until Grepr finishes, you can't send the issue or check Jira for it again.
+
+The ticket gets the issue's title as its summary. Its description holds the issue's description, next step, evidence, and entities, the Grepr priority, and a link back to the issue. The ticket has the labels `grepr` and `grepr-<issue id>`, with the issue ID in lowercase. Grepr doesn't send comments, assignees, or a Jira priority.
+
+After you send an issue:
+
+- The issue's **Links** show the ticket first, linked to the ticket in Jira, and **Send to Jira** no longer appears. The ticket isn't one of the links you edit. The issue's card on the board shows the ticket key.
+- An issue in **Triage** or **Ready** moves to **Waiting**. So does an issue in **Monitoring** that has no revisit time.
+- The issue's expiry is cleared and locked, so the issue stays open and keeps recording sightings until a person closes it.
+- The issue's history records who sent it, and whether Grepr created the ticket or found one that already had the issue's label.
+
+An issue has one ticket. To fix a ticket sent to the wrong project, move it in Jira. Jira redirects the old ticket key to the new one. Grepr doesn't sync the issue and the ticket after the send: Grepr doesn't send later sightings to Jira, and closing the ticket doesn't close the issue.
+
+To send the issue again, click the unlink icon next to the ticket under **Links**, and confirm. The ticket stays in Jira, and **Send to Jira** appears again. Remove the `grepr-<issue id>` label from the ticket in Jira first, or the next send finds the ticket by its label and links it again. Unlinking needs edit access on the issue.
+
+Before it creates a ticket, Grepr searches the Jira site for a ticket with the issue's `grepr-<issue id>` label. If it finds one, Grepr records that ticket instead of creating another. If it finds more than one, Grepr records none of them and creates no ticket. To choose the issue's ticket, remove the label from the other tickets in Jira, then send the issue again, or click **Check Jira again** if the send isn't confirmed. Only people can send an issue to Jira. Agents can't.
+
+### Resolve a send that Jira didn't confirm [#unconfirmed]
+
+If Jira doesn't answer when Grepr creates the ticket, Grepr can't tell whether the ticket exists, so it doesn't send the issue again on its own. Until you resolve the send, the issue page shows the send as not confirmed, with its Jira site, in place of **Send to Jira**. To resolve the send, do one of the following:
+
+- Click **Check Jira again**. If the Jira site has a ticket with the issue's label, Grepr records it. Jira's search doesn't always list a ticket right after Jira creates it, so if Grepr finds no ticket, check again later or look in Jira.
+- Click **Send again**. The send goes through the same Jira integration as the send that Jira didn't confirm, and Grepr searches for the issue's ticket before it creates one. If that integration was deleted, Grepr searches only the Jira site you send to, so to avoid a second ticket, send the issue to the same Jira site.
+
+If the send's integration still exists but can no longer reach the original project, such as when it lost its API token or its access to that project, restore its access to the project before you click **Send again**. A send that can't see the project doesn't find the first ticket, so it creates a second one.
+
+While the send isn't confirmed, **Send again** on the issue page is the only way to send the issue, so a send you started before you saw the unconfirmed send never creates a second ticket.
+
+You can't send a closed issue, so a closed issue shows the send with **Check Jira again** only. This includes an issue that expired before you resolved the send.
+
+Checking Jira again and sending again need edit access on the issue and on the Jira integration.
+
 ## Let an agent pick up Ready issues [#pickup]
 
 To let an agent pick up issues on its own, open the agent's **Issues** step, turn on **Pick up Ready issues**, and choose which issues it takes: a priority, labels, entities, and teams. An issue must match every filter you set. Labels are the dependable way to route issues to an agent.

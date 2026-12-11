@@ -2069,6 +2069,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/integrations/jira-mcp/{id}/projects": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List the Jira projects of a Jira MCP integration
+     * @description Lists the Jira projects the integration's credential can create tickets in, with the ticket types each project accepts. The optional query narrows the projects by name or key.
+     */
+    get: operations["projects"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/integrations/litellm": {
     parameters: {
       query?: never;
@@ -3925,6 +3945,66 @@ export interface paths {
      * @description Links the calling investigation to the issue once and counts it. A sighting of a fixed or obsolete issue reopens it, and of a Monitoring issue moves it back to In progress, when the investigation started after the issue's last state change. A duplicate's sighting lands on its survivor. Only an agent's investigation can record one.
      */
     post: operations["recordOccurrence"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/issues/{idOrNumber}/ticket": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Send an issue to Jira
+     * @description Creates a Jira ticket from an open issue through one of the organization's Jira integrations, on the Jira site the request names, with the issue's description, next step, evidence, entities, priority and a link back, and records the ticket on the issue. Before it creates the ticket, Grepr searches the Jira site for the issue's `grepr-<issue id>` label and records a ticket it finds instead. A Triage or Ready issue moves to Waiting, as does a Monitoring issue with no revisit time, and the issue's expiry is cleared. Grepr records one ticket per issue. One send, or check of Jira, runs on an issue at a time. When Jira doesn't answer the create, the issue's `ticketSend` is `UNCONFIRMED`, and Grepr does nothing more on its own: check Jira again, or send again with `sendAgainOf` naming that send, through that send's integration while the organization has it. Needs edit on the issue and on the integration. People only.
+     */
+    post: operations["sendTicket"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/issues/{idOrNumber}/ticket/check": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Check Jira again for an issue's ticket
+     * @description For an issue, open or closed, whose `ticketSend` is `UNCONFIRMED`, searches that send's Jira site for the issue's `grepr-<issue id>` label: a send without the create. While it looks, `ticketSend` is `SENDING`. A ticket found is recorded on the issue as a send records it. When Jira has no such ticket, or the search fails, the unconfirmed send is put back as it was; Jira's search can take a while to show a ticket created moments ago. Needs edit on the issue and on the send's integration. People only.
+     */
+    post: operations["checkTicket"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/issues/{idOrNumber}/ticket/unlink": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Unlink an issue's Jira ticket
+     * @description Clears the ticket recorded on the issue, open or closed, with one history entry; the issue's state, expiry and locks stay as they are, and the issue can be sent to Jira again. Grepr doesn't call Jira: the ticket stays there, and a later send finds it again by its `grepr-<issue id>` label unless the label is removed first. Needs edit on the issue, no permission on an integration. People only.
+     */
+    post: operations["unlinkTicket"];
     delete?: never;
     options?: never;
     head?: never;
@@ -9491,6 +9571,7 @@ export interface components {
        * @description When the issue stops applying and closes as `EXPIRED`, or null.
        */
       expiresAt?: string;
+      externalTicket?: components["schemas"]["IssueExternalTicket"];
       /** @description An optional free-form key for exact-match search, or null. */
       fingerprint?: string;
       /**
@@ -9552,6 +9633,7 @@ export interface components {
       stateChangedAt?: string;
       /** @description The teams that may see the issue, sorted. */
       teamIds?: string[];
+      ticketSend?: components["schemas"]["IssueTicketSend"];
       /** @description One line naming the problem. */
       title?: string;
       /**
@@ -9776,6 +9858,19 @@ export interface components {
        */
       to?: string;
     };
+    /** @description The ticket an issue was sent to in an external system. */
+    IssueExternalTicket: {
+      /** @description True when Grepr created the ticket; false when it found the ticket in the ticketing system by the issue's label. */
+      created: boolean;
+      /** @description The integration the ticket was created or found through. */
+      integrationId: string;
+      /** @description The ticket's key in that system, such as `OPS-12`. */
+      key: string;
+      /** @description The ticketing system, such as `jira`. */
+      system: string;
+      /** @description The web page of the ticket, an http(s) URL. */
+      url: string;
+    };
     /** @description One field's value before and after a change, as JSON. */
     IssueFieldChange: {
       from?: components["schemas"]["JsonNode"];
@@ -9911,6 +10006,7 @@ export interface components {
        * @description When it stops applying and closes, or null.
        */
       expiresAt?: string;
+      externalTicket?: components["schemas"]["IssueExternalTicket"];
       /**
        * Format: int32
        * @description How many of its comments are guidance from people.
@@ -9981,6 +10077,25 @@ export interface components {
       version?: number;
       /** @description The agent watching it in Monitoring, or null. */
       watchedBy?: string;
+    };
+    /** @description A send of the issue to Jira that recorded no ticket yet. */
+    IssueTicketSend: {
+      /** @description The Jira integration the send went through. */
+      integrationId: string;
+      /** @description The Jira site the send went to, as an https origin such as `https://acme.atlassian.net`. */
+      siteOrigin: string;
+      /**
+       * Format: date-time
+       * @description When the latest send, or check of Jira, started: after a check that stopped mid-way, when the check started.
+       */
+      startedAt: string;
+      /** @description The person who started the latest send, or check of Jira: after a check that stopped mid-way, the checker. */
+      startedBy: string;
+      /**
+       * @description `SENDING` while a send, or a check of Jira, is under way. `UNCONFIRMED` when Jira didn't confirm whether it created the ticket: check Jira again, or send again. One still `SENDING` 5 minutes after it started reads `UNCONFIRMED`.
+       * @enum {string}
+       */
+      state: IssueTicketSendState;
     };
     /** @description One issue's number and title, as a titles read answers each id it was sent. An issue the reader can't see, or one that doesn't exist, comes back as `{hidden: true}` alone, so the answer names nothing about it. */
     IssueTitle: {
@@ -10137,6 +10252,11 @@ export interface components {
        * @example true
        */
       validateKeysOnSave?: boolean;
+    };
+    JiraProject: {
+      issueTypes: string[];
+      key: string;
+      name: string;
     };
     /** @description Base class of all Job Actions */
     JobAction: {
@@ -14688,6 +14808,22 @@ export interface components {
       /** @description The secret value */
       secret: string;
     };
+    /** @description Sends an issue to Jira as a new ticket. */
+    SendIssueTicketRequest: {
+      /** @description The Jira integration to create the ticket through; the caller must be able to edit it. A send again goes through the unconfirmed send's integration while the organization has it, or is refused with UNSETTLED_SEND. */
+      integrationId: string;
+      /** @description The name of the ticket's type in that project, such as `Bug`. */
+      issueType: string;
+      /** @description The Jira project to create the ticket in, such as `OPS`. */
+      projectKey: string;
+      /**
+       * Format: date-time
+       * @description To send again after a send Jira didn't confirm: that send's `startedAt`, as the issue's `ticketSend` shows it. While the issue has an unconfirmed send, a send that doesn't name it is refused with UNSETTLED_SEND, so a repeated request, or one prepared before that send, never sends again. Leave it out for a first send.
+       */
+      sendAgainOf?: string;
+      /** @description The Jira site the caller chose to send to, as an https origin such as `https://acme.atlassian.net`: the site the integration pointed at when they chose it. A send through an integration that points at another site, or at none, by then is refused with TICKET_SITE_CHANGED. */
+      siteOrigin: string;
+    };
     /** @description Service account for programmatic API access */
     ServiceAccountRead: {
       /** @description OAuth2 client ID for authentication */
@@ -17101,6 +17237,11 @@ export interface components {
       totalFields?: number;
       tupleType?: boolean;
     };
+    /** @description Unlinks the ticket an issue was sent to. */
+    UnlinkIssueTicketRequest: {
+      /** @description The key of the ticket the caller saw on the issue, such as `OPS-481`. When the issue records another ticket by now, the request is refused with TICKET_CHANGED. */
+      key: string;
+    };
     /** @description Exceptions whose query could not be parsed at import and so cannot be counted, each with the parse error */
     UnparseableException: {
       /**
@@ -18489,6 +18630,8 @@ export type SchemaIssueErrorResponse =
 export type SchemaIssueEvent = components["schemas"]["IssueEvent"];
 export type SchemaIssueEventsPage = components["schemas"]["IssueEventsPage"];
 export type SchemaIssueEvidence = components["schemas"]["IssueEvidence"];
+export type SchemaIssueExternalTicket =
+  components["schemas"]["IssueExternalTicket"];
 export type SchemaIssueFieldChange = components["schemas"]["IssueFieldChange"];
 export type SchemaIssueFieldLock = components["schemas"]["IssueFieldLock"];
 export type SchemaIssueGuidanceRead =
@@ -18502,6 +18645,7 @@ export type SchemaIssueLocks = components["schemas"]["IssueLocks"];
 export type SchemaIssueRun = components["schemas"]["IssueRun"];
 export type SchemaIssueScopeView = components["schemas"]["IssueScopeView"];
 export type SchemaIssueSummary = components["schemas"]["IssueSummary"];
+export type SchemaIssueTicketSend = components["schemas"]["IssueTicketSend"];
 export type SchemaIssueTitle = components["schemas"]["IssueTitle"];
 export type SchemaIssueTitles = components["schemas"]["IssueTitles"];
 export type SchemaItemsCollectionAgentSuggestion =
@@ -18563,6 +18707,7 @@ export type SchemaItemsCollectionTemplate =
 export type SchemaItemsCollectionVendorImportedException =
   components["schemas"]["ItemsCollectionVendorImportedException"];
 export type SchemaJiraMcp = components["schemas"]["JiraMcp"];
+export type SchemaJiraProject = components["schemas"]["JiraProject"];
 export type SchemaJobAction = components["schemas"]["JobAction"];
 export type SchemaJobActionRule = components["schemas"]["JobActionRule"];
 export type SchemaJobAnomaly = components["schemas"]["JobAnomaly"];
@@ -18857,6 +19002,8 @@ export type SchemaSearchIssuesRequest =
 export type SchemaSearchIssuesResponse =
   components["schemas"]["SearchIssuesResponse"];
 export type SchemaSecretApi = components["schemas"]["SecretApi"];
+export type SchemaSendIssueTicketRequest =
+  components["schemas"]["SendIssueTicketRequest"];
 export type SchemaServiceAccountRead =
   components["schemas"]["ServiceAccountRead"];
 export type SchemaServiceAccountWithSecret =
@@ -19035,6 +19182,8 @@ export type SchemaTypeInformationAny =
   components["schemas"]["TypeInformationAny"];
 export type SchemaTypeInformationObject =
   components["schemas"]["TypeInformationObject"];
+export type SchemaUnlinkIssueTicketRequest =
+  components["schemas"]["UnlinkIssueTicketRequest"];
 export type SchemaUnparseableException =
   components["schemas"]["UnparseableException"];
 export type SchemaUpdate = components["schemas"]["Update"];
@@ -24848,6 +24997,65 @@ export interface operations {
       };
       /** @description Integration not found. */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  projects: {
+    parameters: {
+      query?: {
+        query?: string;
+      };
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Projects retrieved successfully */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["JiraProject"][];
+        };
+      };
+      /** @description The integration has no stored API key */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Integration not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Jira refused the request or could not be reached. */
+      502: {
         headers: {
           [name: string]: unknown;
         };
@@ -31105,6 +31313,226 @@ export interface operations {
       };
     };
   };
+  sendTicket: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The issue's 13-character id, or its number, such as 142. */
+        idOrNumber: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SendIssueTicketRequest"];
+      };
+    };
+    responses: {
+      /** @description Ticket created or found, and recorded */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Issue"];
+        };
+      };
+      /** @description The integration can't be used, such as one missing its stored credential. Grepr created no ticket, and the issue is as it was */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No permission on the issue or the integration, or not a person */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["IssueErrorResponse"];
+        };
+      };
+      /** @description Issue or integration not found. When the issue was deleted while Grepr sent it, the message names the ticket Jira has */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["IssueErrorResponse"];
+        };
+      };
+      /** @description ISSUE_CLOSED: reopen it first. TICKET_EXISTS: it was sent already; when that ticket was recorded while this send waited on Jira, the message names both tickets with their pages. TICKET_IN_FLIGHT: another send or check is under way, or started while this send waited on Jira for over 5 minutes; then the message names the ticket Jira has, which Grepr didn't record. UNSETTLED_SEND: the issue has a send Jira didn't confirm, and `sendAgainOf` doesn't name it, or the request goes through another integration than that send's while the organization has it; check Jira again, or send again through that send's integration. TICKET_SITE_CHANGED: the integration points at no Jira site, or at another one than `siteOrigin` names, and Grepr called no Jira. TICKET_DUPLICATES: Jira has more than one ticket with the issue's label, each named with its page; remove the label from the extra tickets in Jira, then check Jira again or send again. Grepr created no ticket, and the issue is as it was */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["IssueErrorResponse"];
+        };
+      };
+      /** @description TICKET_REFUSED: Jira, or the integration's MCP server, refused the request or was never reached, the integration was deleted while Grepr sent, or Jira didn't answer the search before the create; the message says why. Grepr created no ticket, and the issue is as it was */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["IssueErrorResponse"];
+        };
+      };
+      /** @description TICKET_UNCONFIRMED: Jira didn't answer the create, so the issue's `ticketSend` is `UNCONFIRMED` */
+      504: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["IssueErrorResponse"];
+        };
+      };
+    };
+  };
+  checkTicket: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The issue's 13-character id, or its number, such as 142. */
+        idOrNumber: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The issue, with its ticket when Jira has it */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Issue"];
+        };
+      };
+      /** @description The send's integration can't be used, such as one missing its stored credential; the send stays unconfirmed */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No permission on the issue or the send's integration, or not a person */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["IssueErrorResponse"];
+        };
+      };
+      /** @description Issue not found. When the issue was deleted while Grepr looked, the message names the ticket Jira has */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["IssueErrorResponse"];
+        };
+      };
+      /** @description NO_UNCONFIRMED_SEND: the issue has no unconfirmed send. TICKET_EXISTS: it has a ticket; when that ticket was recorded while Grepr looked, the message names both tickets with their pages. TICKET_IN_FLIGHT: a send or check is under way, or started while this check waited on Jira for over 5 minutes; then the message names the ticket Jira has, which Grepr didn't record. TICKET_DUPLICATES: Jira has more than one ticket with the issue's label, each named with its page; remove the label from the extra tickets in Jira, then check again. The send stays unconfirmed */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["IssueErrorResponse"];
+        };
+      };
+      /** @description TICKET_REFUSED: Jira refused or didn't answer the search, or Grepr can't look on the send's site because its integration was deleted or points at another site; the message says why, and the send stays unconfirmed */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["IssueErrorResponse"];
+        };
+      };
+    };
+  };
+  unlinkTicket: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The issue's 13-character id, or its number, such as 142. */
+        idOrNumber: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["UnlinkIssueTicketRequest"];
+      };
+    };
+    responses: {
+      /** @description The issue without its ticket */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Issue"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No permission on the issue, or not a person */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["IssueErrorResponse"];
+        };
+      };
+      /** @description Issue not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["IssueErrorResponse"];
+        };
+      };
+      /** @description NO_TICKET: the issue records no ticket. TICKET_CHANGED: it records another ticket than the request's key; the message names it, and the issue is as it was */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["IssueErrorResponse"];
+        };
+      };
+    };
+  };
   transition: {
     parameters: {
       query?: never;
@@ -34682,6 +35110,10 @@ export enum IssueLinkKind {
   AGENT_SUGGESTION = "AGENT_SUGGESTION",
   EXTERNAL = "EXTERNAL",
   ISSUE = "ISSUE",
+}
+export enum IssueTicketSendState {
+  SENDING = "SENDING",
+  UNCONFIRMED = "UNCONFIRMED",
 }
 export enum JobActionRuleType {
   job_rule = "job-rule",
