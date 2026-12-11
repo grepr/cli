@@ -44,7 +44,7 @@ export class InvestigationCommand implements ICommand {
       const more = (result.start ?? 0) + items.length < (result.total ?? 0);
       await writeReadOutput(result, options, items.map(item => ({ investigationId: item.investigationId,
         status: item.status, createdAt: item.createdAt, summary: item.summary,
-        inputTokens: item.inputTokens, outputTokens: item.outputTokens })),
+        inputTokens: item.inputTokens, outputTokens: item.outputTokens, cachedInputTokens: item.cachedInputTokens })),
       `${items.length} returned; total ${result.total ?? 'unknown'}.${more ? ` Next: --page ${options.page + 1}` : ''}`);
     });
   }

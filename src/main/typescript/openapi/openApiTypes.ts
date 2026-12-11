@@ -9393,6 +9393,8 @@ export interface components {
     InvestigationSummary: {
       actions?: components["schemas"]["InvestigationAction"][];
       agentId?: string;
+      /** Format: int32 */
+      cachedInputTokens?: number;
       /** Format: date-time */
       createdAt?: string;
       /** Format: date-time */

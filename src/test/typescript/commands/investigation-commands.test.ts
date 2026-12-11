@@ -48,6 +48,14 @@ describe('Investigation command contracts', () => {
     expect(new URL(requests[0]?.url ?? '').searchParams.getAll('statuses')).toEqual(['FAILED', 'STOPPED']);
   });
 
+  it('lists each run\'s cached input tokens beside its input and output tokens', async () => {
+    fixture = { investigations: { items: [{ investigationId: 'r1', status: 'COMPLETED', inputTokens: 100, outputTokens: 40, cachedInputTokens: 4321 }] }, start: 0, limit: 25, total: 1 };
+    await run('investigation:list', '--agent-id', 'agent-1', '--format', 'csv');
+    const [header, row] = output.join('\n').split('\n').map(line => line.split(',').map(cell => cell.replace(/"/g, '')));
+    const cell = (column: string) => row?.[header?.indexOf(column) ?? -1];
+    expect([cell('inputTokens'), cell('outputTokens'), cell('cachedInputTokens')]).toEqual(['100', '40', '4321']);
+  });
+
   it('reading a failed run succeeds and preserves recorded actions', async () => {
     fixture = { investigationId: 'run-1', status: 'FAILED', actions: [{ toolCallId: 'call', description: 'updated pipeline' }] };
     await run('investigation:get', 'run-1', '--format', 'raw');
