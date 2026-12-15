@@ -7949,7 +7949,11 @@ export interface components {
       validateKeysOnSave?: boolean;
     };
     DatadogLogAgentSource: {
-      /** @default false */
+      /**
+       * @deprecated
+       * @description Deprecated and ignored. A Datadog log source adds its hosts' tags to its logs, whatever this field says.
+       * @default false
+       */
       hostEnrichmentEnabled?: boolean;
       /** @description The integration id for the observability vendor. */
       integrationId: string;
