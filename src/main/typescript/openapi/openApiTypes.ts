@@ -6086,6 +6086,21 @@ export interface components {
        */
       type: AllQueryNodeType;
     };
+    /** @description One product with an included quantity, and how much of it has been used. */
+    AllowanceUsage: {
+      /** @description SalesBricks brick id of the product. */
+      brickId: string;
+      /** @description Quantity the plan includes. */
+      included: number;
+      /** @description Product name (e.g. "Agent Runtime - Minute"). */
+      productName: string;
+      /** @description Included quantity left. Negative when usage has gone past the included quantity; the magnitude is then the overage. For an allowance that renews monthly this is measured against the reporting period's usage, otherwise against the cumulative usage. */
+      remaining: number;
+      /** @description Quantity used cumulatively since the contract started. */
+      usedCumulative: number;
+      /** @description Quantity used during the reporting period. */
+      usedThisPeriod: number;
+    };
     /** @description User-facing completion templates for this function. */
     AnalyticsCompletion: {
       /** Format: int32 */
@@ -7005,10 +7020,21 @@ export interface components {
       | components["schemas"]["AnnualDataProcessingSummary"]
       | components["schemas"]["AnnualSaasPreCommitmentSummary"]
     );
-    /** @description Per-period billing summary: contract bounds, period, summary. */
+    /** @description Per-period billing summary: contract bounds, period, summary, usage pools, allowances. */
     BillingSummaryResponse: {
+      /**
+       * @description Products with an included quantity that the summary does not already list per metric; empty when the plan has none.
+       * @default []
+       */
+      allowances: components["schemas"]["AllowanceUsage"][];
+      commitments?: components["schemas"]["CommittedPools"];
       contract: components["schemas"]["Contract"];
       period: components["schemas"]["PeriodEntry"];
+      /**
+       * @description Every usage pool on the subscription with its products' credit draw; empty when the plan has none.
+       * @default []
+       */
+      pools: components["schemas"]["PoolUsage"][];
       summary: components["schemas"]["BillingSummary"];
     };
     Breakdown: {
@@ -7228,6 +7254,36 @@ export interface components {
        * @enum {string}
        */
       type: CloudTrailLogsFileSourceType;
+    };
+    /** @description Every committed usage pool in dollars, and their total. */
+    CommittedPools: {
+      /** @description Dollars committed across every pool. */
+      committed: number;
+      /** @description Dollars of overage, summed over the pools that are overdrawn. */
+      overage: number;
+      /**
+       * Format: int32
+       * @description Whole percent of the total commitment that the overage is, rounded half up. Null when nothing was committed.
+       */
+      overagePercent?: number;
+      /**
+       * @description One row per committed pool, ordered by pool name.
+       * @default []
+       */
+      pools: components["schemas"]["PoolCommitment"][];
+      /** @description True when the commitments reset each period (monthly plans): the amounts then cover this period only and there is no usage before it. */
+      resetsEachPeriod?: boolean;
+      /** @description Dollars left unused, summed over the pools that are not overdrawn. */
+      unused: number;
+      /**
+       * Format: int32
+       * @description Whole percent of the total commitment that is unused, rounded half up. Null when nothing was committed.
+       */
+      unusedPercent?: number;
+      /** @description Dollars used across every pool since the contract started. */
+      usedCumulative: number;
+      /** @description Dollars used across every pool during the reporting period. */
+      usedThisPeriod: number;
     };
     /** @description A complete span with its resource and instrumentation scope context. */
     CompleteSpan: {
@@ -13234,6 +13290,65 @@ export interface components {
       /** @enum {string} */
       type: PlanType;
     };
+    /** @description One committed usage pool, in dollars. */
+    PoolCommitment: {
+      /** @description SalesBricks brick id of the pool. */
+      brickId: string;
+      /** @description Dollars committed to the pool (per month when the commitment resets). */
+      committed: number;
+      /** @description Pool name (e.g. "Grepr Data Credit"). */
+      poolName: string;
+      /** @description Dollars left as of the end of the reporting period. Negative when the pool is overdrawn; the magnitude is then the overage. */
+      remaining: number;
+      /**
+       * Format: int32
+       * @description Whole percent of the commitment that the remaining amount is, rounded half up; negative when overdrawn. Null when nothing was committed.
+       */
+      remainingPercent?: number;
+      /** @description Dollars used since the contract started (this period alone when the commitment resets each period). */
+      usedCumulative: number;
+      /** @description Dollars used during the reporting period. */
+      usedThisPeriod: number;
+    };
+    /** @description One usage pool on the subscription and the products that draw from it. */
+    PoolUsage: {
+      /** @description SalesBricks brick id of the pool. */
+      brickId: string;
+      /** @description Credits committed (prepaid) for the pool. */
+      committedCredits: number;
+      /** @description Dollar value of one credit in this pool. */
+      creditValueDollars: number;
+      /** @description Pool name (e.g. "Grepr Data Credit"). */
+      poolName: string;
+      /**
+       * @description The products that draw from the pool, one row each, ordered by name. Shown beside the pool's totals; the rows are not forced to add up to them.
+       * @default []
+       */
+      products: components["schemas"]["PooledProductUsage"][];
+      /** @description Credits left in the pool as of the end of the reporting period. Negative when the pool is overdrawn; the magnitude is then the overage. */
+      remainingCredits: number;
+      /** @description Credits used cumulatively since the contract started. */
+      usedCreditsCumulative: number;
+      /** @description Credits used during the reporting period. */
+      usedCreditsThisPeriod: number;
+    };
+    /** @description One product that draws credits from a usage pool. */
+    PooledProductUsage: {
+      /** @description SalesBricks brick id of the product. */
+      brickId: string;
+      /** @description Credits drawn cumulatively since the contract started: cumulative units x credits/unit. */
+      creditsCumulative: number;
+      /** @description Credits one unit of this product draws from the pool, as listed in the plan catalog. */
+      creditsPerUnit: number;
+      /** @description Credits drawn during the reporting period: units this period x credits/unit. */
+      creditsThisPeriod: number;
+      /** @description Product name (e.g. "Log Data Reduced - GB"). */
+      productName: string;
+      /** @description Units consumed cumulatively since the contract started. */
+      unitsCumulative: number;
+      /** @description Units consumed during the reporting period. */
+      unitsThisPeriod: number;
+    };
     /** @description Posts a comment on an issue. Comments are allowed on closed issues too, so a person can leave guidance on an issue they closed as `IGNORED`. */
     PostIssueCommentRequest: {
       /** @description The markdown body. */
@@ -18305,6 +18420,7 @@ export type SchemaAggregationAccumulator =
   components["schemas"]["AggregationAccumulator"];
 export type SchemaAggregationDecl = components["schemas"]["AggregationDecl"];
 export type SchemaAllQueryNode = components["schemas"]["AllQueryNode"];
+export type SchemaAllowanceUsage = components["schemas"]["AllowanceUsage"];
 export type SchemaAnalyticsCompletion =
   components["schemas"]["AnalyticsCompletion"];
 export type SchemaAnalyticsDiagnostic =
@@ -18428,6 +18544,7 @@ export type SchemaCloudFormationSetupInfo =
   components["schemas"]["CloudFormationSetupInfo"];
 export type SchemaCloudTrailLogsFileSource =
   components["schemas"]["CloudTrailLogsFileSource"];
+export type SchemaCommittedPools = components["schemas"]["CommittedPools"];
 export type SchemaCompleteSpan = components["schemas"]["CompleteSpan"];
 export type SchemaCompositeAttributesMergeStrategy =
   components["schemas"]["CompositeAttributesMergeStrategy"];
@@ -18902,6 +19019,10 @@ export type SchemaPipelineStatus = components["schemas"]["PipelineStatus"];
 export type SchemaPlan = components["schemas"]["Plan"];
 export type SchemaPlanChangeRequest =
   components["schemas"]["PlanChangeRequest"];
+export type SchemaPoolCommitment = components["schemas"]["PoolCommitment"];
+export type SchemaPoolUsage = components["schemas"]["PoolUsage"];
+export type SchemaPooledProductUsage =
+  components["schemas"]["PooledProductUsage"];
 export type SchemaPostIssueCommentRequest =
   components["schemas"]["PostIssueCommentRequest"];
 export type SchemaPreserveAllAttributesMergeStrategy =
