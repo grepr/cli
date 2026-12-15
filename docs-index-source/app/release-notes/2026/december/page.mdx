@@ -6,6 +6,18 @@ description: Release notes for new features, improvements, and bug fixes to the 
 
 Grepr released these feature updates, improvements, and bug fixes in December 2026.
 
+## December 10, 2026
+
+{/* ENGT-7104 */}
+### Create an AI agent from a template
+
+You can now create an AI agent from a template that Grepr maintains, instead of configuring every setting yourself. The **Catch operational issues** template triages the new log patterns that the pipelines you choose detect. Setup is one page: choose the pipelines, a name, a model, and a service account, and optionally add context about your systems. To change the template's settings before you create the agent, open the advanced setup. See [_](/ai-agents).
+
+### Other improvements and fixes
+
+- {/* ENGT-7811 */} Fixed an issue where Datadog Agent logs with a timestamp that ends in an offset such as `+0000` were stored with the time Grepr received them instead of their own timestamp.
+- {/* ENGT-7819 */} Fixed an issue where a link to a Grepr page, such as one shared in Slack, sometimes opened the **Pipelines** page instead of the linked page.
+
 ## December 8, 2026
 
 ### Other improvements and fixes
