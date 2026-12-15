@@ -6,6 +6,20 @@ description: Release notes for new features, improvements, and bug fixes to the 
 
 Grepr released these feature updates, improvements, and bug fixes in December 2026.
 
+## December 14, 2026
+
+{/* ENGT-7821 */}
+### Send issues to Jira
+
+You can now create a Jira ticket from an issue with **Send to Jira** on the issue page, through your organization's Jira MCP integration. Choose the Jira site, project, and issue type, and Grepr creates a ticket with the issue's title, description, next step, and evidence, and a link back to the issue. The ticket appears under the issue's **Links** and on its card on the board, and an issue in **Triage** or **Ready** moves to **Waiting**. See [_](/ai-agents/issue-board#jira).
+
+### Other improvements and fixes
+
+- {/* ENGT-7835 */} When you list an agent's investigations through the Grepr API, the Grepr MCP server, or the `grepr investigation:list` command, each investigation shows how many of its input tokens the model provider read from its cache, next to its input and output tokens.
+- {/* ENGT-8108 */} Fixed several issues when you save a pipeline's attribute remapper or JSON parser, including a save that removed settings you had made through the Grepr API or CLI, a save without changes that marked the pipeline as changed, and nested JSON fields that came back after you removed all of them.
+- {/* ENGT-7613, ENGT-7837 */} Fixed several issues in the pipeline metrics on the pipeline page and the **Pipelines** list, including headline rates that disagreed with their totals, a failed metrics request that showed as missing data instead of an error, and S3 and CloudTrail file sources that showed no data received.
+- {/* ENGT-7578, ENGT-7579, ENGT-7580 */} Fixed an issue where importing exceptions from New Relic failed for some monitor and dashboard queries, including queries that use a labeled `funnel()` step or wrap `rate()` in `filter()`.
+
 ## December 10, 2026
 
 {/* ENGT-7104 */}
