@@ -40,6 +40,54 @@ When you use a Datadog source, you can also choose whether Grepr forwards Datado
 
 To learn how to create the integrations that back a source, see [_](/integrations).
 
+## Remap span attributes [#apm-attribute-remapper]
+
+Use the attribute remapper to set, copy, rename, or remove span attributes without writing SQL. The attribute remapper runs on spans as soon as they arrive from your sources, before any SQL transform, sampling, or trace assembly, so every later step in the pipeline, the data lake, and your destinations receive the remapped attributes.
+
+Each action in the attribute remapper reads or writes one attribute. You identify an attribute by its scope and its key:
+
+- The scope is the attribute map that holds the attribute: **Span** for the attributes of the span itself, **Resource** for the attributes of the service or host that produced the span, or **Instrumentation scope** for the attributes of the library that recorded the span. These scopes match the `span.attributes`, `resource.attributes`, and `instrumentationscope.attributes` fields of the `COMPLETE_SPAN` data type. See [_](/transforms/sql-transform/data-types#complete-span).
+- The key is the literal name of the attribute. A dot is part of the key, so `host.name` names one attribute and not a `name` attribute nested under `host`.
+
+The attribute remapper supports four actions:
+
+- **Set** writes a fixed string to an attribute.
+- **Copy** writes the value of one attribute to another attribute and keeps the original attribute.
+- **Rename** moves the value of one attribute to another attribute and removes the original attribute.
+- **Drop** removes an attribute.
+
+Grepr applies these rules to every span:
+
+- Actions run in order, from the first action in the list to the last, so an action sees the result of every action before it.
+- An action runs only when the attribute it reads is present on the span. A **Set** or **Drop** reads the attribute it changes, and a **Copy** or **Rename** reads its source attribute. For example, a **Set** on `host.name` doesn't add `host.name` to spans that don't already have it.
+- When a **Copy** or **Rename** writes to an attribute that doesn't exist, Grepr creates the attribute. When the attribute exists, Grepr overwrites its value.
+- The destination of a **Copy** or **Rename** must differ from its source in scope, key, or both.
+- When an action writes a string to the **Resource** `service.name` attribute, Grepr also changes the service name of the span, which your destinations and the data lake use. Removing or renaming the **Resource** `service.name` attribute doesn't change the service name. Spans from an OpenTelemetry source have the **Resource** `service.name` attribute. Spans from a Datadog source don't, so a **Set** on **Resource** `service.name` doesn't change them.
+
+To configure the attribute remapper:
+
+1. In your trace pipeline, select the **Attribute Remapper** step.
+1. To add an action, click **Add**, select the action in the **Action** menu, select the scope and enter the key of each attribute that the action uses, and then click **Add**. For a **Set** action, enter the string to write in **Value**.
+1. To change the order of the actions, drag an action to its new position in the list.
+
+To change an action, click its edit icon. To remove an action, click its delete icon. When you remove the last action, Grepr removes the attribute remapper from the pipeline.
+
+### Example: Change the Datadog hostname for spans [#attribute-remapper-hostname-example]
+
+This example changes the Datadog hostname of your spans to `apm-host` and `host.name` to `dev-apm-host`, while keeping the original hostname in the `grepr.host` span attribute. It's the attribute remapper version of the SQL transform in [_](/transforms/sql-transform/sql-transform-examples#change-datadog-hostname).
+
+| Order | Action | Attribute or source | Destination or value |
+| --- | --- | --- | --- |
+| 1 | **Copy** | **Resource**: `datadog.trace_payload.hostname` | **Span**: `grepr.host` |
+| 2 | **Copy** | **Resource**: `host.name` | **Span**: `grepr.host` |
+| 3 | **Set** | **Resource**: `datadog.trace_payload.hostname` | `apm-host` |
+| 4 | **Set** | **Resource**: `host.name` | `dev-apm-host` |
+
+The order of these actions matters:
+
+- Actions 1 and 2 save the original hostname before actions 3 and 4 overwrite it. Action 2 overwrites the value that action 1 writes, so `grepr.host` holds `host.name` when the span has it and the Datadog hostname when it doesn't.
+- Action 3 runs only on spans that have `datadog.trace_payload.hostname`, and action 4 runs only on spans that have `host.name`, so neither action adds an attribute to spans without it. In this, the attribute remapper differs from the SQL transform, which sets `datadog.trace_payload.hostname` on every span, including spans from an OpenTelemetry source.
+
 ## Transform spans and traces with SQL [#apm-sql-transforms]
 
 Use the Grepr SQL transform when you need to restructure span attributes, derive new fields, or filter spans. You can apply SQL transforms before trace assembly, where they operate on individual spans, or after trace assembly, before the results are forwarded to sinks. In each case, you define one or more SQL views that filter, reshape, or enrich the data, and you connect the output of each view to the next step in the pipeline or to the pipeline sinks.

@@ -12659,6 +12659,7 @@ export interface components {
       | components["schemas"]["OtlpTraceAgentSource"]
       | components["schemas"]["TraceSampler"]
       | components["schemas"]["SpanTagger"]
+      | components["schemas"]["SpanAttributesRemapper"]
       | components["schemas"]["S3LogsFileSource"]
       | components["schemas"]["CloudTrailLogsFileSource"]
       | components["schemas"]["GreprUploadedLogFileSource"]
@@ -15267,6 +15268,97 @@ export interface components {
        */
       traceState?: string;
     };
+    /** @description One step of a span attributes remapper. The action runs only when the attribute it reads is present on the span. */
+    SpanAttributeAction: {
+      action: string;
+    };
+    /** @description Writes the value of one attribute to a different attribute, if the source is present. The source is kept. The destination is created if missing and overwritten if present. */
+    SpanAttributeCopyAction: Omit<
+      components["schemas"]["SpanAttributeAction"],
+      "action"
+    > & {
+      from: components["schemas"]["SpanAttributeReference"];
+      to: components["schemas"]["SpanAttributeReference"];
+    } & {
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      action: SpanAttributeCopyActionAction;
+    };
+    /** @description Removes an attribute, if it is present. */
+    SpanAttributeDropAction: Omit<
+      components["schemas"]["SpanAttributeAction"],
+      "action"
+    > & {
+      attribute: components["schemas"]["SpanAttributeReference"];
+    } & {
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      action: SpanAttributeDropActionAction;
+    };
+    /** @description One attribute of a span, given by the map it lives in and its literal key. */
+    SpanAttributeReference: {
+      /**
+       * @description The attribute key, used literally. Dots are part of the key.
+       * @example host.name
+       */
+      key: string;
+      /**
+       * @description The attribute map of a span.
+       * @enum {string}
+       */
+      scope: SpanAttributeReferenceScope;
+    };
+    /** @description Moves the value of one attribute to a different key, if the source is present. The source is removed. The destination is created if missing and overwritten if present. */
+    SpanAttributeRenameAction: Omit<
+      components["schemas"]["SpanAttributeAction"],
+      "action"
+    > & {
+      from: components["schemas"]["SpanAttributeReference"];
+      to: components["schemas"]["SpanAttributeReference"];
+    } & {
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      action: SpanAttributeRenameActionAction;
+    };
+    /** @description Overwrites an attribute with a fixed string, if the attribute is present. */
+    SpanAttributeSetAction: Omit<
+      components["schemas"]["SpanAttributeAction"],
+      "action"
+    > & {
+      attribute: components["schemas"]["SpanAttributeReference"];
+      /**
+       * @description The fixed string to write. May be empty.
+       * @example apm-host
+       */
+      value: string;
+    } & {
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      action: SpanAttributeSetActionAction;
+    };
+    /** @description Sets, copies, renames and drops span attributes with an ordered list of actions. Each action runs only when the attribute it reads is present. */
+    SpanAttributesRemapper: {
+      /**
+       * @description The actions to run on each span, top to bottom.
+       * @default []
+       */
+      actions: components["schemas"]["SpanAttributeAction"][];
+      /** @example operation_name */
+      name: string;
+      /**
+       * @description Sets, copies, renames and drops span attributes. (enum property replaced by openapi-typescript)
+       * @enum {string}
+       */
+      type: SpanAttributesRemapperType;
+    };
     SpanDedupIcebergTableSink: {
       /** @description The id of the dataset to write to */
       datasetId: string;
@@ -17019,6 +17111,7 @@ export interface components {
      * @description Schema for the trace reducer job graph.
      */
     TraceReducerTemplateInput: {
+      attributeRemapper?: components["schemas"]["SpanAttributesRemapper"];
       /** @description The unique identifier for the dataset persisted by the trace reducer. When absent, no raw spans will be stored and no dedup sinks will be wired. At least one of `datasetId` or `sinks` must be provided for non-draft pipelines. */
       datasetId?: string;
       reducer?: components["schemas"]["TraceReducer"];
@@ -19157,6 +19250,20 @@ export type SchemaSlackMcp = components["schemas"]["SlackMcp"];
 export type SchemaSocialUserInfo = components["schemas"]["SocialUserInfo"];
 export type SchemaSortFieldConfig = components["schemas"]["SortFieldConfig"];
 export type SchemaSpan = components["schemas"]["Span"];
+export type SchemaSpanAttributeAction =
+  components["schemas"]["SpanAttributeAction"];
+export type SchemaSpanAttributeCopyAction =
+  components["schemas"]["SpanAttributeCopyAction"];
+export type SchemaSpanAttributeDropAction =
+  components["schemas"]["SpanAttributeDropAction"];
+export type SchemaSpanAttributeReference =
+  components["schemas"]["SpanAttributeReference"];
+export type SchemaSpanAttributeRenameAction =
+  components["schemas"]["SpanAttributeRenameAction"];
+export type SchemaSpanAttributeSetAction =
+  components["schemas"]["SpanAttributeSetAction"];
+export type SchemaSpanAttributesRemapper =
+  components["schemas"]["SpanAttributesRemapper"];
 export type SchemaSpanDedupIcebergTableSink =
   components["schemas"]["SpanDedupIcebergTableSink"];
 export type SchemaSpanDropRule = components["schemas"]["SpanDropRule"];
@@ -35620,6 +35727,26 @@ export enum SpanSpanKind {
   PRODUCER = "PRODUCER",
   CONSUMER = "CONSUMER",
 }
+export enum SpanAttributeCopyActionAction {
+  COPY = "COPY",
+}
+export enum SpanAttributeDropActionAction {
+  DROP = "DROP",
+}
+export enum SpanAttributeReferenceScope {
+  RESOURCE = "RESOURCE",
+  INSTRUMENTATION_SCOPE = "INSTRUMENTATION_SCOPE",
+  SPAN = "SPAN",
+}
+export enum SpanAttributeRenameActionAction {
+  RENAME = "RENAME",
+}
+export enum SpanAttributeSetActionAction {
+  SET = "SET",
+}
+export enum SpanAttributesRemapperType {
+  span_attributes_remapper = "span-attributes-remapper",
+}
 export enum SpanDedupIcebergTableSinkType {
   spans_dedup_iceberg_table_sink = "spans-dedup-iceberg-table-sink",
 }
@@ -35967,6 +36094,7 @@ export const OPERATION_TYPES = new Set<string>([
   'multi-grok-parser',
   'pattern-matcher',
   'rule-engine',
+  'span-attributes-remapper',
   'span-tagger',
   'sql-operation',
   'template-operation',

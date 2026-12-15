@@ -823,6 +823,56 @@ FROM spans
 
 Replace `<new-hostname>` with your normalized hostname value.
 
+### Mask Datadog container tags for spans [#mask-container-tags]
+
+This example replaces the `task_arn` and `container_id` values in the `datadog.global._dd.tags.container` resource attribute with the fixed values `apm_task_arn` and `apm_container_id`. It saves the original values to `span.attributes['grepr.task_arn']` and `span.attributes['grepr.container_id']`. Each span attribute is added only when its tag is present. Spans without either tag are not changed.
+
+The container tags are a comma-separated list, such as `task_arn:<arn>,ecs_cluster_name:<cluster>,container_id:<id>`. The query adds a comma to the start of the list and matches `,task_arn:` and `,container_id:`, so it matches the first tag in the list but not tags such as `ecs_task_arn`.
+
+```sql
+SELECT *,
+  CASE
+    WHEN POSITION(',task_arn:' IN CONCAT(',', VARIANT_VALUE(resource.attributes, '$["datadog.global._dd.tags.container"]', 'STRING'))) > 0
+      OR POSITION(',container_id:' IN CONCAT(',', VARIANT_VALUE(resource.attributes, '$["datadog.global._dd.tags.container"]', 'STRING'))) > 0
+    THEN VARIANT_BUILD(
+      '$["datadog.global._dd.tags.container"]',
+      SUBSTRING(
+        REGEXP_REPLACE(
+          REGEXP_REPLACE(
+            CONCAT(',', VARIANT_VALUE(resource.attributes, '$["datadog.global._dd.tags.container"]', 'STRING')),
+            ',task_arn:[^,]*+',
+            ',task_arn:apm_task_arn'
+          ),
+          ',container_id:[^,]*+',
+          ',container_id:apm_container_id'
+        ),
+        2
+      )
+    )
+  END AS `resource.attributes`,
+  CASE
+    WHEN REGEXP_EXTRACT(CONCAT(',', VARIANT_VALUE(resource.attributes, '$["datadog.global._dd.tags.container"]', 'STRING')), ',task_arn:([^,]*+)', 1) IS NOT NULL
+     AND REGEXP_EXTRACT(CONCAT(',', VARIANT_VALUE(resource.attributes, '$["datadog.global._dd.tags.container"]', 'STRING')), ',container_id:([^,]*+)', 1) IS NOT NULL
+    THEN VARIANT_BUILD(
+      '$["grepr.task_arn"]',
+      REGEXP_EXTRACT(CONCAT(',', VARIANT_VALUE(resource.attributes, '$["datadog.global._dd.tags.container"]', 'STRING')), ',task_arn:([^,]*+)', 1),
+      '$["grepr.container_id"]',
+      REGEXP_EXTRACT(CONCAT(',', VARIANT_VALUE(resource.attributes, '$["datadog.global._dd.tags.container"]', 'STRING')), ',container_id:([^,]*+)', 1)
+    )
+    WHEN REGEXP_EXTRACT(CONCAT(',', VARIANT_VALUE(resource.attributes, '$["datadog.global._dd.tags.container"]', 'STRING')), ',task_arn:([^,]*+)', 1) IS NOT NULL
+    THEN VARIANT_BUILD(
+      '$["grepr.task_arn"]',
+      REGEXP_EXTRACT(CONCAT(',', VARIANT_VALUE(resource.attributes, '$["datadog.global._dd.tags.container"]', 'STRING')), ',task_arn:([^,]*+)', 1)
+    )
+    WHEN REGEXP_EXTRACT(CONCAT(',', VARIANT_VALUE(resource.attributes, '$["datadog.global._dd.tags.container"]', 'STRING')), ',container_id:([^,]*+)', 1) IS NOT NULL
+    THEN VARIANT_BUILD(
+      '$["grepr.container_id"]',
+      REGEXP_EXTRACT(CONCAT(',', VARIANT_VALUE(resource.attributes, '$["datadog.global._dd.tags.container"]', 'STRING')), ',container_id:([^,]*+)', 1)
+    )
+  END AS `span.attributes`
+FROM spans
+```
+
 ### Omit nullable span metadata fields [#omit-nullable-span-metadata]
 
 If a `COMPLETE_SPAN` query omits nullable top-level metadata fields, Grepr sets the missing output fields to `NULL`. This allows SQL transforms written before new nullable metadata fields were added to keep working. When authoring new transforms, prefer `SELECT *` or include all current fields unless you intentionally want to clear the omitted metadata.
