@@ -43,7 +43,8 @@ searches: if it has the exact log, you're done; if it shows the summary, its fie
 originals are; if it shows neither, go to the data lake with what the user gave you.
 
 **Scope.** `rawLogsUrl` gives `start`/`end` (epoch ms), `tags.<key>=v1,v2`, and either a
-`datasetId` or the `jobId`/`jobVersion` that produced the summary. Without a link, find the pipeline
+`datasetId` or the `jobId`/`jobVersion` that produced the summary. Tag keys and values are
+URL form-encoded: decode each before you query (`+` is a space, `%26` is `&`). Without a link, find the pipeline
 by its `pipeline` marker (`grepr job:list --fields id,name`), else by the source and vendor sink the
 service uses (several can match). List its datasets; conditional routing can split logs across
 several, and `--job-id` reads only the default one:
