@@ -9077,6 +9077,11 @@ export interface components {
        */
       offset?: number;
       /**
+       * @description Reads only the logs the reducer assigned to this pattern. The filter applies before the source's sortOrder and limit, so limit counts only the pattern's logs. A limit written in the query itself still applies first.
+       * @example "0SJ2SSZ6NXPYY"
+       */
+      patternId?: string;
+      /**
        * @description The name of the table containing processed logs.
        * @example "processed_logs"
        */
@@ -14625,6 +14630,11 @@ export interface components {
        * @default 0
        */
       offset?: number;
+      /**
+       * @description Reads only the logs the reducer assigned to this pattern. The filter applies before the source's sortOrder and limit, so limit counts only the pattern's logs. A limit written in the query itself still applies first.
+       * @example "0SJ2SSZ6NXPYY"
+       */
+      patternId?: string;
       /**
        * @description The name of the table containing processed logs.
        * @example "processed_logs"
