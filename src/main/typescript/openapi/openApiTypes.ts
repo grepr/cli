@@ -3854,7 +3854,7 @@ export interface paths {
     put?: never;
     /**
      * Comment on an issue
-     * @description Posts a comment, on an open or closed issue. A person may make it guidance, advice every later investigation on the issue's entities weighs.
+     * @description Posts a comment, on an open or closed issue. A person may make it guidance, which later investigations that read the issue are shown: agents follow the decisions in it and check its claims of fact.
      */
     post: operations["comment"];
     delete?: never;
@@ -3886,7 +3886,7 @@ export interface paths {
     head?: never;
     /**
      * Mark a comment as guidance
-     * @description Makes a person's comment guidance, advice agents weigh, or stops it being guidance. People only; an agent's comment can never be guidance.
+     * @description Makes a person's comment guidance, whose decisions agents follow and whose claims of fact they check, or stops it being guidance. People only; an agent's comment can never be guidance.
      */
     patch: operations["setCommentGuidance"];
     trace?: never;
@@ -9796,7 +9796,7 @@ export interface components {
      * @enum {string}
      */
     IssueChannel: IssueChannel;
-    /** @description A comment on an issue. A guidance comment, which only people write, is advice every later investigation on the issue's entities weighs; any other comment is a plain note. */
+    /** @description A comment on an issue. A guidance comment, which only people write, is shown to later investigations that read the issue: agents follow the decisions in it and check its claims of fact. Any other comment is a plain note. */
     IssueComment: {
       author?: components["schemas"]["IssueActor"];
       /** @description The markdown body. */
@@ -9812,7 +9812,7 @@ export interface components {
        * @description When its author last changed the body, or null.
        */
       editedAt?: string;
-      /** @description Whether it is guidance, which agents weigh as advice. */
+      /** @description Whether it is guidance, whose decisions agents follow and whose claims of fact they check. */
       guidance?: boolean;
       /**
        * Format: date-time
@@ -13363,7 +13363,7 @@ export interface components {
     PostIssueCommentRequest: {
       /** @description The markdown body. */
       body: string;
-      /** @description Makes it guidance, advice every later investigation on the issue's entities weighs; people only. */
+      /** @description Makes it guidance, which later investigations that read the issue are shown: agents follow the decisions in it and check its claims of fact. People only. */
       guidance?: boolean;
       /** @description The locked field the comment proposes changing, named as in a `FIELD_LOCKED` error: a field such as `priority`, or `label:<label>`. */
       lockedFieldProposal?: string;
@@ -15001,7 +15001,7 @@ export interface components {
     };
     /** @description Makes a person's comment guidance, or stops it being guidance; people only. */
     SetCommentGuidanceRequest: {
-      /** @description Whether the comment is guidance, which agents weigh as advice. */
+      /** @description Whether the comment is guidance, whose decisions agents follow and whose claims of fact they check. */
       guidance: boolean;
     };
     /** @description Replaces an issue's locks; people only. A lock kept from before keeps who set it and when; a new one records the caller. Leaving a lock out unlocks it. */
@@ -17365,7 +17365,7 @@ export interface components {
       evidence?: components["schemas"]["IssueEvidence"][];
       /** @description Lets a person move to Monitoring or Closed while assignees are still active; people only. */
       force?: boolean;
-      /** @description Makes `comment` a guidance comment, which agents weigh; people only, so closing as `IGNORED` with guidance is one call. */
+      /** @description Makes `comment` a guidance comment, whose decisions agents follow and whose claims of fact they check; people only, so closing as `IGNORED` with guidance is one call. */
       guidance?: boolean;
       /**
        * @description Why it closes; required when `to` is `CLOSED`, absent otherwise.
