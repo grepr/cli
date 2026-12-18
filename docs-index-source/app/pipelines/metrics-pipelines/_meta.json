@@ -1,0 +1,6 @@
+{
+  "index": "Reduce metrics with a metrics pipeline",
+  "reducer": "Configure the metrics reducer",
+  "anomaly-rules": "Configure anomaly rules",
+  "anomalies": "Review the anomalies your rules found"
+}

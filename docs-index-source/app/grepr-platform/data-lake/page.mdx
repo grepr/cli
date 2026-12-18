@@ -60,7 +60,7 @@ To chart a percentile across points, such as a minute's points from every host, 
 
 A t-digest is a list of _centroids_, each a value and the number of the point's values near it, and queries read t-digests to compute percentiles. By default, a t-digest keeps one centroid for each bin of the sketch, so it holds every bin that was sent.
 
-To store t-digests in less space, cap their centroids: in the pipeline's **Lake** step, with **Distribution storage** set to **T-digest**, select a cap under **T-digest cap**, such as **At most 64 centroids**, and click **Apply Changes**. The editor offers caps of 32, 64, 128, 256, 512, 1,024, 2,048, and 4,096 centroids, or **No cap**. Through the API or Terraform, a cap can be any whole number from 32 to 4,096.
+To store t-digests in less space, cap their centroids: in the pipeline's **Lake** step, with **Distribution storage** set to **T-digest**, open **Advanced**, and select a cap under **T-digest cap**, such as **64**, and click **Apply Changes**. The editor offers caps of 32, 64, 128, 256, 512, 1,024, 2,048, and 4,096 centroids, or **No cap**. Through the API or Terraform, a cap can be any whole number from 32 to 4,096.
 
 When a sketch has more bins than the cap, Grepr merges neighboring centroids until the t-digest has at most the cap, so it takes fewer bytes and gives less precise percentiles. A sketch with as many bins as the cap or fewer is stored the same as with no cap. Each centroid takes 16 bytes before compression. For example, a point whose sketch has 200 bins takes 3,237 bytes with no cap, at most 1,061 bytes with a cap of 64, and at most 549 bytes with a cap of 32.
 
@@ -81,7 +81,7 @@ To set the distribution storage through the API, set `sketchMode` to `SUMMARY`, 
 
 To store some metrics differently from the rest of the lake, such as keeping t-digests of the latency metrics you chart by percentile in a lake that stores percentiles, add _overrides_ by metric name. Each override has a metric name, a distribution storage, and, for **T-digest**, a cap. Each distribution point takes the storage and cap of the first override that matches its metric's name. A point whose metric matches no override takes the lake's **Distribution storage** and **T-digest cap**.
 
-To add an override, open the metrics pipeline, click **Lake** in the left pane, and under **Storage by metric**, click **Add override**. A new override stores t-digests at the lake's cap. Enter the metric name, select a storage and, for **T-digest**, a cap, and click **Apply Changes**. Use the arrows beside each override to put the more specific ones first. A lake has at most 100 overrides.
+To add an override, open the metrics pipeline, click **Lake** in the left pane, open **Advanced**, and under **Storage by metric**, click **Add override**. A new override stores t-digests at the lake's cap. Enter the metric name, select a storage and, for **T-digest**, a cap, and click **Apply Changes**. Use the arrows beside each override to put the more specific ones first. A lake has at most 100 overrides.
 
 An override's metric name matches as follows:
 
@@ -157,7 +157,7 @@ The template input's other fields are left out of the example.
   },
   {
     q: "Can I store some distribution metrics differently from the rest of the data lake?",
-    a: "Yes. In the metrics pipeline's Lake step, under Storage by metric, add overrides by metric name, each with a distribution storage and, for a t-digest, a cap. Each distribution point takes the storage of the first override that matches its metric's name, and a point that matches none takes the lake's own distribution storage. A lake has at most 100 overrides, and a running pipeline applies a change within 30 seconds."
+    a: "Yes. In the metrics pipeline's Lake step, open Advanced, and under Storage by metric, add overrides by metric name, each with a distribution storage and, for a t-digest, a cap. Each distribution point takes the storage of the first override that matches its metric's name, and a point that matches none takes the lake's own distribution storage. A lake has at most 100 overrides, and a running pipeline applies a change within 30 seconds."
   },
   {
     q: "Is my data in the data lake secure?",

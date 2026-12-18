@@ -3,6 +3,7 @@ import { Layout, Navbar, Footer, ThemeSwitch } from "nextra-theme-docs";
 import "nextra-theme-docs/style.css";
 import "../styles/styles.css";
 import AppLogo from "../components/AppLogo";
+import metricsPipelineNav from "./pipelines/metrics-pipelines/_meta.json";
 import releaseNotesNav from "./release-notes/nav";
 import Script from "next/script";
 import { Head, Search } from "nextra/components";
@@ -181,13 +182,25 @@ const pageMap = [
             name: "index",
             route: "/pipelines/metrics-pipelines",
             type: "page",
-            title: "Reduce metrics with a metrics pipeline",
+            title: metricsPipelineNav.index,
           },
           {
             name: "reducer",
             route: "/pipelines/metrics-pipelines/reducer",
             type: "page",
-            title: "Configure the metrics reducer",
+            title: metricsPipelineNav.reducer,
+          },
+          {
+            name: "anomaly-rules",
+            route: "/pipelines/metrics-pipelines/anomaly-rules",
+            type: "page",
+            title: metricsPipelineNav["anomaly-rules"],
+          },
+          {
+            name: "anomalies",
+            route: "/pipelines/metrics-pipelines/anomalies",
+            type: "page",
+            title: metricsPipelineNav.anomalies,
           },
         ],
       },

@@ -134,6 +134,8 @@ The following example of a SQL transform configuration creates a view named `err
 }
 ```
 
+The `watermarkDelay` parameter defaults to 15 seconds. Increase it to tolerate more out-of-order events in event-time operations. SQL generates its own watermarks, independently of the source watermark. This parameter delays event-time finalization, such as closing a window; it does not delay every event.
+
 ## Performance considerations
 
 The following are best practices for optimizing query performance when using the SQL transform.
@@ -250,7 +252,7 @@ Data ordering:
   },
   {
     q: "How do I handle late-arriving data in SQL transforms?",
-    a: "Use the watermarkDelay parameter in your SQL transform configuration to handle out-of-order data. Events that arrive later than the specified watermark delay are handled according to your Flink SQL configuration, typically being dropped or assigned to the nearest window."
+    a: "Set watermarkDelay to allow for out-of-order events. The default is 15 seconds. Event-time windows can drop events after the window has closed, and event-time joins can miss matches after their state expires. Late events keep their event timestamps; they are not moved to a nearby window."
   },
   {
     q: "What happens if my SQL query fails?",

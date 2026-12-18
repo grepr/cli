@@ -1014,7 +1014,7 @@ export interface paths {
     };
     /**
      * Get a metrics dataset's suggestions
-     * @description Get a metrics dataset's metric names, tag keys and values, for autofill. Refreshed hourly from the dataset's lake.
+     * @description Used by the Grepr UI.
      */
     get: operations["getMetricSuggestions"];
     put?: never;
@@ -1034,7 +1034,7 @@ export interface paths {
     };
     /**
      * Get the named metrics' tag keys
-     * @description Get the named metrics' tag keys in a metrics dataset, for autofill. Refreshed hourly from the dataset's lake.
+     * @description Used by the Grepr UI.
      */
     get: operations["getMetricKeys"];
     put?: never;
@@ -4064,7 +4064,7 @@ export interface paths {
      * Submit an Asynchronous Job
      * @description Submit an async job (`streaming` or `batch`). This is an asynchronous operation which returns an identifier (field: `id`) for the job to be created, in the response. The id can be used to query the status of the job using the `GET` jobs endpoint. Job creation lifecycle is represented by the state field in the `GET` response. States represent the following:
      *      - `PENDING`: Job has been successfully accepted for submission
-     *      - `WAITING`: Job is waiting on other jobs to finish to be submitted.
+     *      - `WAITING`: Job is waiting to be submitted: for another job to finish, or for a Grepr release to finish rolling out.
      *      - `STARTING`: Job is being transitioned to the `RUNNING` state.
      *      - `RUNNING`: Job is running.
      *      - `FAILED` : Job creation failed.
@@ -4196,7 +4196,7 @@ export interface paths {
     };
     /**
      * Get a backfill's progress
-     * @description Gets what a logs backfill is doing: waiting, selecting its events with Athena, or sending them, with how many it has read and each vendor has received. Read live while the backfill runs; the final counts once it ends.
+     * @description Gets what a logs or metrics backfill is doing: waiting, selecting its data from the data lake, or sending it. A logs backfill counts the events it has read and each vendor has received. A metrics backfill counts, by vendor, the points it has read and the vendor accepted, and the vendor's accepted and failed requests. Read live while the backfill runs, some seconds behind its sinks; once it finishes, its final counts; once it fails, what its sinks had counted by then; once it is cancelled, the last counts it reported before the cancel.
      */
     get: operations["getBackfillProgress"];
     put?: never;
@@ -4332,6 +4332,70 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/metrics/anomaly-rules/test-limits": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get the limits of a rule test
+     * @description Used by the Grepr UI.
+     */
+    get: operations["getRuleTestLimits"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/metrics/anomaly-rules/test-runs": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Start a test of an anomaly rule on history
+     * @description Used by the Grepr UI.
+     */
+    post: operations["startRuleTest"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/metrics/anomaly-rules/test-runs/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get a run of a rule test
+     * @description Used by the Grepr UI.
+     */
+    get: operations["getRuleTest"];
+    put?: never;
+    post?: never;
+    /**
+     * Cancel a run of a rule test
+     * @description Used by the Grepr UI.
+     */
+    delete: operations["cancelRuleTest"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/metrics/query": {
     parameters: {
       query?: never;
@@ -4380,6 +4444,114 @@ export interface paths {
     get: operations["scrapePrometheus"];
     put?: never;
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/notification-targets": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List notification targets */
+    get: operations["listNotificationTargets"];
+    put?: never;
+    /** Create a notification target */
+    post: operations["createNotificationTarget"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/notification-targets/test": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Test a webhook, Slack or PagerDuty target before saving it */
+    post: operations["testUnsavedNotificationTarget"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/notification-targets/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get a notification target */
+    get: operations["getNotificationTarget"];
+    /** Update a notification target */
+    put: operations["updateNotificationTarget"];
+    post?: never;
+    /** Delete a notification target */
+    delete: operations["deleteNotificationTarget"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/notification-targets/{id}/deliveries": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List a notification target's deliveries
+     * @description Returns the target's deliveries, most recently active first: the last attempt or change, then id. Pass a page's nextCursor as cursor to get the next page.
+     */
+    get: operations["listNotificationTargetDeliveries"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/notification-targets/{id}/deliveries/{deliveryId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get a notification target's delivery with its attempts */
+    get: operations["getNotificationTargetDelivery"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/notification-targets/{id}/test": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Test a saved notification target */
+    post: operations["testNotificationTarget"];
     delete?: never;
     options?: never;
     head?: never;
@@ -4488,6 +4660,40 @@ export interface paths {
      * @description Deep-merges a partial templateInputs patch into the pipeline's current configuration and verifies the result against the supplied samples. A change that fails verification is rejected with findings and nothing is touched. A change that verifies cleanly is recorded as an agent suggestion for human review when the proposing agent requires approval, and applied as a new job version otherwise. Works only on pipelines with a single template-operation vertex.
      */
     post: operations["applyChange"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/pipelines/{pipelineId}/anomalies/history": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Page a pipeline's anomaly episodes */
+    get: operations["history"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/pipelines/{pipelineId}/anomalies/summary": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Summarize a pipeline's anomaly rules */
+    get: operations["summary"];
+    put?: never;
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -6068,14 +6274,14 @@ export interface components {
       /** Format: double */
       materializedValue?: number;
     };
-    /** @description One aggregation function declaration. */
+    /** @description One function an input applies. */
     AggregationDecl: {
       /**
-       * @description Function arguments, validated at pipeline construction. PERCENTILE accepts [rank], [rank, relativeAccuracy], or [rank, relativeAccuracy, maxNumBins].
+       * @description Only for PERCENTILE: the rank, from 0 to 1, then optionally the relative accuracy and the most bins, such as [0.95] or [0.95, 0.01, 2048].
        * @default []
        */
       args?: number[];
-      /** @description Output suffix. Omitted = preserve source metric name; in rule conditions the output is addressed as `<alias>.val` (at most one as-less aggregation per block). */
+      /** @description A name for this value: the condition reads it as <input>.<as>. Without it, the value is <input>.val; at most one function per input can leave it out. */
       as?: string;
       fn: components["schemas"]["MetricsRuleFunction"];
     };
@@ -6430,93 +6636,249 @@ export interface components {
        */
       type: AnnualSaasPreCommitmentSummaryType;
     };
-    /** @description Actions applied when an object is flagged anomalous. */
+    /** @description Ignored. */
     AnomalyActions: {
       backfillLogs?: components["schemas"]["AnomalyLogsBackfill"];
       backfillMetrics?: components["schemas"]["AnomalyMetricsBackfill"];
       objectMetricsPassthrough?: components["schemas"]["ObjectMetricsPassthrough"];
     };
-    /** @description One anomaly rule. */
+    /** @description An anomaly rule: what it watches, when it fires, and what it does. */
     AnomalyConfig: {
+      /** @description What the rule does when an episode starts, and when it ends for a notification that asks for the end. Absent or empty, the rule only records its episodes. */
+      actions?: components["schemas"]["RuleAction"][];
       /**
        * Format: ISO-8601
-       * @description START..END lifecycle window after the last triggering datapoint.
+       * @description How long an episode stays open after the rule last fired for its key. If the rule fires again within it, the episode goes on. Like Prometheus's keep_firing_for. At most 366 days.
        * @example PT20.345S
        */
       anomalyDuration: string;
       /**
-       * @description Scalar SQL condition that fires the rule.
-       * @example obj.avg > coh.p90
+       * @description When the rule fires: a SQL expression over the inputs' values, such as cpu.val > 90 or errors.val > 0.05 * requests.val. At most 4,096 characters.
+       * @example obj.avg_5m > coh.p90_5m
        */
       condition: string;
       /**
-       * @description Alias → aggregation declaration.
+       * @description The rule's inputs, by a name you choose: each reads a metric, aggregated over a window. The condition reads an input's value as <name>.val, or <name>.<as> for an aggregation with as.
        * @default {}
        */
       from: {
         [key: string]: components["schemas"]["MetricAggregation"];
       };
       /**
-       * @description SQL join expressions linking aliases.
+       * @description Not allowed; leave it unset.
        * @default []
        */
       joinOn?: string[];
       /**
-       * @description Unique rule name.
+       * @description The rule's name, unique in the pipeline: letters, digits, _ and -, at most 64 characters.
        * @example top_decile_cpu
        */
       name: string;
+      /**
+       * Format: ISO-8601
+       * @description How long a new key waits before the rule can fire for it, from the end of its first rollup with data. The wait starts again after all of the key's input windows are empty. Like Datadog's new_group_delay. 0 to 86,400 seconds.
+       * @example PT1M
+       */
+      newKeyDelay?: string;
+      per?: components["schemas"]["RuleKey"];
+      /** @description Check a key only when every input has data in its window's first rollup; gaps later in the window are fine. While checks are skipped, an open episode can end. Like Datadog's require_full_window. */
+      requireFullWindow?: boolean;
     };
-    /** @description When an object turns anomalous, backfill the logs carrying its identity tags from a logs dataset to these sinks, over the lookback before the anomaly's start. */
+    /** @description An anomaly episode: one key of one rule, from when it started firing until it ended. */
+    AnomalyEpisode: {
+      /**
+       * Format: date-time
+       * @description When the episode ended, a data time. Absent while it is open.
+       */
+      end?: string;
+      /** @description How the episode ended: 'ended' (the pipeline reported the end), 'cleared' (Grepr ended it after the pipeline stopped reporting it), or 'removed' (the pipeline was deleted or lost its last metrics reducer). Absent while it is open. */
+      endReason?: string;
+      /**
+       * Format: int64
+       * @description The episode's id, unique within the pipeline.
+       */
+      id: number;
+      /**
+       * @description Each input's value at the first firing Grepr reported for the episode, which can be later than start, named as the condition reads it, such as 'cpu.val'. Absent when the values weren't recorded for the episode, for example when the rule's inputs changed after it started.
+       * @example {
+       *       "cpu.val": 93.4
+       *     }
+       */
+      inputs?: {
+        [key: string]: number;
+      };
+      /**
+       * @description The episode's tags as one text, such as 'host:web-1, env:prod', which the history's key filter matches. Long names and values are shortened.
+       * @example pod:web-1, region:eu
+       */
+      key: string;
+      /**
+       * Format: date-time
+       * @description The last recorded firing, a data time. It can lag the latest firing by a minute, and further while the pipeline's reports are delayed. For an episode first seen closed, its end.
+       */
+      lastFiringAt: string;
+      /** @description Whether the episode was selected for notification: 'sent' (selected; not a delivery receipt), 'held_back' (the rule reached its hourly notification limit, so nobody is told), or 'none' (no decision yet, or no usable target). */
+      notification: string;
+      /** @description The current delivery for each of the episode's targets, at most 20, including ones still waiting to be sent. Empty when Grepr made no delivery, such as for an episode held back by the hourly limit. */
+      notifications: components["schemas"]["EpisodeNotification"][];
+      /**
+       * Format: date-time
+       * @description When the episode is estimated to end if its key doesn't fire again, a data time, as last recorded. For a closed episode, read end instead.
+       */
+      projectedEnd: string;
+      /** @description The rule's name. A removed rule keeps its name. */
+      rule: string;
+      /**
+       * Format: date-time
+       * @description When the episode started, a data time.
+       */
+      start: string;
+      /** @description 'open' or 'closed'. */
+      state: string;
+      /** @description The episode's tags, by tag name, as they were when it was recorded. Long names and values are shortened. */
+      subject: components["schemas"]["SubjectTag"][];
+    };
+    /** @description A time when some episodes might not have been recorded. Its from and to can enclose several separate times and reach past this page's part of the range, so it isn't the length of one outage. */
+    AnomalyGap: {
+      /** @description Used by the Grepr UI. */
+      cause: string;
+      /** @description Used by the Grepr UI. */
+      coarse?: boolean;
+      /**
+       * Format: int32
+       * @description Used by the Grepr UI.
+       */
+      count?: number;
+      /**
+       * Format: date-time
+       * @description The start of the time when episodes might be missing, a data time.
+       */
+      from: string;
+      /** @description Used by the Grepr UI. */
+      otherRules?: boolean;
+      /** @description The rule whose episodes might be missing. Absent when any rule might be affected. */
+      rule?: string;
+      /**
+       * Format: int64
+       * @description Used by the Grepr UI.
+       */
+      ruleCount?: number;
+      /**
+       * Format: int64
+       * @description Used by the Grepr UI.
+       */
+      spanCount?: number;
+      /**
+       * Format: date-time
+       * @description The end of the time when episodes might be missing, a data time.
+       */
+      to: string;
+    };
+    AnomalyHistoryPage: {
+      /** @description The episodes on this page, newest start first. */
+      episodes: components["schemas"]["AnomalyEpisode"][];
+      /** @description Times on this page's part of the range when some episodes might not have been recorded, for example while the pipeline was stopped. Check each page: an empty list on one page says nothing about the others. Empty when state is open. */
+      gaps: components["schemas"]["AnomalyGap"][];
+      /** @description Pass as cursor, with the same other parameters, to get the next page. Absent on the last page. */
+      nextCursor?: string;
+      /**
+       * Format: date-time
+       * @description Used by the Grepr UI.
+       */
+      serverNow: string;
+      /**
+       * Format: date-time
+       * @description Used by the Grepr UI.
+       */
+      trimmedBefore?: string;
+    };
+    /** @description Ignored. */
     AnomalyLogsBackfill: {
-      /** @description The logs dataset to read. Required when enabled. */
+      /** @description Ignored. */
       datasetId?: string;
       /**
-       * @description Whether the action runs.
+       * @description Ignored.
        * @default false
        */
       enabled?: boolean;
       /**
        * Format: ISO-8601
-       * @description How long before the anomaly's start the backfill reads. Default one hour.
-       * @default PT1H
+       * @description Ignored.
+       * @default PT45M
        * @example PT20.345S
        */
       lookback?: string;
       /**
-       * @description The log sinks to send the backfilled logs to. Required when enabled.
+       * @description Ignored.
        * @default []
        */
       sinks?: components["schemas"]["Operation"][];
       /**
-       * @description Optional: the logs field each identity tag key is under, where it differs from the metrics tag key, such as {"host": "hostname"}. Absent keys are used as they are.
+       * @description Ignored.
        * @default {}
        */
       tagKeys?: {
         [key: string]: string;
       };
     };
-    /** @description When an object turns anomalous, backfill every metric of the object from the pipeline's metrics lake to its Datadog sinks, over the lookback before the anomaly's start. */
+    /** @description Ignored. */
     AnomalyMetricsBackfill: {
-      /** @description The pipeline's metrics lake dataset. Required when enabled; the metrics reducer template fills it. */
+      /** @description Ignored. */
       datasetId?: string;
       /**
-       * @description Whether the action runs.
+       * @description Ignored.
        * @default false
        */
       enabled?: boolean;
       /**
        * Format: ISO-8601
-       * @description How long before the anomaly's start the backfill reads. Default one hour.
-       * @default PT1H
+       * @description Ignored.
+       * @default PT45M
        * @example PT20.345S
        */
       lookback?: string;
       /**
-       * @description The pipeline's Datadog metrics sinks the backfill sends to. Required when enabled; the metrics reducer template fills them.
+       * @description Ignored.
        * @default []
        */
       sinks?: components["schemas"]["Operation"][];
+    };
+    AnomalySummary: {
+      /**
+       * Format: date-time
+       * @description The start of the range the rules' started, notified and heldBack counts cover, inclusive.
+       */
+      from: string;
+      /**
+       * Format: date-time
+       * @description Used by the Grepr UI.
+       */
+      highestReportedAt?: string;
+      /** @description True when the pipeline's data is an hour or more behind. New notification decisions wait until it is less than an hour behind; episodes are still recorded. */
+      notificationsPaused: boolean;
+      removedRules?: components["schemas"]["RemovedAnomalyRules"];
+      /**
+       * Format: date-time
+       * @description The data time of the pipeline's latest report. Absent before the first report. It can move back while the pipeline reprocesses older data, so some episodes can be newer.
+       */
+      reportedAt?: string;
+      /** @description The pipeline's rules, by name. It can leave out rules that were removed; for every open episode, page through the history with state=open. */
+      rules: components["schemas"]["RuleAnomalySummary"][];
+      /**
+       * Format: date-time
+       * @description Used by the Grepr UI.
+       */
+      serverNow: string;
+      /**
+       * Format: date-time
+       * @description Used by the Grepr UI.
+       */
+      stoppedSince?: string;
+      /**
+       * Format: date-time
+       * @description The end of the range the rules' started, notified and heldBack counts cover, exclusive.
+       */
+      to: string;
     };
     /** @description The payload containing integration data. */
     Anthropic: {
@@ -6954,7 +7316,7 @@ export interface components {
        */
       type: BackfillJobActionType;
     };
-    /** @description What a logs backfill is doing, and how far it is. */
+    /** @description What a logs or metrics backfill is doing, and how far it is. A logs backfill counts events; a metrics backfill counts points. A count that is left out is not known; it is not zero. */
     BackfillProgress: {
       /**
        * Format: int64
@@ -6985,6 +7347,34 @@ export interface components {
        * @enum {string}
        */
       phase: BackfillProgressPhase;
+      /**
+       * @description A metrics backfill's points in the requests each vendor accepted, by vendor integration id. A point counts once for its accepted request, however many times that request was retried. A point the backfill read twice, for one series and timestamp, counts twice in pointsRead and once or twice here: once when the later copy replaced the earlier one before it was sent. So a finished backfill can show fewer points delivered than read with no failed request. Counts sampled while the backfill sends can disagree, such as more delivered than read, or an accepted request without its points; such a sample leaves out pointsDelivered and requestsSucceeded rather than show them. While the backfill runs, a later sample shows them again; once it was cancelled, the sample kept then is its last, so they stay out.
+       * @default {}
+       */
+      pointsDelivered?: {
+        [key: string]: number;
+      };
+      /**
+       * @description A metrics backfill's points each vendor's sink queued to send, by vendor integration id: the points it read, less distributions, which a backfill doesn't send, and points older than the sink's late-data limit. A vendor appears once its sink starts. Like every count of a metrics backfill, it is the job's latest attempt's, so if the job restarts its counts start again. For a backfill that failed, it is what the sink had counted when it failed, so a request a vendor accepted just then may be missing. For one that was cancelled, it is the last count the job reported before the cancel, which can be some seconds of sending behind its sinks, and is left out when the sink had only just started.
+       * @default {}
+       */
+      pointsRead?: {
+        [key: string]: number;
+      };
+      /**
+       * @description A metrics backfill's failed request attempts to each vendor, by vendor integration id. An attempt is a call whose outcome the backfill sees; it fails on a refusal, which includes a redirect, an error, or no answer in time, which the vendor may still have received. The HTTP client repeats some answers within one call, such as a 408 or a 503 with Retry-After: 0, and that call counts once, by its last answer. So a request whose calls failed three times before one was accepted counts three here and one in requestsSucceeded.
+       * @default {}
+       */
+      requestsFailed?: {
+        [key: string]: number;
+      };
+      /**
+       * @description A metrics backfill's requests each vendor accepted, by vendor integration id. Left out with pointsDelivered when a sample disagrees with itself.
+       * @default {}
+       */
+      requestsSucceeded?: {
+        [key: string]: number;
+      };
       /**
        * Format: int64
        * @description How long the backfill's current query has queued and run.
@@ -7427,13 +7817,13 @@ export interface components {
        */
       startDate: string;
     };
-    /** @description A name, key or value with about how many series carry it. */
+    /** @description Used by the Grepr UI. */
     Count: {
-      /** @description The name, key or value, exactly as stored. */
+      /** @description Used by the Grepr UI. */
       name?: string;
       /**
        * Format: int64
-       * @description About how many series carry it: the largest count any hour saw.
+       * @description Used by the Grepr UI.
        */
       series?: number;
     };
@@ -8057,6 +8447,11 @@ export interface components {
        */
       handleNonMetricPayloads?: boolean;
       /**
+       * @description Set by Grepr; leave it unset.
+       * @default []
+       */
+      hostlessPartitionTags?: string[];
+      /**
        * @description Tag keys that identify a series where they would otherwise describe it: exact keys or globs with *. A series tag matching one stays identifying even when it also matches nonIdentifyingKeys. Host tags are descriptive unless listed here. A host tag listed here identifies the host's series, unless its key is one of the resources the agent sent for the series, such as host, which stays as the agent sent it. So a change in its value makes a new series, and a metrics reducer can group cohorts by it. For example, to group cohorts by env and cluster, set identifyingKeys to ["env", "cluster"] and the reducer's groupBy.keys to ["env", "cluster"]. A listed host tag also reaches Datadog as a resource. Defaults to ["env"]. Setting it replaces the default, so list env to keep it, or set [] to identify by no tag.
        * @default [
        *       "env"
@@ -8083,7 +8478,7 @@ export interface components {
       renames?: components["schemas"]["MetricRename"][];
       /**
        * Format: ISO-8601
-       * @description How long to wait for late points before a window's first send.
+       * @description How long the source waits for late points. Set by Grepr; leave it unset.
        * @default PT15S
        * @example PT20.345S
        */
@@ -8102,7 +8497,7 @@ export interface components {
       unknownHostWait?: string;
       /**
        * Format: ISO-8601
-       * @description How often the job's watermarks advance, which paces a metrics reducer's first sends and expiries. It sets the job's watermark interval over the job-level one. At least a millisecond.
+       * @description Set by Grepr; leave it unset.
        * @default PT1S
        * @example PT20.345S
        */
@@ -8371,6 +8766,86 @@ export interface components {
        */
       teamIds?: string[];
     };
+    /** @description How the raw series of an anomalous key go out, for every rule with a deaggregate action. */
+    Deaggregation: {
+      /** @description Ignored. */
+      enabled?: boolean;
+      /**
+       * @description True, the default: while a key is anomalous, its raw points replace its share of the rollups. False: they go out as a copy beside the rollups. Cumulative series always stay in the rollups.
+       * @default true
+       */
+      excludeFromAggregates?: boolean;
+      /**
+       * @description A suffix for the raw points' metric names, such as '.raw', which makes 'cpu.usage' 'cpu.usage.raw'. Empty by default: raw points keep their names. Pick a suffix no output already uses: points with the same name, tags and time can replace rollups.
+       * @default
+       */
+      metricSuffix?: string;
+    };
+    DeliveriesPage: {
+      /** @description The deliveries of this page. */
+      items?: components["schemas"]["TargetDelivery"][];
+      /** @description Pass as cursor to get the next page; absent on the last page. */
+      nextCursor?: string;
+    };
+    DeliveryAttempt: {
+      /**
+       * Format: int32
+       * @description Position in the recorded delivery history, starting at 1; a target test returns 1.
+       */
+      attemptNo?: number;
+      /**
+       * Format: date-time
+       * @description When the attempt was made.
+       */
+      attemptedAt?: string;
+      /**
+       * @description How the target was reached.
+       * @enum {string}
+       */
+      channel?: DeliveryAttemptChannel;
+      /**
+       * Format: int64
+       * @description How long the attempt took, in milliseconds.
+       */
+      durationMs?: number;
+      /**
+       * @description Why there is no status, when there is none.
+       * @enum {string}
+       */
+      errorClass?: DeliveryAttemptErrorClass;
+      /**
+       * @description Which episode message this attempt was for. Attempts in a row with the same one are tries of one message. Absent for a target test.
+       * @enum {string}
+       */
+      message?: DeliveryAttemptMessage;
+      /**
+       * @description What the attempt came to.
+       * @enum {string}
+       */
+      outcome?: DeliveryAttemptOutcome;
+      /** @description What was sent: for a webhook the method, the URL's origin and an elided path, the header names with masked values and the body; for an email the sender, recipients, subject and body. */
+      request?: {
+        [key: string]: Record<string, never>;
+      };
+      /** @description The start of the receiver's body, at most 2 KB. */
+      responseBody?: string;
+      /** @description The receiver's headers, with credential headers masked. */
+      responseHeaders?: {
+        [key: string]: string;
+      };
+      /**
+       * Format: int32
+       * @description The receiver's status; absent when it gave none.
+       */
+      responseStatus?: number;
+      /** @description Whether the receiver's body was longer than what is shown. */
+      responseTruncated?: boolean;
+    };
+    DeliveryDetail: {
+      /** @description Its attempts, first to last. */
+      attempts?: components["schemas"]["DeliveryAttempt"][];
+      delivery?: components["schemas"]["TargetDelivery"];
+    };
     /** @description Sink that discards all of its input. */
     DiscardingSink: {
       /** @example operation_name */
@@ -8453,6 +8928,37 @@ export interface components {
        * @example service
        */
       type?: string;
+    };
+    /** @description One target's current delivery for an episode. */
+    EpisodeNotification: {
+      /**
+       * Format: int32
+       * @description Used by the Grepr UI.
+       */
+      attempts: number;
+      /**
+       * Format: date-time
+       * @description Used by the Grepr UI.
+       */
+      createdAt: string;
+      /**
+       * Format: int64
+       * @description Pass to GET /v1/notification-targets/{id}/deliveries/{deliveryId} with this targetId to see the delivery's attempts, while the target exists.
+       */
+      deliveryId: number;
+      /** @description What the current delivery is for: 'start' or 'end'. */
+      event: string;
+      /**
+       * Format: date-time
+       * @description Used by the Grepr UI.
+       */
+      lastActivityAt: string;
+      /** @description Used by the Grepr UI. */
+      messageKind?: string;
+      /** @description Where the delivery stands: 'pending' (queued or sending), 'delivered', 'given_up' (no more attempts planned for this update; the target's deliveries say why), 'waiting' (for the event the target asked for, such as the end), 'muted' (not sent: this episode already notified after it closed and fired again), or 'up_to_date' (nothing new to send). Treat any other value as unknown. */
+      state: string;
+      /** @description The notification target's id. */
+      targetId: string;
     };
     ErrorDetails: {
       exception?: string;
@@ -8703,10 +9209,10 @@ export interface components {
     FileReadingStrategy: {
       type: string;
     };
-    /** @description Combined metric-name + attribute-value filter. */
+    /** @description Which series an input reads: by metric name and by tag values. */
     FilterPrimitive: {
       /**
-       * @description Tag key → value pattern, a glob or an RE2 regex after r/ that matches the whole value, each key read from a series' merged attributes. All entries must match.
+       * @description Tag key → value pattern, a glob or an RE2 regex after r/ that matches the whole value, such as {"env": "prod"}. Every entry must match.
        * @default {}
        * @example {
        *       "env": "prod"
@@ -9265,7 +9771,7 @@ export interface components {
     /** @description How objects are grouped into cohorts for aggregation across objects. */
     GroupByConfig: {
       /**
-       * @description Tag keys that group objects into cohorts, such as env. Each reads a series' merged attributes: its own tags, then its scope's, then its resource's, a tag the source identifies by winning over one it only describes by. A key the source sends only as descriptive is absent: to group by a tag the source describes by default, declare it identifying at the source too. A series missing a key forms a cohort of its other keys' values. A rule that aggregates across objects writes each key back where the series had it, on its resource, its scope or itself, each object key with the cohort's id, the first series of a window deciding where its series differ, and carries the id as grepr.cohort, a series tag. The id is cohort_ followed by the cohort's pairs as key-value, sorted and joined by _, then _ and 6 characters (0-9a-z) of the pairs' hash, which tells apart pairs that render alike, as in cohort_env-prod_service-api_<hash>. A long id's pairs are cut so that each tag it's written in fits Datadog's 200 characters, hash included. A bare tag is its key alone; the id is the bare cohort, with no hash, when every key is absent, and cohort-default for a reducer without cohort keys.
+       * @description Tag keys that group objects into cohorts, such as env. A series without one of the keys is grouped by its other keys. To group by a tag the source only describes by default, declare it identifying at the source too. A rule that aggregates across objects tags each result with grepr.cohort, the cohort's id, such as cohort_env-prod_service-api_ followed by a short hash.
        * @default []
        * @example [
        *       "env",
@@ -9330,6 +9836,11 @@ export interface components {
        */
       value: string;
     };
+    /**
+     * @description An episode event a hook is sent for: start or end.
+     * @enum {string}
+     */
+    HookEvent: HookEvent;
     HumanMemoryEdit: {
       /** Format: int32 */
       expectedRevision: number;
@@ -10193,6 +10704,10 @@ export interface components {
       /** @default [] */
       items?: components["schemas"]["LogEvent"][];
     };
+    ItemsCollectionNotificationTarget: {
+      /** @default [] */
+      items?: components["schemas"]["NotificationTarget"][];
+    };
     ItemsCollectionReadAnthropic: {
       /** @default [] */
       items?: components["schemas"]["ReadAnthropic"][];
@@ -10431,25 +10946,24 @@ export interface components {
        */
       type: JsonLogProcessorType;
     };
-    /** @description A partial templateInputs object to deep-merge into the pipeline's current inputs. Objects merge recursively, and an array of named objects (like input.parsers) merges by entry name, so entries you omit are kept. Scalars and arrays of non-objects replace whole. */
     JsonNode: Record<string, never>;
-    /** @description A tag key with its value count and its values on the most series. */
+    /** @description Used by the Grepr UI. */
     Key: {
-      /** @description The key, exactly as stored. */
+      /** @description Used by the Grepr UI. */
       key?: string;
       /**
        * Format: int64
-       * @description About how many series carry the key.
+       * @description Used by the Grepr UI.
        */
       series?: number;
       /**
-       * @description The key's values on the most series, most first.
+       * @description Used by the Grepr UI.
        * @default []
        */
       topValues?: components["schemas"]["Count"][];
       /**
        * Format: int64
-       * @description About how many values the key takes; at least the values listed.
+       * @description Used by the Grepr UI.
        */
       values?: number;
     };
@@ -10519,6 +11033,29 @@ export interface components {
        * @example prod-lambda
        */
       name?: string;
+    };
+    /** @description How the target's latest delivery attempt went. */
+    LastDelivery: {
+      /**
+       * Format: date-time
+       * @description When the latest attempt was made.
+       */
+      at?: string;
+      /**
+       * @description How the target's latest attempt ended: delivered; retry (it failed and a retry was requested); given_up (it failed and no more attempts are planned); dropped (nothing was sent because a limit was reached). A test of the saved target counts. No outcome means no attempt is on record.
+       * @enum {string}
+       */
+      outcome?: DeliveryAttemptOutcome;
+      /**
+       * @description Used by the Grepr UI.
+       * @enum {string}
+       */
+      state?: LastDeliveryState;
+      /**
+       * Format: int32
+       * @description The receiver's status at the latest attempt, when it gave one.
+       */
+      status?: number;
     };
     /** @description Strategy to read files created after the current job start time */
     LatestReadingStrategy: {
@@ -11879,28 +12416,25 @@ export interface components {
       /** @description Billed dollar amount for the period; null when this column has no unit price. */
       totalDollars?: number;
     };
-    /** @description One aggregation declaration inside an anomaly rule. */
+    /** @description One input of an anomaly rule: a metric, aggregated over a window. */
     MetricAggregation: {
       /**
-       * @description Aggregations to emit. Null = dimension view.
+       * @description The functions to apply, such as AVG or PERCENTILE.
        * @default []
        */
       aggregations?: components["schemas"]["AggregationDecl"][];
       filters?: components["schemas"]["FilterPrimitive"];
       /**
-       * @description Group-by tokens: 'object', 'cohort', 'series', or a tag key, read from a series' merged attributes. Those three names are the tokens, never tags, and a key can't share a name with one of the aggregation's columns (its as, or val). Empty list = global aggregation.
+       * @description [] aggregates per the rule's key. A subset of the rule's per.tags aggregates over that group instead, so the condition can compare a key with its group; every group input of a rule uses the same subset.
        * @default []
-       * @example [
-       *       "object",
-       *       "cohort"
-       *     ]
+       * @example []
        */
       groupBy: string[];
-      /** @description Exact metric name or nested-aggregation alias. Mutually exclusive with filters.metricName. Null for dimension views (when filters is also unset). */
+      /** @description The metric's exact name. Use it or filters.metricName, not both. */
       source?: string;
       /**
        * Format: ISO-8601
-       * @description Aggregation window. Defaults to timeGranularity.duration.
+       * @description The time each value covers, such as PT5M: a multiple of the pipeline's rollup. Absent, the smallest multiple that is a minute or more.
        * @example PT20.345S
        */
       window?: string;
@@ -11956,20 +12490,35 @@ export interface components {
        */
       type: MetricEventPredicateType;
     };
-    /** @description The named metrics' tag keys in a metrics dataset, for autofill. */
+    /** @description Used by the Grepr UI. */
     MetricKeysResponse: {
       /**
        * Format: date
-       * @description The UTC day the keys are from; absent when the dataset has no suggestions yet.
+       * @description Used by the Grepr UI.
        */
       day?: string;
       /**
-       * @description Each named metric's tag keys, most series first.
+       * @description Used by the Grepr UI.
        * @default {}
        */
       metricKeys?: {
         [key: string]: components["schemas"]["Count"][];
       };
+    };
+    /** @description Used by the Grepr UI. */
+    MetricName: {
+      /** @description Used by the Grepr UI. */
+      name?: string;
+      /**
+       * Format: int64
+       * @description Used by the Grepr UI.
+       */
+      series?: number;
+      /**
+       * @description Used by the Grepr UI.
+       * @enum {string}
+       */
+      type?: MetricNameType;
     };
     /** @description Filter on metric names: globs, or RE2 regexes after r/ that match the whole name. */
     MetricNameFilter: {
@@ -11985,19 +12534,25 @@ export interface components {
        */
       includes?: string[];
     };
-    /** @description Reduces metric volume by aggregating per-object time series into per-cohort summaries while preserving the original signal when anomaly rules fire. Series that don't belong to a monitored object flow through unchanged; series matching a drop rule never go out. Anomaly rules read every series they match, dropped ones included. */
+    /** @description Reduces metric volume by rolling up series, while anomaly rules read every series. A series no rule matches is sent unchanged, and one a drop rule matches isn't sent. */
     MetricReducer: {
       /**
-       * @description Anomaly rules.
+       * @description The pipeline's anomaly rules.
        * @default []
        */
       anomalies?: components["schemas"]["AnomalyConfig"][];
       anomalyActions?: components["schemas"]["AnomalyActions"];
       /**
-       * @description Whether the reducer sends its cohort (group-by) outputs. Off, the series a group-by rule would aggregate are dropped instead; anomaly rules still read them, and an anomalous object's go out raw.
+       * Format: int32
+       * @description Set by Grepr; leave it unset.
+       */
+      anomalyBackfillsPerHour?: number;
+      /**
+       * @description Whether the reducer sends its group-by rollups. Off, the series a group-by rule would roll up aren't sent; anomaly rules still read them.
        * @default true
        */
       cohortOutputs?: boolean;
+      deaggregation?: components["schemas"]["Deaggregation"];
       /**
        * @description Drop rules: matching series never go out, even while anomalous. Anomaly rules still read them.
        * @default []
@@ -12005,22 +12560,27 @@ export interface components {
       dropRules?: components["schemas"]["DropRule"][];
       /**
        * Format: ISO-8601
-       * @description Sets how long the reducer keeps an idle key's cohort state: four times this, or the time granularity plus this when that's longer. It doesn't change when rules emit.
+       * @description Set by Grepr; leave it unset.
        * @default PT20S
        * @example PT20.345S
        */
       emitInterval?: string;
       groupBy?: components["schemas"]["GroupByConfig"];
       /**
+       * Format: int32
+       * @description Set by Grepr; leave it unset.
+       */
+      hookStartsPerHour?: number;
+      /**
        * Format: ISO-8601
-       * @description Minimum time to keep aggregation state in memory for fast updates due to late data.
-       * @default PT30S
+       * @description Set by Grepr; leave it unset.
+       * @default PT1M
        * @example PT20.345S
        */
       lateDataMinWait?: string;
       /**
        * Format: int32
-       * @description Number of aggregation windows to keep in memory in case of late data.
+       * @description Set by Grepr; leave it unset.
        * @default 4
        * @example 4
        */
@@ -12030,7 +12590,7 @@ export interface components {
       objects: components["schemas"]["ObjectsConfig"];
       /**
        * Format: ISO-8601
-       * @description How far back a window that a very late point lands in is marked in the data lake for a recompute, by processing time: the longest of the pipeline's sinks' horizons, at most a day. Unset, nothing is marked and such points stay in the lake only.
+       * @description Set by Grepr; leave it unset.
        * @example PT20.345S
        */
       recomputeHorizon?: string;
@@ -12041,7 +12601,7 @@ export interface components {
       rules?: components["schemas"]["ProcessingRule"][];
       /**
        * Format: ISO-8601
-       * @description How long to wait for late points before a window's first send.
+       * @description How long the reducer waits for late points before it first sends a window. Set by Grepr; leave it unset.
        * @default PT15S
        * @example PT20.345S
        */
@@ -12076,23 +12636,23 @@ export interface components {
        */
       replacement: string;
     };
-    /** @description A metrics dataset's metric names, tag keys and values, for autofill. */
+    /** @description Used by the Grepr UI. */
     MetricSuggestionsResponse: {
       /**
        * Format: date
-       * @description The UTC day the suggestions are from; absent when the dataset has none yet.
+       * @description Used by the Grepr UI.
        */
       day?: string;
       /**
-       * @description The dataset's tag keys, most series first.
+       * @description Used by the Grepr UI.
        * @default []
        */
       keys?: components["schemas"]["Key"][];
       /**
-       * @description The metric names, most series first.
+       * @description Used by the Grepr UI.
        * @default []
        */
-      names?: components["schemas"]["Count"][];
+      names?: components["schemas"]["MetricName"][];
     };
     MetricsBackfillSource: {
       /** @description The ID of the dataset whose metrics are backfilled. */
@@ -12148,22 +12708,22 @@ export interface components {
       /** @example operation_name */
       name: string;
       /**
-       * @description Also write the recompute markers of very late windows, from a markers input. A metrics reducer pipeline with recompute on turns it on.
+       * @description Set by Grepr; leave it unset.
        * @default false
        */
       recomputeMarkers?: boolean;
       /**
        * Format: int32
-       * @description The most centroids each distribution point's t-digest keeps: absent or 0 keeps one for each bin of the sketch; otherwise any integer from 32 to 4096. Fewer centroids take fewer bytes and make percentiles less precise. A change applies to the points written after it, within 30 seconds, without a restart.
+       * @description How much detail the lake keeps of each distribution: 32 to 4096; more keeps more detail and takes more space. Absent or 0, the default. A change applies to points written after it.
        */
       sketchMaxCentroids?: number;
       /**
-       * @description What the lake's points table keeps of each distribution point besides its count, sum, average, min and max: SUMMARY keeps nothing more; PERCENTILES keeps its p50, p90, p95 and p99, in the columns sketch_p50 to sketch_p99; T_DIGEST keeps its sketch as a t-digest, capped by sketchMaxCentroids. Absent means T_DIGEST, what a lake kept before the setting. A change applies to the points written after it, within 30 seconds, without a restart; points already written keep their own.
+       * @description What the lake keeps of each distribution point besides its count, sum, average, min and max: SUMMARY (nothing more), PERCENTILES (p50, p90, p95 and p99) or T_DIGEST (the whole distribution). Absent, T_DIGEST. A change applies to points written after it.
        * @enum {string}
        */
       sketchMode?: MetricsLakeSinkSketchMode;
       /**
-       * @description How the lake stores the distribution points of chosen metrics, in place of sketchMode and sketchMaxCentroids. A point takes the first override its metric's name matches; one that matches none takes the lake's own. At most 100. A change applies to the points written after it, within 30 seconds, without a restart.
+       * @description Distribution storage for chosen metrics, in place of sketchMode and sketchMaxCentroids: a point takes the first override its metric name matches. At most 100.
        * @default []
        */
       sketchOverrides?: components["schemas"]["SketchOverride"][];
@@ -12181,60 +12741,71 @@ export interface components {
     MetricsOverrideFunction: MetricsOverrideFunction;
     /**
      * Inputs Schema
-     * @description Schema for the metrics reducer job graph.
+     * @description The settings of a metrics pipeline: where its metrics come from and go, how it rolls them up, and its anomaly rules.
      */
     MetricsReducerTemplateInput: {
-      /** @description The reducer's anomaly rules, as given. */
+      /** @description The pipeline's anomaly rules. Each watches some metrics per key, such as per host, and acts while a condition holds. */
       anomalies?: components["schemas"]["AnomalyConfig"][];
       anomalyActions?: components["schemas"]["AnomalyActions"];
-      /** @description Whether the reducer sends its cohort (group-by) outputs. Off, the series a group-by rule would aggregate are dropped; anomaly rules still read them, and an anomalous object's go out raw. Absent, on. */
+      /**
+       * Format: int32
+       * @description Set by Grepr; leave it unset.
+       */
+      anomalyBackfillsPerHour?: number;
+      /** @description Whether the pipeline sends its group-by rollups. Off, the series a group-by rule would roll up aren't sent; anomaly rules still read them. Absent, on. */
       cohortOutputs?: boolean;
-      /** @description The dataset whose metrics lake keeps every raw point at full granularity, besides the sinks. Absent, the pipeline keeps no lake. */
+      /** @description The dataset whose data lake keeps every raw point. Backfills and Test on history read it. Absent, the pipeline keeps no lake. */
       datasetId?: string;
-      /** @description The reducer's drop rules, as given. */
+      deaggregation?: components["schemas"]["Deaggregation"];
+      /** @description Rules for series not to send. Anomaly rules still read them. */
       dropRules?: components["schemas"]["DropRule"][];
       /**
        * Format: ISO-8601
-       * @description The time-aggregation window of every rule. Absent, the reducer's default applies.
+       * @description How often points are rolled up, such as PT20S. Absent, the default applies.
        * @example PT20.345S
        */
       granularity?: string;
       graphOverrides?: components["schemas"]["MetricsTemplateGraphOverrides"];
       /**
-       * @description The tag keys the reducer's rules group by, such as env or service, each matched as written: a series' own tag over its host's, and resource.type is a tag of that name. The source makes each key identifying, so the two can't disagree. Exact keys, no globs or colons. Absent means ["env"]; empty means none. An object key (objectKeys) can't be one: the reducer refuses it. Another key with one value per object, such as an IP or a node name, makes every group one object. The reducer's groupBy.keys, as its refusals name it.
+       * @description The tag keys group-by rules roll up by, such as env or service, as exact keys. Absent means ["env"]; empty means none. An object key can't be one.
        * @example [
        *       "env",
        *       "service"
        *     ]
        */
       groupByKeys?: string[];
+      /**
+       * Format: int32
+       * @description Set by Grepr; leave it unset.
+       */
+      hookStartsPerHour?: number;
       lateMetrics?: components["schemas"]["MetricsTemplateLateMetrics"];
       /**
-       * @description The tag keys that identify one object, such as host or container_id, each matched as written, a series' own tag over its host's. Objects live within the Group By groups: a rule that aggregates across objects combines a group's objects. The source makes each key identifying. Exact keys, no globs or colons, and none of the groupByKeys. A series missing one of them isn't an object: a time rollup still rolls it up as itself, and a rule that aggregates across objects takes only series carrying all of them. Absent means ["host"]. The reducer's objects.identifyingAttributes, as its refusals name it.
+       * @description The tag keys that identify one object, such as host or container_id, as exact keys. A rule that aggregates across objects combines a group's objects. Absent means ["host"].
        * @example [
        *       "container_id"
        *     ]
        */
       objectKeys?: string[];
-      /** @description The reducer's rules, as it takes them, in order: a series takes the first rule its selectors match, and a series no rule matches passes through unreduced. A time-rollup rule keeps each series' own identity. Each rule selects something (a metric name pattern, * for every metric, an exclusion or a tag), and a rollup's functions are a rule's (MetricsRuleFunction). Absent, the reducer only drops and passes series through. The refusals name them rules[0], [1] and so on, in this order, or rules[<name>]. */
+      /** @description The pipeline's rollup rules, in order: a series takes the first rule that matches it, and a series no rule matches is sent unchanged. */
       rules?: components["schemas"]["ProcessingRule"][];
-      /** @description Where the reducer's outputs go: at least one sink. */
+      /** @description Where the pipeline sends its metrics: at least one destination. */
       sinks: components["schemas"]["MetricsTemplateSink"][];
       /**
        * Format: int32
-       * @description The most centroids each of the lake's t-digests keeps: absent or 0 keeps one for each bin of the sketch; otherwise any integer from 32 to 4096. With datasetId. Changes without a restart.
+       * @description How much detail the lake keeps of each distribution: 32 to 4096; more keeps more detail and takes more space. Absent or 0, the default. Needs datasetId.
        */
       sketchMaxCentroids?: number;
       /**
-       * @description What the lake keeps of each distribution point besides its count, sum, average, min and max: SUMMARY, PERCENTILES (its p50, p90, p95 and p99) or T_DIGEST. With datasetId. Absent, the lake keeps t-digests. Changes without a restart.
+       * @description What the lake keeps of each distribution point besides its count, sum, average, min and max: SUMMARY (nothing more), PERCENTILES (p50, p90, p95 and p99) or T_DIGEST (the whole distribution, so any percentile can be read later). Absent, T_DIGEST. Needs datasetId.
        * @enum {string}
        */
       sketchMode?: MetricsLakeSinkSketchMode;
-      /** @description How the lake stores the distribution points of chosen metrics, in place of sketchMode and sketchMaxCentroids: a point takes the first override its metric's name matches, and one that matches none takes the lake's own. At most 100. With datasetId. Absent means none. Changes without a restart. */
+      /** @description Distribution storage for chosen metrics, in place of sketchMode and sketchMaxCentroids: a point takes the first override its metric name matches. At most 100. Needs datasetId. */
       sketchOverrides?: components["schemas"]["SketchOverride"][];
       source: components["schemas"]["MetricsTemplateSource"];
       /**
-       * @description Per-metric-name aggregations across objects: one of MetricsOverrideFunction in place of the metric type's default for combining a group's objects. A rule that aggregates across objects uses it where its aggregation is DEFAULT, and a function it names takes precedence. Exact metric names. Absent, every metric keeps its default. The reducer's spaceAggOverrides, as its refusals name it.
+       * @description Per-metric functions for combining a group's objects, in place of the metric type's default, by exact metric name.
        * @example {
        *       "system.mem.used": "SUM"
        *     }
@@ -12243,7 +12814,7 @@ export interface components {
         [key: string]: components["schemas"]["MetricsOverrideFunction"];
       };
       /**
-       * @description Per-metric-name aggregations over time: one of MetricsOverrideFunction in place of the metric type's default aggregation within a window. A time-only rule uses it where its aggregation is DEFAULT, and a function it names takes precedence. An rule that aggregates across objects always aggregates each object over time with it first. Exact metric names. Absent, every metric keeps its default. The reducer's timeGranularity.aggFnOverrides, as its refusals name it.
+       * @description Per-metric functions for rolling up over time, in place of the metric type's default, by exact metric name.
        * @example {
        *       "system.cpu.utilization": "LATEST"
        *     }
@@ -12253,54 +12824,37 @@ export interface components {
       };
     };
     /**
-     * @description A function an aggregation takes. DEFAULT is each metric's own function: its per-metric setting, else its type's default. PERCENTILE takes a rank, then optionally a relative accuracy and a maximum bin count.
+     * @description A function an aggregation takes. DEFAULT is each metric's own function: its per-metric setting, else its type's default. PERCENTILE takes a rank, such as 0.95.
      * @enum {string}
      */
     MetricsRuleFunction: MetricsRuleFunction;
-    /** @description Edges to remove, then edges to add, each as from[:port] -> to[:port]. */
+    /** @description Set by Grepr; leave it unset. */
     MetricsTemplateGraphEdgeOverrides: {
-      /**
-       * @description Edges to add, after the removals.
-       * @example [
-       *       "metric_reducer_0ddagents0001 -> stub_sink"
-       *     ]
-       */
+      /** @description Set by Grepr; leave it unset. */
       add?: string[];
-      /**
-       * @description Edges to remove, each one the graph has; ports default to output and input, and spacing doesn't matter.
-       * @example [
-       *       "metric_reducer_0ddagents0001 -> metrics_sink_0ddagents0001"
-       *     ]
-       */
+      /** @description Set by Grepr; leave it unset. */
       remove?: string[];
     };
-    /** @description A patch on the job graph the template builds, applied after it's built. Vertex removals run first, then vertex patches and additions, then edge removals, then edge additions. No value anywhere in it may be null: a stored job drops nulls. */
+    /** @description Set by Grepr; leave it unset. */
     MetricsTemplateGraphOverrides: {
       edges?: components["schemas"]["MetricsTemplateGraphEdgeOverrides"];
-      /** @description Operations to remove by name, with every edge to or from them. */
+      /** @description Set by Grepr; leave it unset. */
       removeVertices?: string[];
-      /**
-       * @description Operations by name: the template's own names, without the template operation's prefix. A name the graph has takes the object as a JSON merge patch: an object merges into the operation's at each level, and any other value replaces the field. A patch may not set name. A name the graph doesn't have adds the object, which needs a type, as a new operation of that name.
-       * @example {
-       *       "metrics_sink_0ddagents0001": {
-       *         "hostMetadata": false
-       *       }
-       *     }
-       */
+      /** @description Set by Grepr; leave it unset. */
       vertices?: {
         [key: string]: Record<string, never>;
       };
     };
-    /** @description How the pipeline treats late points. */
+    /** @description Set by Grepr; leave it unset. */
     MetricsTemplateLateMetrics: {
       /**
-       * @description Recompute a time rollup from the pipeline's dataset and send it again when a point for it arrives after its late acceptance window: the reducer marks such time rollups in the data lake. Off, or without a dataset, such points stay in the lake only. Absent, on.
+       * @description Set by Grepr; leave it unset.
        * @example true
        */
       recompute?: boolean;
       /**
        * Format: ISO-8601
-       * @description How long after a time rollup ends the reducer first sends it, and how often it re-sends a time rollup that a late point changed: the source's wait for late points and the reducer's softLateDeadline, both. It must be positive and under the reducer's lateDataMinWait, which the template sets to 30 s. Absent, 15 s; shorter sends time rollups sooner, and more often.
+       * @description Set by Grepr; leave it unset.
        * @example PT20.345S
        */
       softLateDeadline?: string;
@@ -12316,7 +12870,7 @@ export interface components {
       integrationType: string;
       /**
        * Format: ISO-8601
-       * @description How late a point the sink still sends, by when the point goes out; an older one is skipped. Each sink type has its default and least: a Datadog sink's is 55 minutes, since Datadog drops points over an hour old; set it longer when the metrics have Datadog's historical ingestion. The reducer recomputes a very late window within the longest sink's, less 5 minutes, up to a day.
+       * @description How late a point this destination still gets; older points are skipped. Datadog's default is 55 minutes, since Datadog drops points over an hour old; set it longer if your metrics use Datadog's historical ingestion.
        * @example PT20.345S
        */
       maxLateData?: string;
@@ -12325,7 +12879,7 @@ export interface components {
     MetricsTemplateSource: {
       datadog?: components["schemas"]["DatadogTemplateSourceSettings"];
       /**
-       * @description Attribute keys that identify a series where they'd otherwise describe it: exact keys or globs with *, without a level. The template adds each group-by key's attribute. Absent, the source's own default applies, such as env for datadog; a list replaces it, and [] means only the group-by keys.
+       * @description Tag keys whose values tell series apart, as exact keys or globs with *. Tags sent on a series itself tell it apart unless nonIdentifyingKeys names them, so this list matters for host tags, which otherwise only describe a series. The group-by and object keys (host by default) are always added. Absent, the source's default, such as env for Datadog; [] means only the group-by and object keys.
        * @example [
        *       "env",
        *       "kube_cluster_name"
@@ -12339,7 +12893,7 @@ export interface components {
        * @example datadog
        */
       integrationType: string;
-      /** @description Attribute keys that describe a series without identifying it: exact keys or globs with *, without a level. An identifying key, a group-by key's included, stays identifying even when it matches one. */
+      /** @description Tag keys that describe a series without telling it apart, so a change in their value doesn't start a new series. Exact keys or globs with *. An identifying key, group-by and object keys included, stays identifying even when it matches one. */
       nonIdentifyingKeys?: string[];
       /** @description Metric renames, in order: the first that matches a metric's whole name, a plain name exactly or an RE2 regex after r/, renames it to its new name, where $1 or ${name} insert the regex's groups. Every later step sees only the new name. Absent or empty renames none. A change restarts the pipeline. */
       renames?: components["schemas"]["MetricRename"][];
@@ -12499,6 +13053,72 @@ export interface components {
        */
       type: NotQueryNodeType;
     };
+    NotificationTarget: {
+      /**
+       * Format: date-time
+       * @description When the target was created.
+       */
+      createdAt?: string;
+      /** @description An email target's addresses. */
+      emails?: string[];
+      /** @description A webhook target's header names, each with a masked value. */
+      headers?: {
+        [key: string]: string;
+      };
+      /** @description The target's id, which a rule's hook action names. */
+      id?: string;
+      lastDelivery?: components["schemas"]["LastDelivery"];
+      /** @description The target's name. */
+      name?: string;
+      /** @description Set when the target's stored URL and secrets can't be read: re-save it with its URL and every secret to repair it. */
+      problem?: string;
+      /** @description A PagerDuty target's routing key, masked. */
+      routingKey?: string;
+      /**
+       * @description What the target sends its events to, and in what form.
+       * @enum {string}
+       */
+      type?: NotificationTargetType;
+      /**
+       * Format: date-time
+       * @description When the target was last changed.
+       */
+      updatedAt?: string;
+      /** @description A webhook, Slack or PagerDuty target's URL with its path and query hidden: the origin and a slash. */
+      url?: string;
+      /** @description Used by the Grepr UI. */
+      urlOrigin?: string;
+      /** @description The pipelines whose saved rules send to the target; list responses only. */
+      usedBy?: components["schemas"]["NotificationTargetUse"][];
+    };
+    /** @description The pipelines whose saved rules send to the target; list responses only. */
+    NotificationTargetUse: {
+      /** @description The pipeline's id. */
+      pipelineId?: string;
+      /** @description The pipeline's name. */
+      pipelineName?: string;
+      /** @description The names of the pipeline's rules that send to the target; empty when the pipeline names the target outside a rule the server could name. */
+      rules?: string[];
+    };
+    NotificationTargetWrite: {
+      /** @description An email target's addresses, at most 20. Every recipient sees the others' addresses. */
+      emails?: string[];
+      /** @description The headers a webhook target sends, by name; no other type takes headers. A value that is left out or sent masked keeps the stored value; a header left out is removed. */
+      headers?: {
+        [key: string]: string;
+      };
+      /** @description The target's name, unique in the organization. */
+      name: string;
+      /** @description A PagerDuty target's integration (routing) key. */
+      routingKey?: string;
+      /**
+       * @description What the target sends its events to, and in what form. An update can't change it: to send another way, create a target of that type and name it in the rule.
+       * @enum {string}
+       */
+      type: NotificationTargetType;
+      /** @description The HTTPS URL of a webhook, Slack or PagerDuty target. Stored encrypted and shown as its origin only. A PagerDuty target defaults to the Events API URL. Left out on an update, it keeps the stored URL. */
+      url?: string;
+    };
     NrqlQueryPredicate: {
       /**
        * @description The Nrql query used by the predicate. See https://docs.newrelic.com/docs/nrql
@@ -12517,20 +13137,20 @@ export interface components {
        */
       type: NrqlQueryPredicateType;
     };
-    /** @description When an object is anomalous, send its raw datapoints, by default under their own names and in place of its share of the aggregates. */
+    /** @description Ignored. */
     ObjectMetricsPassthrough: {
       /**
-       * @description Whether anomalous objects are de-aggregated (passed through).
+       * @description Ignored.
        * @default true
        */
       enabled?: boolean;
       /**
-       * @description Whether an anomalous object's raw datapoints replace its share of the rollups and aggregates (true), or go out as a copy beside them (false). Cumulative series stay in their aggregates.
+       * @description Ignored.
        * @default true
        */
       excludeFromAggregates?: boolean;
       /**
-       * @description Suffix appended to passthrough emits' metric names (e.g. '.detail' makes 'cpu.usage' 'cpu.usage.detail'). Empty by default, keeping the original metric name.
+       * @description Ignored.
        * @default
        */
       metricSuffix: string;
@@ -12538,10 +13158,10 @@ export interface components {
     /** @description Object-identity configuration. */
     ObjectsConfig: {
       /**
-       * @description Tag keys that identify an object, such as host. Each reads a series' merged attributes: its own tags, then its scope's, then its resource's, a tag the source identifies by winning over one it only describes by. A rule that aggregates across objects writes each where the series had it with the cohort's id, such as cohort_service-api_<hash> (see groupBy.keys).
+       * @description Tag keys that identify an object, such as container_id.
        * @default []
        * @example [
-       *       "host"
+       *       "container_id"
        *     ]
        */
       identifyingAttributes: string[];
@@ -12958,7 +13578,7 @@ export interface components {
     PartitionFieldConfig: {
       /**
        * Format: int32
-       * @description Number of buckets to hash this column into. For metrics_points and metrics_series, use about 64 for each 5M points/s of the dataset's peak load, rounded up to a power of two, at most 256; the default, 4, fits up to about 300k points/s. A metrics table's count can't change while any pipeline uses the dataset, stopped or failed ones included, so set it before the first pipeline.
+       * @description Number of buckets to hash this column into. For metrics_points and metrics_series, use about 64 for each 5M points/s of the dataset's peak load, rounded up to a power of two, at most 256. A new dataset's default is 32 for metrics_points (the rule's count for about 2.5M points/s; a read by exact metric name can prune to one bucket of each hour, which holds about one Nth of an evenly spread hour, so more buckets read less, by an amount that depends on the mix of metrics) and 4 for metrics_series (the rule's count for about 300k points/s); a table that exists keeps its count, unless its config is reset (a PUT with no fields, or a DELETE), which applies the current default. A metrics table's count can't change while any pipeline uses the dataset, stopped or failed ones included, so set it before the first pipeline.
        */
       buckets: number;
       /** @description Built-in column (service/host) or a promoted tag key to partition by; metric_hash for metrics_points, metric_name for metrics_series. */
@@ -13421,7 +14041,7 @@ export interface components {
     /** @description One processing rule: the metrics it takes and what it does with them. */
     ProcessingRule: {
       /**
-       * @description The rule's identity, unique among the rules: the reducer keys an across-objects rule's state, and every rule's matched flag, by it, so an across-objects rule keeps its open windows when rules are added, removed or reordered, and renaming it is removing it and adding another. A time rollup's windows are kept by its window and functions instead. Letters, digits, _ and -, at most 64.
+       * @description The rule's name, unique among the rules: letters, digits, _ and -, at most 64. Renaming a rule is the same as removing it and adding a new one.
        * @example o-k3x9f2qa
        */
       name: string;
@@ -14703,6 +15323,36 @@ export interface components {
        */
       values: string[];
     };
+    /** @description Used by the Grepr UI. */
+    RemovedAnomalyRules: {
+      /**
+       * Format: int64
+       * @description Used by the Grepr UI.
+       */
+      heldBack: number;
+      /** @description Used by the Grepr UI. */
+      incomplete: boolean;
+      /**
+       * Format: int64
+       * @description Used by the Grepr UI.
+       */
+      notified: number;
+      /**
+       * Format: int64
+       * @description Used by the Grepr UI.
+       */
+      open: number;
+      /**
+       * Format: int64
+       * @description Used by the Grepr UI.
+       */
+      ruleCount: number;
+      /**
+       * Format: int64
+       * @description Used by the Grepr UI.
+       */
+      started: number;
+    };
     RenameChatRequest: {
       title: string;
     };
@@ -14796,6 +15446,429 @@ export interface components {
     };
     RoleUpdate: {
       roleIds: string[];
+    };
+    /** @description One thing a rule does when an episode starts. */
+    RuleAction: {
+      type: string;
+    };
+    /** @description One rule's anomalies. */
+    RuleAnomalySummary: {
+      /** @description The tags of up to two open episodes, newest first. The rest number open minus this list's size. */
+      firstKeys: components["schemas"]["SubjectTag"][][];
+      /**
+       * Format: int32
+       * @description Episodes the rule's hourly notification limit held back, decided in the summary's range. Nobody is told about them.
+       */
+      heldBack: number;
+      /** @description True when open episodes of the rule, or episodes from the last hour of data, might not be recorded, whatever the summary's range. False means Grepr found no recent sign of missing episodes, not that the record is complete: the history's gaps list the earlier times when episodes might be missing. */
+      incomplete: boolean;
+      /**
+       * Format: int32
+       * @description Episodes selected for notification, decided in the summary's range. This is not a count of successful deliveries.
+       */
+      notified: number;
+      /**
+       * Format: int32
+       * @description Episodes of the rule that are open now, whatever the summary's range.
+       */
+      open: number;
+      /** @description The rule's name. */
+      rule: string;
+      /**
+       * Format: int32
+       * @description Used by the Grepr UI.
+       */
+      silent: number;
+      /**
+       * Format: int64
+       * @description Episodes of the rule that started in the summary's range, by data time, open or closed.
+       */
+      started: number;
+    };
+    /** @description Once per episode, sends the anomalous key's logs from a logs dataset to these destinations, from the lookback before the episode's start up to its start. For a rule that also sends its series raw, up to when raw sending is due to start. */
+    RuleBackfillLogsAction: Omit<
+      components["schemas"]["RuleAction"],
+      "type"
+    > & {
+      /** @description The logs dataset to read. Required. */
+      datasetId?: string;
+      /**
+       * Format: ISO-8601
+       * @description How long before the episode's start the backfill reads. Default 45 minutes.
+       * @default PT45M
+       * @example PT20.345S
+       */
+      lookback?: string;
+      /**
+       * @description The log sinks to send the backfilled logs to. Required.
+       * @default []
+       */
+      sinks?: components["schemas"]["Operation"][];
+      /**
+       * @description Optional: the logs field each identity tag key is under, where it differs from the metrics tag key, such as {"host": "hostname"}. Absent keys are used as they are, so a tag key that is not a field name needs an entry here, or a save refuses the rule.
+       * @default {}
+       */
+      tagKeys?: {
+        [key: string]: string;
+      };
+    } & {
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      type: RuleBackfillLogsActionType;
+    };
+    /** @description Once per episode, sends the anomalous key's raw metrics from the pipeline's data lake to its Datadog destinations, from the lookback before the start up to the episode's estimated end when Grepr requests the backfill, or to one minute after it when Grepr schedules raw sending for the episode, even if no raw points are sent. Distributions and cumulative counters are left out. */
+    RuleBackfillMetricsAction: Omit<
+      components["schemas"]["RuleAction"],
+      "type"
+    > & {
+      /** @description The pipeline's data lake. A metrics pipeline fills it for you. */
+      datasetId?: string;
+      /**
+       * Format: ISO-8601
+       * @description How long before the episode's start the backfill reads. Default 45 minutes. Datadog drops metric points over an hour old; a longer lookback only helps a metric with historical ingestion enabled.
+       * @default PT45M
+       * @example PT20.345S
+       */
+      lookback?: string;
+      /**
+       * @description The Datadog destinations to send to. A metrics pipeline fills them for you.
+       * @default []
+       */
+      sinks?: components["schemas"]["Operation"][];
+    } & {
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      type: RuleBackfillMetricsActionType;
+    };
+    /** @description While an episode is open, sends the anomalous key's series raw. By default the raw points replace their share of the rollups; deaggregation changes that. */
+    RuleDeaggregateAction: Omit<components["schemas"]["RuleAction"], "type"> & {
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      type: RuleDeaggregateActionType;
+    };
+    /** @description Notifies a notification target, such as Slack, PagerDuty, a webhook or email, when an episode starts, and when it ends if on includes end. A PagerDuty target always gets both, so that the incident it opens is resolved. */
+    RuleHookAction: Omit<components["schemas"]["RuleAction"], "type"> & {
+      /**
+       * @description The events sent: [start], or [start, end]. A PagerDuty target gets both either way.
+       * @default [
+       *       "start"
+       *     ]
+       */
+      on?: components["schemas"]["HookEvent"][];
+      /**
+       * @description The id of the notification target to send to.
+       * @example 2a9k1x
+       */
+      target: string;
+    } & {
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      type: RuleHookActionType;
+    };
+    /** @description What the rule is evaluated per: one to four tag keys, such as host. Each combination of their values is one key, with its own episodes. Required. */
+    RuleKey: {
+      /**
+       * @description Tag key → the only values the rule watches, at most 100 per key. A key not listed takes every value.
+       * @default {}
+       * @example {
+       *       "service": [
+       *         "checkout",
+       *         "search"
+       *       ]
+       *     }
+       */
+      only?: {
+        [key: string]: string[];
+      };
+      /**
+       * @description One to four tag keys, such as service or host.
+       * @default []
+       * @example [
+       *       "service"
+       *     ]
+       */
+      tags?: string[];
+    };
+    /** @description Used by the Grepr UI. */
+    RuleTestCounts: {
+      /**
+       * Format: int64
+       * @description Used by the Grepr UI.
+       */
+      episodes: number;
+      hourlyCap: components["schemas"]["RuleTestHourlyCap"];
+      /**
+       * Format: int64
+       * @description Used by the Grepr UI.
+       */
+      keysEvaluated: number;
+      /**
+       * Format: int64
+       * @description Used by the Grepr UI.
+       */
+      keysFired: number;
+      /**
+       * Format: int64
+       * @description Used by the Grepr UI.
+       */
+      windowsEvaluated: number;
+    };
+    /** @description Used by the Grepr UI. */
+    RuleTestEpisode: {
+      /**
+       * Format: date-time
+       * @description Used by the Grepr UI.
+       */
+      end: string;
+      /** @description Used by the Grepr UI. */
+      inputsAtFirstFiring: (number | null)[];
+      /** @description Used by the Grepr UI. */
+      key: {
+        [key: string]: string;
+      };
+      /**
+       * Format: date-time
+       * @description Used by the Grepr UI.
+       */
+      start: string;
+      /** @description Used by the Grepr UI. */
+      startedBeforeRange: boolean;
+      /** @description Used by the Grepr UI. */
+      stillOpen: boolean;
+      /**
+       * Format: int64
+       * @description Used by the Grepr UI.
+       */
+      windows: number;
+    };
+    RuleTestError: {
+      /** @description Used by the Grepr UI. */
+      code: string;
+      /** @description Used by the Grepr UI. */
+      details: components["schemas"]["RuleTestErrorDetail"][];
+      /** @description Used by the Grepr UI. */
+      message: string;
+      /**
+       * Format: int64
+       * @description Used by the Grepr UI.
+       */
+      retryAfterSeconds?: number;
+      suggestedRange?: components["schemas"]["RuleTestRangeRequest"];
+      /**
+       * Format: int64
+       * @description Used by the Grepr UI.
+       */
+      suggestedRangeSeconds?: number;
+    };
+    /** @description Used by the Grepr UI. */
+    RuleTestErrorDetail: {
+      /** @description Used by the Grepr UI. */
+      code: string;
+      /**
+       * Format: int64
+       * @description Used by the Grepr UI.
+       */
+      count?: number;
+      /** @description Used by the Grepr UI. */
+      input?: string;
+      /**
+       * Format: int64
+       * @description Used by the Grepr UI.
+       */
+      limit?: number;
+      /** @description Used by the Grepr UI. */
+      name?: string;
+      /** @description Used by the Grepr UI. */
+      text?: string;
+    };
+    /** @description Used by the Grepr UI. */
+    RuleTestHourlyCap: {
+      /**
+       * Format: date-time
+       * @description Used by the Grepr UI.
+       */
+      busiestHourStart?: string;
+      /**
+       * Format: int64
+       * @description Used by the Grepr UI.
+       */
+      busiestHourStarts: number;
+      /**
+       * Format: int32
+       * @description Used by the Grepr UI.
+       */
+      limit?: number;
+    };
+    /** @description Used by the Grepr UI. */
+    RuleTestInput: {
+      /** @description Used by the Grepr UI. */
+      displayName?: string;
+      /** @description Used by the Grepr UI. */
+      name: string;
+      /**
+       * Format: int64
+       * @description Used by the Grepr UI.
+       */
+      seriesMatched: number;
+      /** @description Used by the Grepr UI. */
+      unit?: string;
+    };
+    RuleTestLimits: {
+      /**
+       * Format: int64
+       * @description Used by the Grepr UI.
+       */
+      defaultRangeSeconds: number;
+      /**
+       * Format: int64
+       * @description Used by the Grepr UI.
+       */
+      endLagSeconds: number;
+      /**
+       * Format: int32
+       * @description Used by the Grepr UI.
+       */
+      maxEpisodes: number;
+      /**
+       * Format: int64
+       * @description Used by the Grepr UI.
+       */
+      maxRangeSeconds: number;
+      /**
+       * Format: int32
+       * @description Used by the Grepr UI.
+       */
+      pollIntervalMillis: number;
+      /**
+       * Format: date-time
+       * @description Used by the Grepr UI.
+       */
+      serverNow: string;
+    };
+    /** @description Used by the Grepr UI. */
+    RuleTestNote: {
+      /** @description Used by the Grepr UI. */
+      code: string;
+      /**
+       * Format: int64
+       * @description Used by the Grepr UI.
+       */
+      count?: number;
+      /** @description Used by the Grepr UI. */
+      group?: {
+        [key: string]: string;
+      };
+      /**
+       * Format: int64
+       * @description Used by the Grepr UI.
+       */
+      limit?: number;
+    };
+    /** @description Used by the Grepr UI. */
+    RuleTestRangeRequest: {
+      /**
+       * Format: int64
+       * @description Used by the Grepr UI.
+       */
+      durationSeconds?: number;
+      /**
+       * Format: date-time
+       * @description Used by the Grepr UI.
+       */
+      end?: string;
+      /**
+       * Format: date-time
+       * @description Used by the Grepr UI.
+       */
+      start?: string;
+    };
+    /** @description Used by the Grepr UI. */
+    RuleTestResult: {
+      counts: components["schemas"]["RuleTestCounts"];
+      /** @description Used by the Grepr UI. */
+      episodes: components["schemas"]["RuleTestEpisode"][];
+      /**
+       * Format: date-time
+       * @description Used by the Grepr UI.
+       */
+      incompleteFrom?: string;
+      /** @description Used by the Grepr UI. */
+      inputs: components["schemas"]["RuleTestInput"][];
+      /** @description Used by the Grepr UI. */
+      notes: components["schemas"]["RuleTestNote"][];
+      startsByBucket: components["schemas"]["RuleTestStartsByBucket"];
+    };
+    RuleTestRun: {
+      /** @description Used by the Grepr UI. */
+      datasetId: string;
+      /**
+       * Format: int64
+       * @description Used by the Grepr UI.
+       */
+      endLagSeconds: number;
+      error?: components["schemas"]["RuleTestError"];
+      /**
+       * Format: date-time
+       * @description Used by the Grepr UI.
+       */
+      finishedAt?: string;
+      /** @description Used by the Grepr UI. */
+      id: string;
+      readRange: components["schemas"]["RuleTestTimeRange"];
+      request: components["schemas"]["RuleTestRunRequest"];
+      result?: components["schemas"]["RuleTestResult"];
+      /**
+       * Format: date-time
+       * @description Used by the Grepr UI.
+       */
+      serverNow: string;
+      /** @description Used by the Grepr UI. */
+      sql: string;
+      /**
+       * Format: date-time
+       * @description Used by the Grepr UI.
+       */
+      startedAt: string;
+      /** @description Used by the Grepr UI. */
+      status: string;
+      testedRange: components["schemas"]["RuleTestTimeRange"];
+    };
+    RuleTestRunRequest: {
+      input: components["schemas"]["MetricsReducerTemplateInput"];
+      range: components["schemas"]["RuleTestRangeRequest"];
+      /** @description Used by the Grepr UI. */
+      ruleName: string;
+    };
+    /** @description Used by the Grepr UI. */
+    RuleTestStartsByBucket: {
+      /**
+       * Format: int64
+       * @description Used by the Grepr UI.
+       */
+      bucketSeconds: number;
+      /** @description Used by the Grepr UI. */
+      counts: number[];
+    };
+    /** @description Used by the Grepr UI. */
+    RuleTestTimeRange: {
+      /**
+       * Format: date-time
+       * @description Used by the Grepr UI.
+       */
+      end: string;
+      /**
+       * Format: date-time
+       * @description Used by the Grepr UI.
+       */
+      start: string;
     };
     /** @description The payload containing integration data. */
     S3DataWarehouse: {
@@ -15096,7 +16169,7 @@ export interface components {
     SketchOverride: {
       /**
        * Format: int32
-       * @description The most centroids each matched point's t-digest keeps: 0 keeps one for each bin of the sketch; otherwise any integer from 32 to 4096. Absent, the lake's own cap applies, and follows it when it changes.
+       * @description How much detail the lake keeps of each matched distribution: 32 to 4096, or 0 for the default. Absent, the lake's own setting.
        */
       maxCentroids?: number;
       /**
@@ -15829,8 +16902,8 @@ export interface components {
       type: SqlOperationType;
       /**
        * Format: ISO-8601
-       * @description Delay for watermark generation. Default is 5 seconds. Watermarks are used to track event time progress in streaming jobs. The watermark is usually the maximum event time seen by a processing task minus this delay. Watermarks are used to trigger time-based operations like windowing. This delay defines how far behind the system can be in processing events before it considers the event time to be 'late'. Late events would not be included in windowing operations that might have already been closed (ie where the data is already sent). This also means that the results of windowing operations will be delayed by this delay, as the system waits for the watermark to catch up. For more information, see the Flink documentation on watermarks.
-       * @default PT5S
+       * @description Delay for SQL watermark generation. Default is 15 seconds. SQL generates its own watermarks from event timestamps, independently of upstream watermarks. This allowance delays event-time finalization, such as closing a window, rather than forwarding every event. Events for a closed window can be dropped, and event-time joins can miss matches after their state expires. Increase this delay to tolerate more out-of-order events.
+       * @default PT15S
        * @example PT20.345S
        */
       watermarkDelay?: string;
@@ -16065,6 +17138,19 @@ export interface components {
        * @enum {string}
        */
       type: StructuredAnalyticsQueryType;
+    };
+    /** @description One tag of an episode's key and its value. */
+    SubjectTag: {
+      /**
+       * @description The tag's name, cut for display at 1,024 characters.
+       * @example pod
+       */
+      tag: string;
+      /**
+       * @description The tag's value, cut for display at 1,024 characters.
+       * @example web-1
+       */
+      value: string;
     };
     SumAttributesMergeStrategy: {
       /**
@@ -16463,6 +17549,64 @@ export interface components {
        * @example [{quantile: 0.99, samplingRate: 0.8, label: 'very_slow'}, {quantile: 0.95, samplingRate: 0.1, label: 'slow'}, {quantile: 0.5, samplingRate: 0.05, label: 'medium'}, {quantile: 0.0, samplingRate: 0.01, label: 'fast'}]
        */
       quantileSamplingTiers?: components["schemas"]["QuantileSamplingTier"][];
+    };
+    /** @description The delivery. */
+    TargetDelivery: {
+      /**
+       * Format: int32
+       * @description How many attempts are recorded across all messages of this delivery.
+       */
+      attempts?: number;
+      /**
+       * @description What the event reports.
+       * @enum {string}
+       */
+      eventType?: TargetDeliveryEventType;
+      /**
+       * Format: date-time
+       * @description When the delivery finished, absent while it is pending.
+       */
+      finishedAt?: string;
+      /**
+       * Format: int64
+       * @description The delivery's id, for its attempts.
+       */
+      id?: number;
+      /**
+       * @description The episode's key, the text an anomaly episode's key filter matches: each tag as 'tag:value' in the rule's key order, joined by ', '. Absent for a test.
+       * @example pod:web-1, region:eu
+       */
+      key?: string;
+      /**
+       * Format: int32
+       * @description The receiver's status at the last attempt, when it gave one.
+       */
+      lastStatus?: number;
+      /**
+       * Format: int32
+       * @description How many attempts are recorded for the message the delivery stands at, such as the episode's end; above 1 when that message was retried, and 0 when the latest attempt was for another message or there is none.
+       */
+      messageAttempts?: number;
+      /** @description The pipeline whose rule made the event, to find its episode: the pipeline's anomaly history filtered by rule and key. Absent for a test. */
+      pipelineId?: string;
+      /** @description Why the delivery failed or wasn't sent, when it didn't succeed. */
+      reason?: string;
+      /** @description The rule the event is of; absent for a test. */
+      rule?: string;
+      /**
+       * @description Where the delivery stands.
+       * @enum {string}
+       */
+      state?: TargetDeliveryState;
+      /** @description The tag values the episode is about; absent for a test. */
+      subject?: {
+        [key: string]: string;
+      };
+      /**
+       * Format: date-time
+       * @description The delivery's last activity: when it was created, its status changed or an attempt was recorded.
+       */
+      time?: string;
     };
     /** @description Team and role assignment */
     TeamAssignment: {
@@ -18574,10 +19718,15 @@ export type SchemaAnnualSaasPreCommitmentSummary =
   components["schemas"]["AnnualSaasPreCommitmentSummary"];
 export type SchemaAnomalyActions = components["schemas"]["AnomalyActions"];
 export type SchemaAnomalyConfig = components["schemas"]["AnomalyConfig"];
+export type SchemaAnomalyEpisode = components["schemas"]["AnomalyEpisode"];
+export type SchemaAnomalyGap = components["schemas"]["AnomalyGap"];
+export type SchemaAnomalyHistoryPage =
+  components["schemas"]["AnomalyHistoryPage"];
 export type SchemaAnomalyLogsBackfill =
   components["schemas"]["AnomalyLogsBackfill"];
 export type SchemaAnomalyMetricsBackfill =
   components["schemas"]["AnomalyMetricsBackfill"];
+export type SchemaAnomalySummary = components["schemas"]["AnomalySummary"];
 export type SchemaAnthropic = components["schemas"]["Anthropic"];
 export type SchemaAny = components["schemas"]["Any"];
 export type SchemaApiKey = components["schemas"]["ApiKey"];
@@ -18723,6 +19872,10 @@ export type SchemaDatasetEstimationConfig =
   components["schemas"]["DatasetEstimationConfig"];
 export type SchemaDatasetRead = components["schemas"]["DatasetRead"];
 export type SchemaDatasetUpdate = components["schemas"]["DatasetUpdate"];
+export type SchemaDeaggregation = components["schemas"]["Deaggregation"];
+export type SchemaDeliveriesPage = components["schemas"]["DeliveriesPage"];
+export type SchemaDeliveryAttempt = components["schemas"]["DeliveryAttempt"];
+export type SchemaDeliveryDetail = components["schemas"]["DeliveryDetail"];
 export type SchemaDiscardingSink = components["schemas"]["DiscardingSink"];
 export type SchemaDropNode = components["schemas"]["DropNode"];
 export type SchemaDropRule = components["schemas"]["DropRule"];
@@ -18733,6 +19886,8 @@ export type SchemaEditIssueCommentRequest =
 export type SchemaEffectivePartitionField =
   components["schemas"]["EffectivePartitionField"];
 export type SchemaEntityRef = components["schemas"]["EntityRef"];
+export type SchemaEpisodeNotification =
+  components["schemas"]["EpisodeNotification"];
 export type SchemaErrorDetails = components["schemas"]["ErrorDetails"];
 export type SchemaEstimationDatasetSummary =
   components["schemas"]["EstimationDatasetSummary"];
@@ -18878,6 +20033,8 @@ export type SchemaItemsCollectionInvestigationSummary =
   components["schemas"]["ItemsCollectionInvestigationSummary"];
 export type SchemaItemsCollectionLogEvent =
   components["schemas"]["ItemsCollectionLogEvent"];
+export type SchemaItemsCollectionNotificationTarget =
+  components["schemas"]["ItemsCollectionNotificationTarget"];
 export type SchemaItemsCollectionReadAnthropic =
   components["schemas"]["ItemsCollectionReadAnthropic"];
 export type SchemaItemsCollectionReadDataWarehouse =
@@ -18948,6 +20105,7 @@ export type SchemaKeyMapView = components["schemas"]["KeyMapView"];
 export type SchemaKeyMapWriteResult =
   components["schemas"]["KeyMapWriteResult"];
 export type SchemaKeyView = components["schemas"]["KeyView"];
+export type SchemaLastDelivery = components["schemas"]["LastDelivery"];
 export type SchemaLatestReadingStrategy =
   components["schemas"]["LatestReadingStrategy"];
 export type SchemaLinkMemoryRequest =
@@ -19036,6 +20194,7 @@ export type SchemaMetricEventPredicate =
   components["schemas"]["MetricEventPredicate"];
 export type SchemaMetricKeysResponse =
   components["schemas"]["MetricKeysResponse"];
+export type SchemaMetricName = components["schemas"]["MetricName"];
 export type SchemaMetricNameFilter = components["schemas"]["MetricNameFilter"];
 export type SchemaMetricReducer = components["schemas"]["MetricReducer"];
 export type SchemaMetricRename = components["schemas"]["MetricRename"];
@@ -19073,6 +20232,12 @@ export type SchemaNewRelicLogSink = components["schemas"]["NewRelicLogSink"];
 export type SchemaNewRelicQueryPredicate =
   components["schemas"]["NewRelicQueryPredicate"];
 export type SchemaNotQueryNode = components["schemas"]["NotQueryNode"];
+export type SchemaNotificationTarget =
+  components["schemas"]["NotificationTarget"];
+export type SchemaNotificationTargetUse =
+  components["schemas"]["NotificationTargetUse"];
+export type SchemaNotificationTargetWrite =
+  components["schemas"]["NotificationTargetWrite"];
 export type SchemaNrqlQueryPredicate =
   components["schemas"]["NrqlQueryPredicate"];
 export type SchemaObjectMetricsPassthrough =
@@ -19207,6 +20372,8 @@ export type SchemaReducerLogsQuerySource =
   components["schemas"]["ReducerLogsQuerySource"];
 export type SchemaRemoveKeyAttributeAction =
   components["schemas"]["RemoveKeyAttributeAction"];
+export type SchemaRemovedAnomalyRules =
+  components["schemas"]["RemovedAnomalyRules"];
 export type SchemaRenameChatRequest =
   components["schemas"]["RenameChatRequest"];
 export type SchemaResetImpactEstimationResponse =
@@ -19218,6 +20385,37 @@ export type SchemaResumeInvestigationRequest =
 export type SchemaRole = components["schemas"]["Role"];
 export type SchemaRoleIds = components["schemas"]["RoleIds"];
 export type SchemaRoleUpdate = components["schemas"]["RoleUpdate"];
+export type SchemaRuleAction = components["schemas"]["RuleAction"];
+export type SchemaRuleAnomalySummary =
+  components["schemas"]["RuleAnomalySummary"];
+export type SchemaRuleBackfillLogsAction =
+  components["schemas"]["RuleBackfillLogsAction"];
+export type SchemaRuleBackfillMetricsAction =
+  components["schemas"]["RuleBackfillMetricsAction"];
+export type SchemaRuleDeaggregateAction =
+  components["schemas"]["RuleDeaggregateAction"];
+export type SchemaRuleHookAction = components["schemas"]["RuleHookAction"];
+export type SchemaRuleKey = components["schemas"]["RuleKey"];
+export type SchemaRuleTestCounts = components["schemas"]["RuleTestCounts"];
+export type SchemaRuleTestEpisode = components["schemas"]["RuleTestEpisode"];
+export type SchemaRuleTestError = components["schemas"]["RuleTestError"];
+export type SchemaRuleTestErrorDetail =
+  components["schemas"]["RuleTestErrorDetail"];
+export type SchemaRuleTestHourlyCap =
+  components["schemas"]["RuleTestHourlyCap"];
+export type SchemaRuleTestInput = components["schemas"]["RuleTestInput"];
+export type SchemaRuleTestLimits = components["schemas"]["RuleTestLimits"];
+export type SchemaRuleTestNote = components["schemas"]["RuleTestNote"];
+export type SchemaRuleTestRangeRequest =
+  components["schemas"]["RuleTestRangeRequest"];
+export type SchemaRuleTestResult = components["schemas"]["RuleTestResult"];
+export type SchemaRuleTestRun = components["schemas"]["RuleTestRun"];
+export type SchemaRuleTestRunRequest =
+  components["schemas"]["RuleTestRunRequest"];
+export type SchemaRuleTestStartsByBucket =
+  components["schemas"]["RuleTestStartsByBucket"];
+export type SchemaRuleTestTimeRange =
+  components["schemas"]["RuleTestTimeRange"];
 export type SchemaS3DataWarehouse = components["schemas"]["S3DataWarehouse"];
 export type SchemaS3LogsFileSource = components["schemas"]["S3LogsFileSource"];
 export type SchemaS3VectorIndex = components["schemas"]["S3VectorIndex"];
@@ -19332,6 +20530,7 @@ export type SchemaStreamFormatAny = components["schemas"]["StreamFormatAny"];
 export type SchemaStringData = components["schemas"]["StringData"];
 export type SchemaStructuredAnalyticsQuery =
   components["schemas"]["StructuredAnalyticsQuery"];
+export type SchemaSubjectTag = components["schemas"]["SubjectTag"];
 export type SchemaSumAttributesMergeStrategy =
   components["schemas"]["SumAttributesMergeStrategy"];
 export type SchemaSumo = components["schemas"]["Sumo"];
@@ -19357,6 +20556,7 @@ export type SchemaTagWithComparatorNode =
   components["schemas"]["TagWithComparatorNode"];
 export type SchemaTailSamplingConfig =
   components["schemas"]["TailSamplingConfig"];
+export type SchemaTargetDelivery = components["schemas"]["TargetDelivery"];
 export type SchemaTeamAssignment = components["schemas"]["TeamAssignment"];
 export type SchemaTemplate = components["schemas"]["Template"];
 export type SchemaTemplateAndInputs =
@@ -21867,7 +23067,7 @@ export interface operations {
   getMetricKeys: {
     parameters: {
       query?: {
-        /** @description The metrics whose tag keys to read, at most 50. */
+        /** @description Used by the Grepr UI. */
         metric?: string[];
       };
       header?: never;
@@ -32242,7 +33442,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description No logs backfill has this id. */
+      /** @description No logs or metrics backfill has this id. */
       404: {
         headers: {
           [name: string]: unknown;
@@ -32455,6 +33655,209 @@ export interface operations {
       };
     };
   };
+  getRuleTestLimits: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The limits. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RuleTestLimits"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Metrics pipelines are not enabled for the organization. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RuleTestError"];
+        };
+      };
+    };
+  };
+  startRuleTest: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** @description The test to run. */
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["RuleTestRunRequest"];
+      };
+    };
+    responses: {
+      /** @description The run has started. */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RuleTestRun"];
+        };
+      };
+      /** @description The test was refused; the error code says why. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RuleTestError"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Metrics pipelines are not enabled for the organization. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RuleTestError"];
+        };
+      };
+      /** @description The pipeline's lake dataset does not exist. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RuleTestError"];
+        };
+      };
+      /** @description Too many tests are running. Try again later. */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RuleTestError"];
+        };
+      };
+      /** @description The test couldn't start. Try again later. */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  getRuleTest: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The run. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RuleTestRun"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Metrics pipelines are not enabled for the organization. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RuleTestError"];
+        };
+      };
+      /** @description The run does not exist, has expired, or belongs to another organization. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RuleTestError"];
+        };
+      };
+    };
+  };
+  cancelRuleTest: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The cancellation request was acknowledged. */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Metrics pipelines are not enabled for the organization. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RuleTestError"];
+        };
+      };
+      /** @description The run does not exist, has expired, or belongs to another organization. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RuleTestError"];
+        };
+      };
+    };
+  };
   query: {
     parameters: {
       query?: never;
@@ -32546,6 +33949,296 @@ export interface operations {
         content: {
           "text/plain; version=0.0.4; charset=utf-8": unknown;
         };
+      };
+    };
+  };
+  listNotificationTargets: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Targets retrieved successfully */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ItemsCollectionNotificationTarget"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  createNotificationTarget: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["NotificationTargetWrite"];
+      };
+    };
+    responses: {
+      /** @description Target created successfully */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["NotificationTarget"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description A target with this name already exists. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  testUnsavedNotificationTarget: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["NotificationTargetWrite"];
+      };
+    };
+    responses: {
+      /** @description The test's attempt, whether or not it succeeded */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DeliveryAttempt"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  getNotificationTarget: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Target retrieved successfully */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["NotificationTarget"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  updateNotificationTarget: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["NotificationTargetWrite"];
+      };
+    };
+    responses: {
+      /** @description Target updated successfully */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["NotificationTarget"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description A target with this name already exists. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  deleteNotificationTarget: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Target deleted */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description A saved pipeline's rules still send to the target. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  listNotificationTargetDeliveries: {
+    parameters: {
+      query?: {
+        cursor?: string;
+        limit?: number;
+      };
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Deliveries retrieved successfully */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DeliveriesPage"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  getNotificationTargetDelivery: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        deliveryId: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Delivery retrieved successfully */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DeliveryDetail"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  testNotificationTarget: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The test's attempt, whether or not it succeeded */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DeliveryAttempt"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };
@@ -32835,6 +34528,134 @@ export interface operations {
       };
       /** @description The pipeline changed while the request was being verified */
       409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  history: {
+    parameters: {
+      query?: {
+        /** @description 'open' lists every episode open now and ignores the range; 'all' (the default) lists the episodes that started in the range. */
+        state?: string;
+        /** @description The start of the range of episode starts, an ISO instant; an episode that started at this instant is in the range. Defaults to 30 days before 'to'. */
+        from?: string;
+        /** @description The end of the range of episode starts, an ISO instant; an episode that started at this instant is in the range. Defaults to the later of now and the furthest data time the pipeline has reported. */
+        to?: string;
+        /** @description Keep only these rules. Repeat the parameter for several. The gaps listed are then these rules' and those that could affect any rule. */
+        rule?: string[];
+        /** @description Keep only episodes whose key contains this text, case-sensitive, such as 'pod:web-1'. */
+        key?: string;
+        /** @description The previous page's nextCursor. */
+        cursor?: string;
+        /** @description The most episodes to return: 50 by default, 1 to 200. */
+        limit?: number;
+      };
+      header?: never;
+      path: {
+        /**
+         * @description Pipeline ID
+         * @example pipe-prod-1
+         */
+        pipelineId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Episodes retrieved successfully */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AnomalyHistoryPage"];
+        };
+      };
+      /** @description The range is reversed or longer than 30 days, measured from 'from' to 'to' whatever the server's clock says (exactly 30 days is taken, and so is a range of one instant), the state is neither 'open' nor 'all', or the cursor is not one this call gave, the limit is outside 1 to 200, or a filter contains a NUL character. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Forbidden - The caller may not view the pipeline. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Not Found - Pipeline not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  summary: {
+    parameters: {
+      query?: {
+        /** @description The start of the range the started, held back and notified counts cover, an ISO instant; a decision made at this instant is counted. Defaults to 24 hours before 'to'. Episode starts at this instant are also counted, in data time. */
+        from?: string;
+        /** @description The end of the range, an ISO instant; a decision made at this instant is not counted, so ranges that follow one another count each decision once. Episode starts at this instant are also excluded, in data time. Defaults to the server's clock now. */
+        to?: string;
+      };
+      header?: never;
+      path: {
+        /**
+         * @description Pipeline ID
+         * @example pipe-prod-1
+         */
+        pipelineId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Summary retrieved successfully */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AnomalySummary"];
+        };
+      };
+      /** @description The range is empty or reversed, or its default start cannot be represented. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Forbidden - The caller may not view the pipeline. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Not Found - Pipeline not found. */
+      404: {
         headers: {
           [name: string]: unknown;
         };
@@ -35211,6 +37032,34 @@ export enum DatasetTable {
   spans_dedup = "spans_dedup",
   events_raw = "events_raw",
 }
+export enum DeliveryAttemptChannel {
+  http = "http",
+  email = "email",
+}
+export enum DeliveryAttemptErrorClass {
+  policy = "policy",
+  dns = "dns",
+  refused = "refused",
+  timeout = "timeout",
+  tls = "tls",
+  protocol = "protocol",
+  other = "other",
+  unavailable = "unavailable",
+  abandoned = "abandoned",
+  rate_limited = "rate_limited",
+}
+export enum DeliveryAttemptMessage {
+  started = "started",
+  ended = "ended",
+  fired_and_ended = "fired_and_ended",
+  firing_again = "firing_again",
+}
+export enum DeliveryAttemptOutcome {
+  delivered = "delivered",
+  retry = "retry",
+  given_up = "given_up",
+  dropped = "dropped",
+}
 export enum DiscardingSinkType {
   discarding_sink = "discarding-sink",
 }
@@ -35284,6 +37133,10 @@ type WithRequired<T, K extends keyof T> = T & {
 };
 export enum GroupByRuleType {
   group_by = "group-by",
+}
+export enum HookEvent {
+  start = "start",
+  end = "end",
 }
 export enum HumanMemoryEditRootCauseConfidence {
   CONFIRMED = "CONFIRMED",
@@ -35362,6 +37215,11 @@ export enum JobActionRuleType {
 }
 export enum JsonLogProcessorType {
   json_log_processor = "json-log-processor",
+}
+export enum LastDeliveryState {
+  never = "never",
+  sent = "sent",
+  failing = "failing",
 }
 export enum LogAttributesRemapperType {
   log_attributes_remapper = "log-attributes-remapper",
@@ -35471,6 +37329,14 @@ export enum MetricDataType {
 export enum MetricEventPredicateType {
   metric_predicate = "metric-predicate",
 }
+export enum MetricNameType {
+  gauge = "gauge",
+  counter = "counter",
+  cumulative = "cumulative",
+  rate = "rate",
+  distribution = "distribution",
+  mixed = "mixed",
+}
 export enum MetricReducerType {
   metric_reducer = "metric-reducer",
 }
@@ -35527,6 +37393,12 @@ export enum NewRelicQueryPredicateType {
 }
 export enum NotQueryNodeType {
   not_query_node = "not-query-node",
+}
+export enum NotificationTargetType {
+  WEBHOOK = "WEBHOOK",
+  SLACK = "SLACK",
+  PAGERDUTY = "PAGERDUTY",
+  EMAIL = "EMAIL",
 }
 export enum NrqlQueryPredicateType {
   nrql_query = "nrql-query",
@@ -35703,6 +37575,18 @@ export enum ResourceFilterResourceType {
   BILLING = "BILLING",
   ISSUE = "ISSUE",
 }
+export enum RuleBackfillLogsActionType {
+  backfillLogs = "backfillLogs",
+}
+export enum RuleBackfillMetricsActionType {
+  backfillMetrics = "backfillMetrics",
+}
+export enum RuleDeaggregateActionType {
+  deaggregate = "deaggregate",
+}
+export enum RuleHookActionType {
+  hook = "hook",
+}
 export enum S3LogsFileSourceType {
   s3_file_source = "s3-file-source",
 }
@@ -35877,6 +37761,17 @@ export enum TagWildcardNodeType {
 }
 export enum TagWithComparatorNodeType {
   tag_comparator_node = "tag-comparator-node",
+}
+export enum TargetDeliveryEventType {
+  start = "start",
+  end = "end",
+  test = "test",
+}
+export enum TargetDeliveryState {
+  pending = "pending",
+  delivered = "delivered",
+  given_up = "given_up",
+  dropped = "dropped",
 }
 export enum TeamAssignmentRole {
   LEADER = "LEADER",
@@ -36178,3 +38073,8 @@ export interface DecisionLimits {
 }
 
 export const DECISION_LIMITS: DecisionLimits = {"maxGuidanceChars":4000,"minSkipThreshold":0.5,"defaultSkipThreshold":0.95};
+
+/** Anomaly rule evaluation defaults and limits from AnomalyConfig. */
+export const DEFAULT_NEW_KEY_DELAY_SECONDS = 0;
+export const DEFAULT_REQUIRE_FULL_WINDOW = false;
+export const MAX_NEW_KEY_DELAY_SECONDS = 86400;

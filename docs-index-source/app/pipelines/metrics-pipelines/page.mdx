@@ -8,19 +8,17 @@ import { HiddenFAQ } from '@/components/HiddenFAQ'
 
 A _metrics pipeline_ reduces the number of metric points that your agents send to your observability platform. Your agents send their metrics to a Grepr integration instead of to the platform. The pipeline drops the metrics you don't need, rolls the rest up to one point per series per time rollup, and can combine the series of many hosts or containers into one series per group, such as one series per environment. It then sends the reduced metrics to your platform. Optionally, the pipeline also keeps every raw point it receives in a Grepr data lake, where you can explore and query the full-resolution data.
 
-This page describes how a metrics pipeline works, how to create one in the Grepr UI, how to monitor and change it, and how to configure it with the Grepr API or Terraform. Each supported vendor has its own section, which describes how to send its agents' metrics to Grepr and how the pipeline works with its source and destinations. To learn how to choose what the pipeline does with each metric, see [_](/pipelines/metrics-pipelines/reducer).
+To choose what the pipeline does with each metric, see [_](/pipelines/metrics-pipelines/reducer). To watch your metrics for anomalies, see [_](/pipelines/metrics-pipelines/anomaly-rules).
 
 ## How a metrics pipeline reduces metrics [#how-it-works]
 
-An agent reports each metric as one or more _series_. A series is a metric name together with its tags, such as `system.cpu.user` with `host:web-1` and `env:prod`. The agent sends a new _point_ for each series at its _report interval_, such as every 15 seconds.
-
-Some agents also report the tags of the host they run on, such as the host's environment, apart from the host's series. The source attaches these _host tags_ to each of the host's series. When a series and its host both have a tag with the same key, the series' own tag applies.
+An agent reports each metric as one or more _series_. A series is a metric name together with its tags, such as `system.cpu.user` with `host:web-1` and `env:prod`. The agent sends a new _point_ for each series at its _report interval_, such as every 15 seconds. Some agents also report their host's tags, such as the host's environment, apart from the series. The pipeline attaches these _host tags_ to each of the host's series. When a series and its host both have a tag with the same key, the series' own tag applies.
 
 A metrics pipeline has four parts:
 
 - The _source_ is the integration that your agents send metrics to.
 - The optional _lake_ is a dataset that keeps every raw point from the source, before any reduction.
-- The _reducer_ decides what happens to each series. It drops some metrics, sends some as they arrive, and rolls the others up. Rolling up in time sends one point per series per _time rollup_, the period that each rolled-up point covers, such as one point per minute instead of four. An _across-objects rollup_ combines the series of many hosts, containers, or pods into one series per group, such as one series per environment.
+- The _reducer_ decides what happens to each series. It drops some metrics, sends some as they arrive, and rolls the others up. Rolling up in time sends one point per series per _time rollup_, such as one point per minute instead of four. An _across-objects rollup_ combines the series of many hosts, containers, or pods into one series per group, such as one series per environment.
 - The _destinations_ are the integrations that receive the reduced metrics.
 
 ```mermaid
@@ -33,8 +31,6 @@ flowchart LR
 
 ## Supported sources and destinations [#supported-integrations]
 
-A metrics pipeline reads metrics from one source integration, and sends the reduced metrics to its destinations. The following table lists the supported vendors. Each vendor's section on this page describes how to set up its agents, and how the pipeline works with its source and destinations.
-
 | Vendor | Source | Destinations |
 |---|---|---|
 | [Datadog](#datadog) | Datadog Agents, through a Grepr Datadog integration | Datadog, through the source's integration |
@@ -43,11 +39,11 @@ A metrics pipeline reads metrics from one source integration, and sends the redu
 
 ### Step 1: Send your agents' metrics to Grepr
 
-Create a Grepr integration for your vendor, and configure your agents to send their metrics to the integration. To set up your vendor's agents, see the vendor's section on this page, listed in [_](#supported-integrations).
+Create a Grepr integration for your vendor, and configure your agents to send their metrics to the integration. See your vendor's section on this page, listed in [_](#supported-integrations).
 
 ### Step 2: Create the pipeline
 
-To create the pipeline, on the **Pipelines** page, click **Create Pipeline**, select **Metrics Pipeline** as the pipeline type, enter a name, and click **Create**.
+On the **Pipelines** page, click **Create Pipeline**, select **Metrics Pipeline** as the pipeline type, enter a name, and click **Create**.
 
 ![The Create Pipeline dialog with Metrics Pipeline selected as the pipeline type.](/images/pipelines/metrics-pipelines/create-pipeline.png)
 
@@ -55,108 +51,69 @@ To create the pipeline, on the **Pipelines** page, click **Create Pipeline**, se
 
 Click **Source** in the left pane and select the integration that your agents send metrics to.
 
-The following settings of the source are optional:
+To rename metrics before the rest of the pipeline reads them, add renames under **Rename metrics**. A plain metric name matches exactly. A name that starts with `r/` is an [RE2 regular expression](https://github.com/google/re2/wiki/Syntax) that matches the whole metric name, and the new name can insert its groups with `$1` or `${name}`. For example, `r/app\.(web|api)\.count` renamed to `app.$1.total` renames `app.web.count` to `app.web.total`. A metric takes the first rename that matches it. Saving a change to the renames restarts the pipeline.
 
-- **Identifying keys** are the tags that tell series apart, in addition to the tags each series carries. A host tag that's listed here becomes part of the identity of each of the host's series, so series that differ in its value stay apart, such as in an **Across objects** rollup, and a change in its value starts a new series. Enter exact keys or globs with `*`. The default depends on the source's vendor. The reducer's **Group By** and **Objects** keys are always identifying, so you don't need to list them here. To learn more about these keys, see [_](/pipelines/metrics-pipelines/reducer#across-objects).
-- **Rename metrics** renames a metric before any other step of the pipeline reads it, so the reducer, the lake, and the destinations all see the new name. Each rename has a metric name and a new name. A plain metric name matches exactly. A name that starts with `r/` is an [RE2 regular expression](https://github.com/google/re2/wiki/Syntax) that matches the whole metric name, and the new name can insert its groups with `$1` or `${name}`. For example, `r/app\.(web|api)\.count` renamed to `app.$1.total` renames `app.web.count` to `app.web.total` and `app.api.count` to `app.api.total`. A metric takes the first rename that matches it. Saving a change to the renames restarts the pipeline.
-
-Below these settings, the source shows the settings of its vendor. To learn about them, see the vendor's section on this page.
+Most pipelines don't need the settings under **Advanced**. **Identifying keys** lists the host tags that tell series apart, in addition to each series' own tags and the **Group By** and **Objects** tags of each **Across objects** card, which always tell series apart. The default depends on the vendor. The vendor's own settings follow. To learn more about them, see the vendor's section on this page.
 
 ### Step 4: Keep raw points in the data lake [#lake]
 
-To keep every raw point that the source accepts, click **Lake** in the left pane and select a dataset. The lake stores each point before the reducer processes it, including the points of metrics that the reducer drops, and with your renames applied. The source doesn't accept malformed points, points stamped more than 10 minutes after the source receives them, or the other points that its vendor's section names. For each point of a distribution metric, the lake keeps the number of values the point summarizes, their sum, average, minimum, and maximum. Under **Distribution storage**, choose what else it keeps: nothing, the point's p50, p90, p95, and p99, or its distribution as a t-digest, which you can cap under **T-digest cap**. A lake you add starts on the percentiles. See [Store distribution metrics in less space](/grepr-platform/data-lake#distribution-sketch-cap). To store chosen metrics another way, add overrides by metric name under **Storage by metric**. See [Store chosen metrics another way](/grepr-platform/data-lake#storage-by-metric). To keep no lake, select **None**. To learn more about the Grepr data lake, see [_](/grepr-platform/data-lake).
+To keep every raw point that the source accepts, click **Lake** in the left pane and select a dataset. The lake keeps points before the reducer processes them, including the points of metrics that the reducer drops. Anomaly backfills and **Test on history** read the lake. To choose how the lake stores distribution metrics, see [Store distribution metrics in less space](/grepr-platform/data-lake#distribution-sketch-cap). To keep no lake, select **None**.
 
 ### Step 5: Configure the reducer [#reducer]
 
-Click **Reducer** in the left pane to choose what the pipeline does with each metric. A new pipeline rolls up every metric in time, to one point per series per minute. To drop metrics, keep some raw, or combine series across hosts or containers, see [_](/pipelines/metrics-pipelines/reducer).
+Click **Reducer** in the left pane to choose what the pipeline does with each metric. A new pipeline rolls up every metric in time, to one point per series per minute. See [_](/pipelines/metrics-pipelines/reducer).
 
 ### Step 6: Choose the destinations [#destinations]
 
-Click **Destinations** in the left pane and select the integration that receives the reduced metrics. Which integrations can be destinations depends on the source's vendor, as the vendor's section on this page describes.
+Click **Destinations** in the left pane and select the integration that receives the reduced metrics.
 
 ### Step 7: Create the pipeline
 
-Click **Create Pipeline**. Grepr deploys the pipeline, and the pipeline starts reading the metrics that your agents send to the source integration.
+Click **Create Pipeline**, then **Confirm**. Grepr deploys the pipeline, and the pipeline starts reading the metrics that your agents send to the source integration.
+
+## Detect and investigate anomalies [#detect]
+
+Use the **Rules** step to watch metrics by tags, and to choose whether an anomaly sends notifications, sends raw metrics, or starts backfills. See [_](/pipelines/metrics-pipelines/anomaly-rules).
 
 ## Monitor a metrics pipeline [#monitor]
 
-The pipeline's **Overview** step shows how much the reducer reduces your metrics over the selected time range, counted in points, series, and objects. Each reduction is how many times fewer the reducer sends than it receives, such as 33× fewer, or how many times more, such as 1.5× more. **In** breaks down what the reducer receives by what happens to it, and **Out** breaks down what the reducer sends by where it comes from. Points are totals over the range, shown per second. Each series or objects bar is the count over the 10 minutes before it, and the **In** and **Out** numbers and the reduction are the range's averages.
+The pipeline's **Overview** step shows how much the reducer reduces your metrics over the selected time range, counted in points, series, and objects. Each reduction is how many times fewer the reducer sends than it receives, such as 33× fewer. **In** breaks down what the reducer receives by what happens to it, and **Out** breaks down what it sends.
 
 ![The Overview step of a metrics pipeline: the points dropped at the source and the lake's rate, then the Points, Series, and Objects reductions, each with its In and Out charts by part.](/images/pipelines/metrics-pipelines/overview-step.png)
 
-### Points [#monitor-points]
+When the pipeline has anomaly rules, a line at the top of the **Overview** step says how many episodes are firing now. See [_](/pipelines/metrics-pipelines/anomalies).
 
-Points are counted per second:
+Each chart's parts follow the cards of the Reducer step. To see what a part counts, hover over the help icon beside its chart.
 
-- **Across objects**: In, the points that an **Across objects** card combines, or that only anomaly rules read. Out, the points of the combined series: one for each function of each combined series in each time rollup.
-- **Rolled up in time**: In, the points that a **Roll up in time** card or **Everything else** adds to their own series' time rollup, on time or within the time rollup's late acceptance window. Out, the rolled-up points: one for each function of each series in each time rollup.
-- **Passed through**: the points that a **Keep raw** card or **Pass through** sends as they arrive, and the points of the new series that the reducer sends raw instead of rolling them up when its memory is short.
-- **Raw for anomalies**: In, the points of an anomalous object that the reducer sends as they arrive instead of what would happen to them otherwise. Out, every point that the reducer sends as it arrived because its object is anomalous, including the copies it sends of points that it also rolls up.
-- **Dropped**: the points that a **Drop** card removes, or that an **Across objects** card takes when **Send combined metrics** is off.
-- **Late**: the points that the reducer doesn't send because they arrived after their time rollup's late acceptance window ended, or later than the pipeline allows. See [_](#late-points).
-- **Re-sent**: the points of time rollups that the reducer sent again because late points changed them.
+Series and objects are counted over the 10 minutes before each bar, so after the pipeline restarts, they climb back within 10 minutes. An object is one value of the reducer's **Objects** keys, such as one container.
 
-### Series [#monitor-series]
+The following figures appear beside the charts:
 
-Series are counted over the last 10 minutes:
+- **Dropped at the source**: points the pipeline drops before the reducer, such as points from a new host while the pipeline waits for its metadata, and malformed points.
+- **Lake**: the rate of raw points that the lake writes.
+- **Delayed rollups**: part of the pipeline got points in the last five minutes but can't close time rollups yet, so its rollups might go out late. It can show briefly after the pipeline starts or restarts.
+- **Late points**: **Rollup closed** counts the points that arrived after their time rollup closed, and **Too old to send** counts the points later than the pipeline accepts. The reducer sends neither. **Re-sent for late points** counts the rolled-up points sent again because late points changed them. See [_](#late-points).
+- **Pipeline lag**: how far the slowest part of the pipeline trails real time. The reducer sends a time rollup about this long after it ends.
 
-- **Across objects**: In, the series that an **Across objects** card combines, or that only anomaly rules read. Out, the combined series: one for each metric, group, other tags, and function.
-- **Rolled up in time**: In, the series that a **Roll up in time** card or **Everything else** rolls up, each on its own. Out, one series for each function of each series rolled up.
-- **Sent raw**: the series sent as they arrive by a **Keep raw** card or **Pass through**, and the new series that the reducer sends raw instead of rolling them up when its memory is short.
-- **Raw for anomalies**: the series of anomalous objects that the reducer sends raw. Such a series also counts under the part for its card, so the parts of **In** can add up to more than the series the reducer holds.
-- **Dropped**: the series that a **Drop** card removes, or that an **Across objects** card takes when **Send combined metrics** is off.
-
-### Objects [#monitor-objects]
-
-An object is one value of the reducer's **Objects** keys, such as one host. A series that is missing an **Objects** tag belongs to no object. Objects are counted over the last 10 minutes, and an object counts under the first of these that applies:
-
-- **Kept as themselves**: the objects that have at least one series going out with its own tags: rolled up in time, sent raw, or sent raw for an anomaly.
-- **Only across objects**: the other objects that have at least one series going into an **Across objects** card or only to anomaly rules.
-- **All series dropped**: the objects whose series are all dropped.
-
-**In** counts all three. **Out** counts the objects kept as themselves, and **Groups**: the groups that the **Across objects** cards send, one for each value of their **Group By** keys.
-
-After the pipeline restarts or rescales, the series and objects counts drop, and climb back within 10 minutes as their points arrive.
-
-### Other figures [#monitor-other]
-
-- **Dropped at the source**: the points that the pipeline drops before the reducer: points from new hosts while the source waits for their metadata, points stamped in the future, and malformed points.
-- **Stalled workers**: the reducer's workers that receive points but can't close time rollups yet, so they send no rolled-up points.
-- **Lake**: the rate of raw points that the lake writes, before the reducer.
-- **Time rollup closed**: the late points that arrived after their time rollup's late acceptance window ended, or after a configuration change closed their time rollup. The reducer doesn't send them.
-- **Too old to accept**: the late points that arrived later than the pipeline allows, such as after an **Across objects** card's time rollup closed. The reducer doesn't send them.
-- **Re-sent for late points**: the points sent again because late points that arrived within the late acceptance window changed them.
-- **Delay behind real time**: how far the reducer's clock trails real time, on its slowest worker. The reducer sends a time rollup about this long after it ends.
 ## Explore and query the raw points [#query]
 
 When the pipeline keeps raw points in a lake, you can read them at full resolution:
 
-- To aggregate and chart a dataset's metrics, or explore the series it holds, use Metrics Explorer. See [_](/queries/metrics-explorer).
+- To aggregate and chart a dataset's metrics, use Metrics Explorer. See [_](/queries/metrics-explorer).
 - To query the points or their series with SQL, add a **Metric points** or **Metric series** table on the SQL page. See [_](/queries/sql).
 - To send raw points from the lake to your observability platform, backfill them from Metrics Explorer. See [_](/queries/metrics-explorer#backfill).
 
 ## Change a running pipeline [#change-pipeline]
 
-To change a pipeline, edit its steps and click **Apply Changes**.
-
-A change to the reducer's cards, its time rollup, or its per-metric functions over time applies to the running pipeline without a restart, when the pipeline has no **Across objects** card and no anomaly rules, both before and after the change. Some of the source's vendor settings also apply without a restart, as the vendor's section on this page describes, and so do the lake's **Distribution storage**, **T-digest cap**, and **Storage by metric**. Any other change restarts the pipeline.
+To change a pipeline, edit its steps and click **Apply Changes**, then **Apply**. Changes to the reducer's cards, its time rollup, and its per-metric functions over time apply without a restart when the pipeline has no **Across objects** card and no anomaly rules, both before and after the change. The lake's storage settings, and the source settings that say so, also apply without a restart. Any other change restarts the pipeline.
 
 ## How a metrics pipeline handles late points [#late-points]
 
-The reducer sends each time rollup 15 seconds after it ends, by default. A point that arrives after its time rollup was sent is _late_. Each time rollup has a _late acceptance window_: the period after the time rollup ends during which the reducer still accepts late points for it. The window lasts the longer of 30 seconds and ten times the time rollup's length, so with one-minute time rollups, it lasts ten minutes:
-
-- A late point that arrives within its time rollup's late acceptance window updates the time rollup, and the reducer sends the update at most every 15 seconds by default. For a count, rate, or gauge, the update is the time rollup's whole value. For a distribution, the update contains only the late points.
-- A point that arrives after its time rollup's late acceptance window ends isn't sent to your destinations. If the pipeline has a lake, the lake still keeps it.
-
-A metric that a **Keep raw** card or **Pass through** takes isn't rolled up in time: the reducer sends each of its points when the point arrives. The reducer doesn't send a raw point more than 1 hour behind the pipeline's progress through your metrics, and raising a destination's limit doesn't change this. If the pipeline has a lake, the lake still keeps the point.
-
-Each destination also has a limit on how old a point it still sends, measured when the point goes out, so the limit matters when the pipeline runs behind real time. The limit depends on the destination's vendor, and it also limits the time rollup, because the reducer's last update of a time rollup must go out within it. To learn about a vendor's limit and how to raise it, see the vendor's section on this page.
-
-The **Overview** step shows the share of late points.
+The reducer sends each time rollup shortly after it ends. A point that arrives after that is _late_. A late point still updates its time rollup within the time rollup's _late acceptance window_, the longer of 60 seconds and ten times the time rollup's length, and the reducer sends the update. A point that arrives after the window isn't sent to your destinations, and neither is a raw point more than 1 hour behind the pipeline. Each destination also has a limit on how old a point it sends, as the vendor's section on this page describes. The lake keeps every late point. The **Overview** step shows the share of late points.
 
 ## Configure a metrics pipeline with the API or Terraform [#api]
 
-A metrics pipeline is a pipeline whose job graph has one vertex: a template operation of the built-in `metrics-reducer-job-graph-template` template. The vertex's `templateInputs.input` holds the pipeline's settings. To use the same settings with the Grepr API or the [Grepr Terraform provider](/admin/terraform-provider), create the pipeline in the Grepr UI first, then copy its job graph JSON: click **Jobs** in the menu bar, click the three-dot menu in the **Actions** column for your pipeline, and click **Edit JSON**.
+To use a pipeline's settings with the Grepr API or the [Grepr Terraform provider](/admin/terraform-provider), create the pipeline in the Grepr UI first, then copy its job graph JSON: click **Jobs** in the menu bar, click the three-dot menu in the **Actions** column for your pipeline, and click **Edit JSON**.
 
 The following example shows a pipeline that keeps raw points in a dataset, drops one metric family, and rolls up every other metric to one point per minute:
 
@@ -180,7 +137,6 @@ The following example shows a pipeline that keeps raw points in a dataset, drops
             }
           ],
           "datasetId": "<your-dataset-id>",
-          "sketchMode": "PERCENTILES",
           "granularity": "PT1M",
           "dropRules": [
             { "metricName": { "includes": ["app.debug.*"] } }
@@ -201,15 +157,10 @@ The following example shows a pipeline that keeps raw points in a dataset, drops
 ```
 
 - `<metrics-template-id>` is the ID of the built-in template named `metrics-reducer-job-graph-template`. To find it, [list your templates](/templates#list-templates).
-- `<your-integration-id>` is the ID of the source's integration, `<your-integration-type>` is its vendor's type, such as `datadog`, and `<your-dataset-id>` is the ID of the lake's dataset. If you copied the JSON from an existing pipeline, these fields are already set.
-- `sketchMode` sets what the lake keeps of each distribution point, as the Lake step's **Distribution storage** does. The example keeps percentiles, which a lake added in the editor starts on. Without it, the lake stores t-digests. See [Store distribution metrics in less space](/grepr-platform/data-lake#distribution-sketch-cap).
-- `sketchOverrides`, which the example leaves out, stores chosen metrics another way, as the Lake step's **Storage by metric** does. See [Store chosen metrics another way](/grepr-platform/data-lake#storage-by-metric).
-- Keep the vertex's `name` when you edit the pipeline. Grepr keeps the pipeline's open time rollups and its progress through your metrics under that name.
-- Each rule has a `name` that's unique among the rules, made of letters, digits, `_`, and `-`, up to 64 characters. Keep a rule's name when you edit the rule: a `group-by` rule keeps its open time rollups under its name, so renaming a rule is the same as removing it and adding another.
+- `<your-integration-id>` and `<your-integration-type>` are the source's integration and its vendor's type, such as `datadog`, and `<your-dataset-id>` is the lake's dataset. JSON copied from an existing pipeline already has them.
+- Keep the vertex's `name` and each rule's `name` when you edit the pipeline: renaming either is the same as removing it and adding another.
 
-Each card on the Reducer step is an entry in `dropRules` or a rule in `rules`, in column order, and **Everything else** set to **Roll up in time** is the last rule, a `time-rollup` rule of `*`. A rule's `type` is `passthrough` for **Keep raw**, `time-rollup` for **Roll up in time**, or `group-by` for **Across objects**.
-
-To set how old a point a destination still sends, measured when the point goes out, set the sink's `maxLateData`, such as `"PT6H"`. Each vendor's destinations have their own default and minimum, and the value must be at least eleven times the pipeline's longest time rollup plus 5 minutes, where a time rollup is the reducer's `granularity` or a rule's `window`, so a longer time rollup needs a longer limit. A late acceptance window lasts at most 2 hours, so a time rollup is at most 12 minutes long whatever the limit. A pipeline whose time rollups don't fit is refused when it's saved. To send each time rollup sooner after it ends, set `lateMetrics.softLateDeadline`, such as `"PT5S"`. It must be longer than zero and shorter than 30 seconds, and it also sets how often the reducer re-sends a time rollup that late points change. For every field, see the [`MetricsReducerTemplateInput` schema](/apis/api-spec#schema/MetricsReducerTemplateInput).
+Each card on the Reducer step is an entry in `dropRules` or a rule in `rules`, in column order. A rule's `type` is `passthrough` for **Keep raw**, `time-rollup` for **Roll up in time**, or `group-by` for **Across objects**. To raise a destination's limit on how old a point it sends, set the sink's `maxLateData`, such as `"PT6H"`. For every field, see the [`MetricsReducerTemplateInput` schema](/apis/api-spec#schema/MetricsReducerTemplateInput).
 
 ## Datadog [#datadog]
 
@@ -219,49 +170,35 @@ A metrics pipeline reads the metrics that Datadog Agents send to a Grepr Datadog
 
 Create a Datadog integration, and configure your Datadog Agents to send their metrics to the integration's ingest URL. See [_](/integrations/datadog#send-metrics).
 
-The pipeline reads metric series from the agent's v2 series API, and the agent's distribution metrics. For how Grepr sends the Datadog Agent's distribution metrics and service checks to Datadog, see [_](/integrations/datadog#distribution-metrics) and [_](/integrations/datadog#checks-and-events).
-
-A Datadog Agent reports each series every 15 seconds by default. The reducer's estimates of each card's reduction use this report interval. For **Across objects** cards, use a time rollup of 15 seconds or longer. See [_](/pipelines/metrics-pipelines/reducer#across-objects).
-
-A Datadog source also doesn't accept the copies of a payload that an agent sends again within an hour, or the points of a new host while the source waits for the host's metadata.
+A Datadog Agent reports each series every 15 seconds by default, so use a time rollup of 15 seconds or longer for **Across objects** cards. The pipeline drops the copies of a payload that an agent sends again within an hour.
 
 ### Distribution metrics in Datadog [#datadog-distributions]
 
-The Datadog Agent sends its distribution metrics as sketches. A rollup card merges the sketches of each time rollup into one sketch, which goes out under the metric's own name, whatever the card's functions and the metric's per-metric settings. An **Across objects** card merges the sketches of a group's objects in the same way. A **Keep raw** card or **Pass through** sends each sketch as it arrives.
+A rollup card merges each time rollup's distribution sketches into one sketch, under the metric's own name. Datadog computes the same count, minimum, maximum, and percentiles from a merged sketch as from the raw sketches, except that values spanning more than about 27 orders of magnitude can raise the lowest percentiles.
 
-A merged sketch keeps every bin of the sketches it merges, up to 4,096 bins, the most that a Datadog Agent's sketch holds. Within that bound, the count and the percentiles that Datadog computes from a merged sketch equal those of the raw sketches. Values that span more bins, about 27 orders of magnitude, have their lowest bins combined, which can raise the lowest percentiles. Either way, the count, minimum, and maximum match the raw sketches', and the sum and average match theirs to rounding.
-
-If your Datadog contract uses Metric Name pricing, Datadog multiplies a distribution's datapoint volume by five, or by ten when the metric's percentile aggregations are turned on. Tag configuration and indexing rules can reduce the indexed volume. See [Metric Name pricing](https://docs.datadoghq.com/account_management/billing/metric_name_pricing/) in the Datadog documentation. A time rollup that late points update sends one more sketch for each update, and a sketch too large for one Datadog request goes out in parts, each of which counts as a point. See [_](#datadog-late).
-
-If an agent also sends its distribution metrics to Datadog directly, as with dual shipping, Datadog counts and bills them twice. See [_](/integrations/datadog#distribution-metrics).
+If your Datadog contract uses Metric Name pricing, Datadog multiplies a distribution's datapoint volume by five, or by ten when its percentile aggregations are turned on. See [Metric Name pricing](https://docs.datadoghq.com/account_management/billing/metric_name_pricing/) in the Datadog documentation. Each update that late points make to a time rollup sends one more sketch, and a sketch too large for one Datadog request goes out in parts, each counted as a point. If an agent also sends its distributions to Datadog directly, Datadog counts and bills them twice. See [_](/integrations/datadog#distribution-metrics).
 
 ### Host tags and host metadata [#datadog-host-tags]
 
-A Datadog Agent reports its host's tags, such as `env` or `kube_node`, in the host's metadata rather than on each series, and the source attaches them to each of the host's series as host tags. The default identifying key of a Datadog source is `env`.
-
-For each host whose own series the pipeline sends, a Datadog destination also receives the host's metadata, so Datadog shows the host and its tags as the agent reported them. When none of a host's series reaches Datadog as the host's own, because the pipeline drops them or combines them across hosts, Datadog doesn't receive the host's metadata.
+The pipeline attaches a host's tags, such as `env` or `kube_node`, to each of its series. The default identifying key of a Datadog source is `env`. When the pipeline sends a host's own series, Datadog also receives the host's metadata. When none of a host's series reaches Datadog as the host's own, because the pipeline drops them or combines them across hosts, Datadog doesn't receive the host's metadata.
 
 ### Wait for a new host's metadata [#datadog-host-wait]
 
-On the **Source** step, **Wait for a new host's metadata** sets how long the pipeline waits for a new host's Datadog Agent to send the host's metadata, which carries the host's tags. Until the metadata arrives, or until the wait ends, the pipeline drops the host's points, so neither Datadog nor the lake receives them. After the wait, the pipeline processes the host's points without its host tags until the metadata arrives. A new agent sends its metadata when it starts, and the default wait is 10 minutes. To process a new host's points immediately, select **Don't wait**. Until the metadata arrives, filters and rules on a host tag don't match those points.
+On the **Source** step, under **Advanced**, **Wait for a new host's metadata** sets how long the pipeline waits for a new host's metadata, which carries the host's tags. While it waits, the pipeline drops the host's points, so neither Datadog nor the lake receives them. After the wait, the pipeline sends the host's points without its host tags until the metadata arrives. The default is 10 minutes, and a new agent sends its metadata when it starts. To keep every point instead, select **Don't wait**: until the metadata arrives, filters and rules on a host tag don't match the host's points. A change applies within 20 seconds, without a restart.
 
-![The Source step of a Datadog source, with the Identifying keys, Rename metrics, and Wait for a new host's metadata settings.](/images/pipelines/metrics-pipelines/source-step.png)
-
-A saved change to this setting applies within 20 seconds, without a restart. On the **Overview** step, the share of points dropped at the source includes the points dropped while their host waits for its metadata.
+![The Source step of a Datadog source, with the Rename metrics setting, and the Identifying keys and Wait for a new host's metadata settings under Advanced.](/images/pipelines/metrics-pipelines/source-step.png)
 
 ### Across-objects rollups in Datadog [#datadog-cohorts]
 
-When `host` is an **Objects** key of the reducer, as it is by default, Grepr also sends Datadog a virtual host for each group, named for the group, such as `cohort_env-prod_<hash>`. The combined series, your containers' series among them, appear under that host in Datadog and not under your hosts. To learn how the reducer names a group, see [_](/pipelines/metrics-pipelines/reducer#across-objects).
+When `host` is an **Objects** key of the reducer, as it is by default, Grepr sends Datadog a virtual host for each group, named for the group, such as `cohort_env-prod_<hash>`. The combined series appear under that host in Datadog and not under your hosts. A combined series keeps the host tags that every host combined into it shares, so a container's combined series keeps its host's tags, such as `kube_node`. See [_](/pipelines/metrics-pipelines/reducer#across-objects).
 
-Each combined series carries, as its own tags, the host tags whose key has the same values on every host combined into it when Grepr first sends its window. A container runs on one host, so the combined series of a container keeps that host's tags, such as `kube_node`, and you can filter and group the container's metrics by them in Datadog. A series combined from several hosts keeps only the host tags that all of those hosts share. When the hosts in a series change from one window to the next, so that the tags they share change, Datadog shows the series under each set of tags as a separate series. When the series, or the tags that the Datadog sink adds to every series, already have a tag with the same key, Grepr doesn't add that host tag to the series. The virtual host carries the host tags that all of its combined series share, and Datadog shows them on each of those series, also on a series that has its own tag with the same key.
-
-The Datadog Agent sends its Live Containers and Live Processes data to Datadog directly and not to Grepr, so the pipeline doesn't change it.
+The Datadog Agent sends its Live Containers and Live Processes data to Datadog directly, so the pipeline doesn't change it.
 
 ### Late points in Datadog [#datadog-late]
 
-For a count, rate, or gauge, Datadog keeps the last value it receives for a series and timestamp, so a time rollup's update replaces its earlier value. For a distribution, Datadog adds each sketch it receives to the time rollup's earlier sketches. Either way, a time rollup in Datadog includes every point that reached the reducer before the time rollup's late acceptance window ended.
+For a count, rate, or gauge, a time rollup's update replaces its earlier value in Datadog. For a distribution, Datadog adds each update to the time rollup's earlier sketches.
 
-A Datadog destination doesn't send a point more than 55 minutes old when the point goes out, because Datadog accepts points up to 1 hour old only. With this limit, a time rollup is at most 4 minutes long. If your metrics have Datadog's historical metrics ingestion turned on, you can raise the limit with the sink's `maxLateData`. A longer limit allows time rollups of up to 12 minutes, and lets a pipeline that runs more than 55 minutes behind real time still send its points. The default and minimum of a Datadog sink's `maxLateData` is 55 minutes. See [_](#api).
+A Datadog destination doesn't send a point more than 55 minutes old, because Datadog accepts points up to 1 hour old only. With this limit, a time rollup is at most 4 minutes long. If your metrics have Datadog's historical metrics ingestion turned on, raise the limit with the sink's `maxLateData`, which allows time rollups of up to 12 minutes. See [_](#api).
 
 ### Datadog limitations [#datadog-limits]
 
@@ -289,11 +226,11 @@ A Datadog destination doesn't send a point more than 55 minutes old when the poi
     },
     {
       q: "What happens to metric points that arrive late?",
-      a: "Each time rollup has a late acceptance window, the period after it ends during which the reducer still accepts late points for it: the longer of 30 seconds and ten times the time rollup's length. A late point that arrives within the window updates its time rollup, and the reducer sends the update: the time rollup's whole value for a count, rate, or gauge, and only the late points for a distribution. A point that arrives after the window isn't sent to your destinations. If the pipeline has a lake, the lake still keeps it."
+      a: "A late point still updates its time rollup within the time rollup's late acceptance window, the longer of 60 seconds and ten times the time rollup's length, and the reducer sends the update. A point that arrives after the window isn't sent to your destinations. If the pipeline has a lake, the lake still keeps it."
     },
     {
       q: "Does changing a metrics pipeline restart it?",
-      a: "A change to the reducer's cards, time rollup, or per-metric functions over time applies without a restart when the pipeline has no Across objects card and no anomaly rules, both before and after the change. Some of the source's vendor settings, and the lake's distribution storage, t-digest cap, and overrides by metric, also apply without a restart. Any other change restarts the pipeline."
+      a: "Changes to the reducer's cards, time rollup, and per-metric functions over time apply without a restart when the pipeline has no Across objects card and no anomaly rules, both before and after the change. The lake's storage settings, and the source settings that say so, also apply without a restart. Any other change restarts the pipeline."
     }
   ]}
 />

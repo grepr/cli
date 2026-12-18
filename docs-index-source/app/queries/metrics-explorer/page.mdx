@@ -31,7 +31,8 @@ A new analysis is the average of each named metric's points per minute, with one
 
 An analysis's expressions read these fields of each point:
 
-- `event_timestamp`, the point's time
+- `event_timestamp`, the point's time, or the start of its interval for a delta counter, delta up-down counter, or rate that arrived with an interval
+- `interval_nanos`, that interval in nanoseconds, null for every other point
 - `metric_value`, the point's value, which for a distribution is the sum of the values the point summarizes
 - `metric_name`, `metric_type`, and `unit`, the point's metric
 - `tags`, the series' tags, as a map from each tag key to its values, such as `tags['host'][1]` for the first `host` value

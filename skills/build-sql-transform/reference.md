@@ -48,7 +48,7 @@ existing hand-authored chain in the slot.
 | `inputs` | — | Map of table name → data type. The table name is what you write `FROM`. On this template it is always `{"logs": "LOG_EVENT"}` (the only supported type). |
 | `statements` | yes | Non-empty, ordered list of `sql_view` / `sql_output`. |
 | `availableDatasets` | — | **Leave `[]`.** Dataset-table registration throws `UnsupportedOperationException` at execution today — it is not usable. |
-| `watermarkDelay` | — | Lateness window for time ops. Default `PT5S`, **max `PT10M`** (sub-second precision is dropped — set whole seconds). |
+| `watermarkDelay` | — | Lateness window for time ops. Default `PT15S`, **max `PT10M`** (sub-second precision is dropped — set whole seconds). |
 | `globalStateTtl` | — | Idle-state retention for aggregations/joins. Default `PT2M`. |
 
 ### Statements
@@ -156,7 +156,7 @@ SQL runs continuously over an unbounded stream, not a batch:
   (or `proctime()`) and group by `window_start, window_end, …`. See
   `logs-to-metric.md`.
 - **`watermarkDelay`** = how long to wait for late events before closing a window
-  (default `PT5S`). Larger = more late events captured, more latency.
+  (default `PT15S`). Larger = more late events captured, more latency.
 - **`globalStateTtl`** (default `PT2M`) caps idle keyed state; raise it if keys
   recur on a longer cycle.
 - **Filter early** (put `WHERE` before expensive `REGEXP_*`), avoid `SELECT *`

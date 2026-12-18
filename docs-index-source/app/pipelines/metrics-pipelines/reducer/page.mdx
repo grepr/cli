@@ -83,11 +83,13 @@ A **Roll up in time** card also takes a series that is missing an **Objects** ta
 
 A metric that an **Across objects** card takes is combined across _objects_, such as hosts or containers, within each _group_, such as each environment. Series that differ only in their **Objects** tags become one series, and the reducer sends one point per time rollup for it. Series that differ in another of their own tags, or in a host tag listed in the source's **Identifying keys**, stay separate. Other host tags don't keep series apart: the combined series carries such a tag only when every series combined in the time rollup has the same value for it when the reducer first sends the time rollup. A re-sent time rollup keeps the tags of its first send.
 
-The **Across objects** column's settings apply to every card in the column:
+The **Across objects** column's settings apply to every card in the column. To view or change them, select the gear next to **Across objects**, and then select **Save**:
 
-- **Objects** lists the tag keys that identify one object, such as `host` or `container_id`. The default is `host`. A series must have every **Objects** tag to be combined, so each key you add narrows what the column takes. For example, with `host` and `container_id`, the column combines the series of containers, and host-level series, which have no `container_id` tag, go on to the next card or to **Everything else**. Below the field, the column suggests common keys of your source's vendor.
+- **Objects** lists the tag keys that identify one object, such as `host` or `container_id`. The default is `host`. A series must have every **Objects** tag to be combined, so each key you add narrows what the column takes. For example, with `host` and `container_id`, the column combines the series of containers, and host-level series, which have no `container_id` tag, go on to the next card or to **Everything else**. Below the field, the dialog suggests common keys of your source's vendor.
 - **Group By** lists the tag keys whose values the reducer keeps apart, such as `env`. The default is `env`. With no keys, every object is in one group. A key can't be both an **Objects** key and a **Group By** key.
-- **Send combined metrics** is on by default. Turn it off to drop the metrics that the column's cards take instead of combining them, such as when the cards only choose the metrics of each object for your anomaly rules. Anomaly rules still read these metrics, and while an object is anomalous, its metrics that the cards take go to your destinations uncombined, up to the end of the anomaly. In JSON, this setting is `cohortOutputs`. A change to it restarts the pipeline.
+- **Send combined metrics** is on by default. When you turn it off, the reducer suppresses the combined output of the column's cards. Anomaly rules can still read matching series. To send the firing key's eligible series to your destinations uncombined during an episode, keep the rule's [**Send raw** action](/pipelines/metrics-pipelines/anomaly-rules#raw). In JSON, this setting is `cohortOutputs`. A change to it restarts the pipeline.
+
+An **Objects** or **Group By** key reads only values that identify the series, and takes all of them from the closest level that sets the tag: the series' own before its source's. A value that only describes the series isn't read by a key.
 
 The reducer first rolls up each object's series over the time rollup, with the metric's default function over time, and then combines the objects of a group. By default, it combines them with the sum for a count and the average for a rate or a gauge, and it merges the distributions of a distribution metric. A card's functions choose how the reducer combines the objects' counts, rates, and gauges. To send other values, see [_](#functions).
 
@@ -150,20 +152,22 @@ The board shows rules in its column order only: Keep raw, then Roll up in time, 
 
 ## Backfill an anomalous object's metrics and logs [#anomaly-backfill]
 
-When one of the reducer's anomaly rules flags an object as anomalous, such as a host, the pipeline can backfill the object's metrics, its logs, or both, from the period before the anomaly started. You then have the object's full-resolution data for the time that led up to the anomaly.
+When an [anomaly rule](/pipelines/metrics-pipelines/anomaly-rules) flags an object, such as a container, it can backfill the object's metrics, logs, or both from the lake, so you can see the time leading up to the anomaly in your platform.
 
-To turn on a backfill, in the **Reducer** step under **Anomaly actions**, turn on the metrics or logs backfill.
+A backfill requires every **Objects** tag of the reducer under the rule's **For each**. The default **Objects** tag is `host`. A metrics backfill also requires a metrics lake and a Datadog destination. To save a logs backfill, you need write permission on each of its log destinations' integrations. See [_](/grepr-platform/permissions).
 
-![The Anomaly actions section of the Reducer step, with the metrics backfill and the logs backfill on, and the logs backfill's dataset, tag key, and log sink set.](/images/pipelines/metrics-pipelines/reducer-anomaly-actions.png)
+To add a backfill, in **Rules**, open your rule, click **Edit**, and under **Then** click **Add action**. Choose **Backfill metrics** or **Backfill logs**, and select how far before the episode to start under **Look back**. The default is 45 minutes. For a logs backfill, choose your logs dataset and at least one log destination. If a **For each** tag has another name in your logs, map it, such as `kube:pod` to `@kube.pod`. Click **Add**, then **Update rule**, and [save the pipeline changes](/pipelines/metrics-pipelines/anomaly-rules#save).
 
-A backfill has the following effects:
+### What a backfill sends [#backfill-coverage]
 
-- A backfill starts 5 minutes after the pipeline flags the anomaly, and reads the look back before the anomaly's start. It runs as a backfill job tagged with the pipeline, the rule, and the object.
-- By default, at most 20 anomalies per pipeline per hour start backfills.
-- The backfilled points land beside the rolled-up points the pipeline already sent for that period, so a sum over that period counts both. Datadog accepts points older than its historical ingestion window only for a metric with Historical Metrics Ingestion turned on.
-- To save a logs backfill, you need write permission on each of its log sinks' integrations. See [_](/grepr-platform/permissions).
-- The metrics backfill leaves out distributions and cumulative metrics.
-- A backfill is best effort. To backfill a period again, use Metrics Explorer. See [_](/queries/metrics-explorer#backfill).
+- A metrics backfill sends the object's metrics from **Look back** before the episode to the episode's estimated end when Grepr requests the backfill, or to one minute after it when Grepr schedules raw sending for the episode, even if no raw points are sent. It leaves out distributions and cumulative metrics, and it can include metrics that a **Drop** card keeps out of your live output.
+- A logs backfill sends the object's logs from **Look back** before the episode up to the episode's start. When the rule also sends the object's series raw, it continues up to when raw sending is due to start, even if no raw point goes out.
+- A backfill's range is set when Grepr requests it: an episode that lasts longer doesn't extend it. A backfill sends only what the lake holds when the backfill runs. To send a period again later, use Metrics Explorer. See [_](/queries/metrics-explorer#backfill).
+- Datadog accepts points more than one hour old only when you turn on Historical Metrics Ingestion for the metric. See [Historical Metrics Ingestion](https://docs.datadoghq.com/metrics/custom_metrics/historical_metrics/).
+- Backfilled metrics have the same names, tags, and times as the metrics your pipeline sent live, so in Datadog a backfilled point can replace a rolled-up point of the same time. To keep them apart, choose **Add a suffix** under **Rules** > **Settings**, such as `.raw`: backfilled metrics use it too. A query that sums the suffixed and the rolled-up metrics together counts the backfilled period twice. See [_](/pipelines/metrics-pipelines/anomaly-rules#raw).
+- When a tag has a long list of values, a logs backfill might also send logs of other objects that share some of those values.
+
+Grepr limits the backfills each pipeline starts per hour. See [_](/pipelines/metrics-pipelines/anomaly-rules#limits).
 
 <HiddenFAQ
   faqs={[

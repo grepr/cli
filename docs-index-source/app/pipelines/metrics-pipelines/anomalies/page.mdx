@@ -1,0 +1,65 @@
+---
+description: See which keys the anomaly rules of a Grepr metrics pipeline are firing for now, review the episodes they found, and check each episode's notification targets.
+---
+
+# Review the anomalies your rules found
+
+An _episode_ is the period when an [anomaly rule](/pipelines/metrics-pipelines/anomaly-rules) flags one key as anomalous. The key shows the values of the rule's **For each** tags, such as `container_id:example-1, environment:staging`.
+
+The **Anomalies** step of a saved pipeline lists the episodes that Grepr recorded. It appears in the left pane after **Rules**, with a red count while any episode is open.
+
+## Find out what is firing now [#firing-now]
+
+Click **Anomalies** in the left pane, and select **Firing now**. The table lists every open episode, newest first:
+
+- **Rule** is the rule that fired. Click it to open the rule's page.
+- **Key** is the key that fired. Click it to open the key's metrics in the [Metrics Explorer](/queries/metrics-explorer), over the episode plus a margin on each side of 5 minutes or a quarter of the episode's length, whichever is longer. See [_](#key-metrics).
+- **Value at start** is the value of each of the rule's inputs when the episode started. If the rule's notification limit held the episode back at first, it's the value at the first firing that Grepr reported, which can be later. For a rule with several inputs, each value is named as the condition reads it, such as `cpu.val`. A dash (`—`) means the values weren't recorded for the episode, for example because the rule's inputs changed after it started.
+- **Since** is when the episode started.
+- **Last recorded firing** is the key's last firing that Grepr recorded.
+- **Estimated end** is when the episode ends if the key doesn't fire again. It can trail the key's latest firings by a minute or two, and by more while the pipeline is behind.
+
+To narrow the table, choose rules under **Rule**, or type part of a key under **Key**, such as `pod:web-1`. The key filter matches every key that contains the text, so `pod:web-1` also matches `pod:web-10`. The table refreshes every 30 seconds.
+
+## Review past episodes [#history]
+
+Select **All episodes** to list every episode that started in the range under **Range**, newest first. The default range is the last 24 hours. While the pipeline is behind, the range ends at the pipeline's latest data time instead of now, and that time shows after **Range**. An episode that started later can appear under **Firing now** before it appears here. Besides **Rule**, **Key**, and **Value at start**, the table shows:
+
+- **Started** and **Length**. For an open episode, **Length** is how long it had lasted when the list was read, such as `12 min so far`. While the pipeline is behind, it stops at the time shown after **Range**.
+- **Ended** is when the episode ended, or `Open`. If you delete a pipeline or remove its **Reducer** step, its open episodes stay open and no end notification is sent. Resolve any open PagerDuty incident yourself.
+- **Notified** lists the episode's notification targets. See [_](#notified).
+
+To load older episodes, click **Show more**. **All episodes** doesn't refresh by itself: to read it again, change a filter or the range.
+
+## Open a key's metrics [#key-metrics]
+
+Click a key under **Firing now** or **All episodes** to open the Metrics Explorer on the pipeline's lake, with the metrics the rule reads, filtered to the key's tags:
+
+- The explorer shows the metrics the rule reads now. If the rule's inputs changed after the episode started, these might not be the ones it fired on.
+- If a tag can't be matched exactly, such as a very long value, the filter leaves it out, so other keys' series can appear too. Hover over the key to see whether this applies.
+- If the rule was removed, the explorer opens the key's series instead.
+- If the pipeline has no lake, the key isn't a link.
+
+## Check an episode's notifications [#notified]
+
+The **Notified** column shows each target with the event and where its delivery stands, such as `Episode start · delivered` or `Episode end · given up`. To read each attempt and the target's response, open the target under **Integrations** › **Notification targets**.
+
+- **Held back** means the rule had reached its hourly notification limit, so this episode notifies no one. To see the limit, click **Settings** on the **Rules** step.
+- **Nothing** means that no one was notified.
+- A deleted target's deliveries are deleted with it, so the column no longer lists it, and is empty if it was the
+  episode's only target.
+
+If your role can't read notification targets, the column counts the targets, such as `2 targets · 1 failed`, without naming them.
+
+## Check that the list is complete and current [#record]
+
+- A row with a warning icon in **All episodes** marks a time when episodes might be missing. To see why, hover over its help icon. Check these rows before you conclude that a key didn't fire.
+- A count that says **at least** means that more episodes might be firing than the count shows.
+- When the pipeline is stopped, its data is late, or its notifications are paused, a line above the table says so, with the time the list is current to, such as **as of 14:02**.
+
+## Open the episodes from another page [#links]
+
+- On the **Rules** step, click a rule's **Firing now** cell.
+- On a rule's page, click the episode counts under the title.
+- On the **Overview** step, click the number of episodes firing.
+- On a notification target's page, click a delivery's event to open the episodes of its rule and key.

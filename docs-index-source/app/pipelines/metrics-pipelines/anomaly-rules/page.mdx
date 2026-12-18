@@ -1,0 +1,146 @@
+---
+description: Create anomaly rules for a metrics pipeline, choose what each rule watches, and configure what happens when a rule fires.
+---
+
+# Configure anomaly rules
+
+Use an anomaly rule to detect unusual values in a [metrics pipeline](/pipelines/metrics-pipelines), like a Datadog monitor or a Prometheus alerting rule. For example, you can watch the maximum memory usage of each container, or compare each service's request rate with the rates in its environment. When a rule fires, it can send notifications, send the anomalous metrics raw, and backfill the data leading up to the anomaly.
+
+A _key_ is one combination of the tag values a rule watches, such as one container in one environment. An _episode_ is the period when a rule flags one key as anomalous.
+
+## Create or edit a rule [#edit]
+
+1. Open your metrics pipeline, go to **Rules**, and click **New rule**. Choose a suggestion, or build a rule of one of these kinds:
+   - **A value crosses a line** compares one measurement with a number you enter.
+   - **Unlike its group** compares a key's measurement with a statistic of its group. For example, it fires when a container's average CPU usage exceeds 1.5 times its environment's 90th percentile. To also require a minimum CPU usage, set a floor.
+   - **Write the expression** combines named inputs with comparisons, arithmetic, and Boolean operators.
+1. Enter a unique name of 1 to 64 letters, digits, underscores, or hyphens. Choose the tags to watch under **For each**, then set the measurement and comparison under **Fires when**.
+1. Set **Stays anomalous for**, and choose the actions under **Then**. A new rule sends its series raw while it's anomalous. For a rule that only notifies, remove that action. To record episodes only, leave **Then** empty.
+1. Click **Add rule**, then save the pipeline changes.
+
+To change a rule, open it from **Rules**, click **Edit**, then **Update rule**, and save the pipeline changes. A rule that uses settings the form doesn't offer, such as an input that applies more than one function, appears as **Custom**: to edit it, click **Edit in JSON**, or **Fix in JSON** when the rule has problems.
+
+To delete a rule, open its **More actions** menu, select **Delete**, and confirm. Then save the pipeline changes. The rule's past episodes stay listed under its name.
+
+### Save the pipeline changes [#save]
+
+- For an existing pipeline, click **Apply Changes**, then **Apply**. In the JSON editor, click **Review Changes**, then **Apply**.
+- For a new pipeline, click **Create Pipeline**, then **Confirm**.
+
+Saving rule changes restarts the pipeline. Most edits keep a rule's history and its open episodes. The following edits are different:
+
+- Changing the **For each** tags, or the tags that a group input shares, starts the rule's history over and closes its open episodes.
+- Renaming a rule is the same as deleting it and adding a new one.
+- After an edit that changes what a rule reads, such as its metric, filters, function, or window, the rule skips the time rollups it hadn't checked when the pipeline stopped, and checks again from its first whole window.
+
+## Choose what the rule watches [#series]
+
+Each input reads one metric, and optionally only the series with some tag values, set under **Filter by tags**, such as `region:west`. A rule reads its metrics even when the reducer drops them or keeps them raw.
+
+Use gauges, rates, or delta counters. A rule skips distributions. It skips cumulative counters by default, so send them as delta counters. A per-metric **Over time** function on a cumulative counter, such as **Latest**, makes rules compare its running total instead of its changes.
+
+Under **For each**, choose one to four tag keys. With `environment` and `container_id`, the rule watches each container in each environment separately. A series counts for a key only when it carries every **For each** tag. A group input needs only the tags it groups by. To watch only some values of a tag, such as two environments, use **Only some values**.
+
+### Compare a key with its group [#groups]
+
+A _group input_ measures a group of keys that share some of the **For each** tags. For example, with `environment` and `container_id` under **For each**, group by `environment` to compare each container with the containers in its environment. The group's measurement includes the container being compared. **Only some values** on a tag the group doesn't share, such as `container_id`, limits the containers the rule checks but not the group: the group's measurement still includes the other containers.
+
+## Set up calculations and conditions [#calculations]
+
+For each time rollup of the pipeline, the rule takes one value per series: the latest point of a gauge, the sum of a delta counter's points, or the average of a rate's points, or the metric's own **Over time** function when you set one on the Reducer step. The input's function then combines those values over the input's window, under **Over**.
+
+| Input function | Value used in the condition |
+| --- | --- |
+| **Sum** | The total of the values. |
+| **Average** | The mean of the values. |
+| **Min** and **Max** | The smallest and largest value. |
+| **Latest** | The most recent value. |
+| **Percentile** | The value at the chosen rank. |
+
+For **Percentile**, enter a rank from 0 to 100 in the form, such as `95`. In JSON, the rank is from 0 to 1, such as `0.95`. A percentile is an estimate: by default it aims to be within 1% of the exact value, and it can differ by more when the values are very spread out. To change the accuracy, use **Accuracy…**.
+
+In **Write the expression**, give each input a name, and use the chips under **In the condition** to insert its values. For example, to fire when errors exceed 5% of requests, name one input `errors` and another `requests`, set both to **Sum** over five minutes, and write the condition `requests.sum_5m > 0 AND errors.val > 0.05 * requests.sum_5m`.
+
+## Set the window and late data [#windows]
+
+The window under **Over** is a whole number of the pipeline's time rollups, of at least one minute, and at most both 30 minutes and 180 time rollups. The rule checks every time rollup, over the window that ends there, so with one-minute rollups and a five-minute window, each check reads the last five minutes.
+
+A new rule waits for one full window of data before it fires. The rule checks a time rollup when the pipeline's data reaches one minute past the rollup's end, so it checks later when the pipeline runs behind real time. A point that arrives after that check doesn't count for the rule, even when the reducer still sends it. Times shown for an episode are the times of the data, not when the rule fired.
+
+### Choose when a key is ready [#eligibility]
+
+Two settings under **Advanced** control when a key can fire:
+
+- **New-key delay**, like Datadog's new group delay, waits the number of seconds you set before a newly reporting key can fire. The wait starts over after all of the key's input windows are empty.
+- **Require a full window**, like Datadog's option of the same name, skips a check when an input has no data at the start of its window. For example, with one-minute rollups, each input needs data in the window's first minute. An open episode can end while checks are skipped.
+
+To check a rule against past data in the lake before you save the pipeline, click **Add rule** or **Update rule**, then use **Test on history** on the rule's page. It needs a metrics lake.
+
+## Set how long an anomaly lasts [#duration]
+
+When the condition is true, the rule fires, and the episode stays open for **Stays anomalous for** after the last firing, like Prometheus's `keep_firing_for`. Each new firing extends the episode. If the rule doesn't fire again in that time, the episode ends, and a later firing starts a new one. If you shorten the duration while an episode is open, that episode keeps its later end. With one-minute time rollups and the default late acceptance window, a rule that sends its series raw needs a duration longer than one minute. Another late acceptance window can make the minimum longer, two minutes or more. If the duration is too short, the error gives the minimum when you check the rule or save the pipeline.
+
+## Choose what happens during an episode [#actions]
+
+### Send the key's metrics at full granularity [#raw]
+
+**Send its series raw while it's anomalous** sends every series of the firing key at full granularity while the episode is open, instead of rolling it up, such as each 15-second point instead of one point per minute. It includes the key's series that the condition doesn't read, but not distributions or series that a **Drop** card removes. Raw sending can continue for one minute or more after the episode ends, and a short episode can end before any raw point goes out.
+
+By default, raw series keep their own names and tags, and the rollups leave the raw points out, except cumulative series such as counters, which stay in the rollups. To change this, go to **Rules** > **Settings**. Two choices there apply to every rule of the pipeline:
+
+- To keep counting the raw points in the rollups as well, choose **Still count it in the aggregates**. This needs a suffix, and a query over both the raw and the rolled-up metrics counts those points twice.
+- To send raw series under another name, choose **Add a suffix** and enter it with its separator, such as `.raw` to send `system.cpu.user` as `system.cpu.user.raw`. Metrics backfills use the suffix too. Pick a suffix that no other metric uses: in your platform, a point with the same name, tags, and time as a rolled-up point can replace it.
+
+### Backfill the lead-up [#backfill]
+
+A backfill sends the firing key's metrics or logs from the lake, from a time before the episode that you choose. See [_](/pipelines/metrics-pipelines/reducer#anomaly-backfill).
+
+### Send notifications [#notifications]
+
+Under **Then**, click **Add action**, select a notification type, and choose a target. With the **Edit integrations** permission, you can create a target there.
+
+| Action | What Grepr sends |
+| --- | --- |
+| **Notify Slack** | A message to the channel of the Slack incoming webhook. |
+| **Notify PagerDuty** | An incident trigger when the episode starts, and a resolve when it ends. |
+| **Send a webhook** | An HTTPS POST of the episode as JSON. |
+| **Send an email** | A message to up to 20 addresses. Every recipient sees the others' addresses. |
+
+Under **Send when**, choose the start only, or the start and the end. PagerDuty always gets both. A rule can notify up to 10 targets.
+
+A webhook receives JSON like the following start message. A retried message repeats its `id`, so deduplicate by it.
+
+```json
+{
+  "id": "<message-id>",
+  "event": "start",
+  "again": false,
+  "pipeline": "prod-metrics",
+  "rule": "high-cpu",
+  "subject": { "host": "web-1" },
+  "start": "2026-12-15T12:05:00Z",
+  "inputs": { "cpu.val": 93.4 },
+  "condition": "cpu.val > 90",
+  "link": "<link to the rule in the Grepr UI>"
+}
+```
+
+- `event` is `start`, `end`, or `test`. A test message has only `id`, `event`, and `text`.
+- `inputs` holds each input's value at the first firing Grepr reported for the episode, which can be later than its start, named as the condition reads it, such as `cpu.val` or `cpu.p95` for an input with an alias. It can be missing, for example when the rule's inputs changed after the episode started.
+- `end` is in an end message, with the time the episode ended.
+- `again` is `true` on a start sent after this target was already told the episode ended.
+- `heldBack` appears when the rule's notification limit held back earlier episodes.
+
+When a pipeline catches up after running one hour or more behind real time, Grepr doesn't notify about an episode that started one hour or more earlier and ended before Grepr decided to notify about it. An episode Grepr already decided to notify about still gets its messages. They still appear under **All episodes**. To check deliveries, see [_](/pipelines/metrics-pipelines/anomalies#notified).
+
+## Notification and backfill limits [#limits]
+
+Grepr limits each rule's notifications and each pipeline's backfills per hour. **Rules** > **Settings** shows the limits. To change them, contact support.
+
+A rule that watches very many keys, or a pipeline under heavy load, can miss checks. The rule's page shows a warning when this happens. To fix it, narrow the rule's filters, or choose **For each** tags with fewer values.
+
+## Review the episodes [#review]
+
+Go to **Anomalies** to see open episodes under **Firing now** and past episodes under **All episodes**. See [_](/pipelines/metrics-pipelines/anomalies).
+
+If a rule didn't fire when you expected it to, check **State** and **Firing now** on the **Rules** list, then open the rule to check which keys it watches and whether it shows a warning.
