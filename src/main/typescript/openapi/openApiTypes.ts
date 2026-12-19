@@ -4196,7 +4196,7 @@ export interface paths {
     };
     /**
      * Get a backfill's progress
-     * @description Gets what a logs or metrics backfill is doing: waiting, selecting its data from the data lake, or sending it. A logs backfill counts the events it has read and each vendor has received. A metrics backfill counts, by vendor, the points it has read and the vendor accepted, and the vendor's accepted and failed requests. Read live while the backfill runs, some seconds behind its sinks; once it finishes, its final counts; once it fails, what its sinks had counted by then; once it is cancelled, the last counts it reported before the cancel.
+     * @description Gets what a logs, spans or metrics backfill is doing: waiting, selecting its data from the data lake, or sending it. A spans backfill reports its state, with no counts. A logs backfill counts the events it has read and each vendor has received. A metrics backfill counts, by vendor, the points it has read and the vendor accepted, and the vendor's accepted and failed requests. Read live while the backfill runs, some seconds behind its sinks; once it finishes, its final counts; once it fails, what its sinks had counted by then; once it is cancelled, the last counts it reported before the cancel. Every backfill says its coverage is unverified: data committed to the lake after it read may be missing.
      */
     get: operations["getBackfillProgress"];
     put?: never;
@@ -7324,6 +7324,13 @@ export interface components {
        */
       bytesScanned?: number;
       /**
+       * Format: date-time
+       * @description While the backfill is pending and waiting for the data lake to catch up to the end of its range, when that wait ends. It waits at most an hour, and other holds can still start it later.
+       */
+      coverageWaitUntil?: string;
+      /** @description What the backfill can say of the data it exports. Nothing reports how far the data lake had got when the export read it, so data committed later may be missing. */
+      coverageWarning: string;
+      /**
        * @description The events each vendor confirmed receiving, by vendor integration id.
        * @default {}
        */
@@ -7342,6 +7349,11 @@ export interface components {
       eventsTotal?: number;
       /** @description Why the backfill failed, when it did. */
       failureReason?: string;
+      /**
+       * Format: date-time
+       * @description When the backfill's submission began, if that was before the end of its range: data after this time may be missing.
+       */
+      futureFrom?: string;
       /**
        * @description What the backfill is doing.
        * @enum {string}
@@ -15804,7 +15816,7 @@ export interface components {
       inputs: components["schemas"]["RuleTestInput"][];
       /** @description Used by the Grepr UI. */
       notes: components["schemas"]["RuleTestNote"][];
-      startsByBucket: components["schemas"]["RuleTestStartsByBucket"];
+      timeline: components["schemas"]["RuleTestTimeline"];
     };
     RuleTestRun: {
       /** @description Used by the Grepr UI. */
@@ -15848,16 +15860,6 @@ export interface components {
       ruleName: string;
     };
     /** @description Used by the Grepr UI. */
-    RuleTestStartsByBucket: {
-      /**
-       * Format: int64
-       * @description Used by the Grepr UI.
-       */
-      bucketSeconds: number;
-      /** @description Used by the Grepr UI. */
-      counts: number[];
-    };
-    /** @description Used by the Grepr UI. */
     RuleTestTimeRange: {
       /**
        * Format: date-time
@@ -15869,6 +15871,20 @@ export interface components {
        * @description Used by the Grepr UI.
        */
       start: string;
+    };
+    /** @description Used by the Grepr UI. */
+    RuleTestTimeline: {
+      /**
+       * Format: int64
+       * @description Used by the Grepr UI.
+       */
+      bucketSeconds: number;
+      /** @description Used by the Grepr UI. */
+      firedWindows: number[];
+      /** @description Used by the Grepr UI. */
+      openEpisodes: number[];
+      /** @description Used by the Grepr UI. */
+      starts: number[];
     };
     /** @description The payload containing integration data. */
     S3DataWarehouse: {
@@ -20412,10 +20428,9 @@ export type SchemaRuleTestResult = components["schemas"]["RuleTestResult"];
 export type SchemaRuleTestRun = components["schemas"]["RuleTestRun"];
 export type SchemaRuleTestRunRequest =
   components["schemas"]["RuleTestRunRequest"];
-export type SchemaRuleTestStartsByBucket =
-  components["schemas"]["RuleTestStartsByBucket"];
 export type SchemaRuleTestTimeRange =
   components["schemas"]["RuleTestTimeRange"];
+export type SchemaRuleTestTimeline = components["schemas"]["RuleTestTimeline"];
 export type SchemaS3DataWarehouse = components["schemas"]["S3DataWarehouse"];
 export type SchemaS3LogsFileSource = components["schemas"]["S3LogsFileSource"];
 export type SchemaS3VectorIndex = components["schemas"]["S3VectorIndex"];
@@ -33442,7 +33457,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description No logs or metrics backfill has this id. */
+      /** @description No logs, spans or metrics backfill has this id. */
       404: {
         headers: {
           [name: string]: unknown;

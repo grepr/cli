@@ -111,7 +111,7 @@ Grepr runs the backfill as a job. To follow it, click **Track progress** in the 
 
 Before you backfill, check the following:
 
-- Points that the data lake hasn't stored yet, such as the most recent points, aren't sent. Backfill that part of the range again later.
+- Points that the data lake hasn't stored yet, such as the most recent points, aren't sent. A backfill whose range ended in the last few minutes can wait a short while before it starts, so the lake can catch up. Each backfill on the **Backfills** page says its coverage is unverified, and says when it started before the end of its range. Backfill that part of the range again later.
 - A backfill that fails keeps no record of what it sent, so running it again sends the whole time range again.
 - Your vendor's own rules for older points and for the pipeline's output. See the vendor's section on this page, such as [_](#datadog-backfill).
 
