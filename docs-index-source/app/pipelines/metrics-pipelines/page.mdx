@@ -77,13 +77,13 @@ Use the **Rules** step to watch metrics by tags, and to choose whether an anomal
 
 ## Monitor a metrics pipeline [#monitor]
 
-The pipeline's **Overview** step shows how much the reducer reduces your metrics over the selected time range, counted in points, series, and objects. Each reduction is how many times fewer the reducer sends than it receives, such as 33× fewer. **In** breaks down what the reducer receives by what happens to it, and **Out** breaks down what it sends.
+The pipeline's **Overview** step shows how much the reducer reduces your metrics over the selected time range, counted in points, series, and objects. Each reduction is how many times fewer the reducer sends than it receives, such as 33× fewer. Each card has one chart, with an **In** bar on the left and an **Out** bar on the right at each step, so the reduction shows as the difference in height. **In** breaks down what the reducer receives by what happens to it, and **Out** breaks down what it sends.
 
-![The Overview step of a metrics pipeline: the points dropped at the source and the lake's rate, then the Points, Series, and Objects reductions, each with its In and Out charts by part.](/images/pipelines/metrics-pipelines/overview-step.png)
+![The Overview step of a metrics pipeline: the points dropped at the source and the lake's rate, then the Points, Series, and Objects reductions, each with one chart of In and Out bars side by side and a legend of each part's In and Out values.](/images/pipelines/metrics-pipelines/overview-step.png)
 
 When the pipeline has anomaly rules, a line at the top of the **Overview** step says how many episodes are firing now. See [_](/pipelines/metrics-pipelines/anomalies).
 
-Each chart's parts follow the cards of the Reducer step. To see what a part counts, hover over the help icon beside its chart.
+The legend shows each part's In and Out values, and the percentage change when In is above zero and Out is known. The parts follow the cards of the Reducer step. To see what a part counts, hover over the help icon beside its name. To show only one part on both sides, click it.
 
 Series and objects are counted over the 10 minutes before each bar, so after the pipeline restarts, they climb back within 10 minutes. An object is one value of the reducer's **Objects** keys, such as one container.
 
