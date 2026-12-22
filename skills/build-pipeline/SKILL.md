@@ -53,15 +53,6 @@ grepr integration:list --fields id,name,type
 grepr dataset:list --fields id,name
 ```
 
-`grepr api` is not available in a Grepr agent sandbox. There, copy the
-template from a log pipeline that exists:
-
-```bash
-grepr job:list --processing STREAMING --include-graph |
-  jq -c '.jobGraph.vertices[]? | select(.type == "template-operation" and .templateInputs.input.reducer.type == "log-reducer") | {templateId, templateVersion}' |
-  sort -u
-```
-
 If the raw-logs dataset does not exist, create it with `grepr:dataset-commands`.
 
 The template requires the reducer's `masks`, `enabledMasks`, and `delimiters`.

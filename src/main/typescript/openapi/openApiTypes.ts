@@ -626,6 +626,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/anomaly-rules/check": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Check an anomaly rule being written
+     * @description Used by the Grepr UI.
+     */
+    post: operations["checkAnomalyRule"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/apikey": {
     parameters: {
       query?: never;
@@ -6843,6 +6863,34 @@ export interface components {
        */
       sinks?: components["schemas"]["Operation"][];
     };
+    AnomalyRuleCheckRequest: {
+      datasetId?: string;
+      /**
+       * Format: ISO-8601
+       * @description Used by the Grepr UI.
+       * @example PT20.345S
+       */
+      lateWait?: string;
+      /**
+       * Format: ISO-8601
+       * @description Used by the Grepr UI.
+       * @example PT20.345S
+       */
+      reducerWindow?: string;
+      releaseFloorAtSave?: boolean;
+      rule?: components["schemas"]["AnomalyConfig"];
+      teamIds?: string[];
+    };
+    AnomalyRuleCheckResponse: {
+      problems?: components["schemas"]["AnomalyRuleProblem"][];
+      /** @default [] */
+      warnings?: components["schemas"]["AnomalyRuleProblem"][];
+    };
+    AnomalyRuleProblem: {
+      message?: string;
+      path?: string;
+      range?: components["schemas"]["Range"];
+    };
     AnomalySummary: {
       /**
        * Format: date-time
@@ -7360,17 +7408,38 @@ export interface components {
        */
       phase: BackfillProgressPhase;
       /**
-       * @description A metrics backfill's points in the requests each vendor accepted, by vendor integration id. A point counts once for its accepted request, however many times that request was retried. A point the backfill read twice, for one series and timestamp, counts twice in pointsRead and once or twice here: once when the later copy replaced the earlier one before it was sent. So a finished backfill can show fewer points delivered than read with no failed request. Counts sampled while the backfill sends can disagree, such as more delivered than read, or an accepted request without its points; such a sample leaves out pointsDelivered and requestsSucceeded rather than show them. While the backfill runs, a later sample shows them again; once it was cancelled, the sample kept then is its last, so they stay out.
+       * @description A metrics backfill's points in the requests each vendor accepted, by vendor integration id. A point counts once for its accepted request, however many times that request was retried; a distribution's point once the request carrying its last part was accepted. A point the backfill read twice, for one series and timestamp, counts twice in pointsRead and once or twice here: once when the later copy replaced the earlier one before it was sent. So a finished backfill can show fewer points delivered than read with no failed request. Counts sampled while the backfill sends can disagree, such as more delivered than read, or an accepted request without its points; such a sample leaves out pointsDelivered and requestsSucceeded rather than show them. While the backfill runs, a later sample shows them again; once it was cancelled, the sample kept then is its last, so they stay out.
        * @default {}
        */
       pointsDelivered?: {
         [key: string]: number;
       };
       /**
-       * @description A metrics backfill's points each vendor's sink queued to send, by vendor integration id: the points it read, less distributions, which a backfill doesn't send, and points older than the sink's late-data limit. A vendor appears once its sink starts. Like every count of a metrics backfill, it is the job's latest attempt's, so if the job restarts its counts start again. For a backfill that failed, it is what the sink had counted when it failed, so a request a vendor accepted just then may be missing. For one that was cancelled, it is the last count the job reported before the cancel, which can be some seconds of sending behind its sinks, and is left out when the sink had only just started.
+       * @description A metrics backfill's distribution points each vendor's sink didn't send because they were over an hour old when their turn to send came, by vendor integration id. Datadog takes no distribution point older than an hour.
+       * @default {}
+       */
+      pointsExpired?: {
+        [key: string]: number;
+      };
+      /**
+       * @description A metrics backfill's distribution points each vendor's sink didn't send because the lake kept no sketch bins for them, by vendor integration id.
+       * @default {}
+       */
+      pointsMissingBins?: {
+        [key: string]: number;
+      };
+      /**
+       * @description A metrics backfill's points each vendor's sink read, by vendor integration id: a distribution's point once, however many requests it went in. Each distribution point read ends as one of delivered, expired, missing bins or unconfirmed. A vendor appears once its sink starts. Like every count of a metrics backfill, it is the job's latest attempt's, so if the job restarts its counts start again. For a backfill that failed, it is what the sink had counted when it failed, so a request a vendor accepted just then may be missing. For one that was cancelled, it is the last count the job reported before the cancel, which can be some seconds of sending behind its sinks, and is left out when the sink had only just started.
        * @default {}
        */
       pointsRead?: {
+        [key: string]: number;
+      };
+      /**
+       * @description A metrics backfill's distribution points whose request ended with no answer, a timeout or a server error, by vendor integration id. The vendor may have taken them, and it adds every sketch it takes, so the backfill didn't send them again.
+       * @default {}
+       */
+      pointsUnconfirmed?: {
         [key: string]: number;
       };
       /**
@@ -12836,7 +12905,7 @@ export interface components {
       };
     };
     /**
-     * @description A function an aggregation takes. DEFAULT is each metric's own function: its per-metric setting, else its type's default. PERCENTILE takes a rank, such as 0.95.
+     * @description A function an aggregation takes. DEFAULT is each metric's own function: its per-metric setting, else its type's default. PERCENTILE takes a rank, such as 0.95. In an anomaly rule, a source of distributions reads their observations, and COUNT, an anomaly rule's only, counts them.
      * @enum {string}
      */
     MetricsRuleFunction: MetricsRuleFunction;
@@ -14261,6 +14330,16 @@ export interface components {
        * @default []
        */
       tokens: components["schemas"]["QueryToken"][];
+    };
+    Range: {
+      /** Format: int32 */
+      column?: number;
+      /** Format: int32 */
+      endColumn?: number;
+      /** Format: int32 */
+      endLine?: number;
+      /** Format: int32 */
+      line?: number;
     };
     /** @description Optional configuration overrides for the raw logs sink. */
     RawLogsSinkConfig: {
@@ -15689,15 +15768,11 @@ export interface components {
        * @description Used by the Grepr UI.
        */
       count?: number;
-      /** @description Used by the Grepr UI. */
-      input?: string;
       /**
        * Format: int64
        * @description Used by the Grepr UI.
        */
       limit?: number;
-      /** @description Used by the Grepr UI. */
-      name?: string;
       /** @description Used by the Grepr UI. */
       text?: string;
     };
@@ -15723,13 +15798,13 @@ export interface components {
     RuleTestInput: {
       /** @description Used by the Grepr UI. */
       displayName?: string;
-      /** @description Used by the Grepr UI. */
-      name: string;
       /**
        * Format: int64
        * @description Used by the Grepr UI.
        */
-      seriesMatched: number;
+      keysWithValue: number;
+      /** @description Used by the Grepr UI. */
+      name: string;
       /** @description Used by the Grepr UI. */
       unit?: string;
     };
@@ -15739,6 +15814,11 @@ export interface components {
        * @description Used by the Grepr UI.
        */
       defaultRangeSeconds: number;
+      /**
+       * Format: int64
+       * @description Used by the Grepr UI.
+       */
+      defaultScanBudgetBytes?: number;
       /**
        * Format: int64
        * @description Used by the Grepr UI.
@@ -15754,6 +15834,11 @@ export interface components {
        * @description Used by the Grepr UI.
        */
       maxRangeSeconds: number;
+      /**
+       * Format: int64
+       * @description Used by the Grepr UI.
+       */
+      maxScanBudgetBytes?: number;
       /**
        * Format: int32
        * @description Used by the Grepr UI.
@@ -15817,8 +15902,18 @@ export interface components {
       /** @description Used by the Grepr UI. */
       notes: components["schemas"]["RuleTestNote"][];
       timeline: components["schemas"]["RuleTestTimeline"];
+      /**
+       * Format: date-time
+       * @description Used by the Grepr UI.
+       */
+      warmUpStart: string;
     };
     RuleTestRun: {
+      /**
+       * Format: int64
+       * @description Used by the Grepr UI.
+       */
+      bytesScanned: number;
       /** @description Used by the Grepr UI. */
       datasetId: string;
       /**
@@ -15834,16 +15929,21 @@ export interface components {
       finishedAt?: string;
       /** @description Used by the Grepr UI. */
       id: string;
+      /** @description Used by the Grepr UI. */
+      phase?: string;
       readRange: components["schemas"]["RuleTestTimeRange"];
       request: components["schemas"]["RuleTestRunRequest"];
       result?: components["schemas"]["RuleTestResult"];
+      /**
+       * Format: int64
+       * @description Used by the Grepr UI.
+       */
+      scanBudgetBytes: number;
       /**
        * Format: date-time
        * @description Used by the Grepr UI.
        */
       serverNow: string;
-      /** @description Used by the Grepr UI. */
-      sql: string;
       /**
        * Format: date-time
        * @description Used by the Grepr UI.
@@ -15858,6 +15958,11 @@ export interface components {
       range: components["schemas"]["RuleTestRangeRequest"];
       /** @description Used by the Grepr UI. */
       ruleName: string;
+      /**
+       * Format: int64
+       * @description Used by the Grepr UI.
+       */
+      scanBudgetBytes?: number;
     };
     /** @description Used by the Grepr UI. */
     RuleTestTimeRange: {
@@ -19742,6 +19847,12 @@ export type SchemaAnomalyLogsBackfill =
   components["schemas"]["AnomalyLogsBackfill"];
 export type SchemaAnomalyMetricsBackfill =
   components["schemas"]["AnomalyMetricsBackfill"];
+export type SchemaAnomalyRuleCheckRequest =
+  components["schemas"]["AnomalyRuleCheckRequest"];
+export type SchemaAnomalyRuleCheckResponse =
+  components["schemas"]["AnomalyRuleCheckResponse"];
+export type SchemaAnomalyRuleProblem =
+  components["schemas"]["AnomalyRuleProblem"];
 export type SchemaAnomalySummary = components["schemas"]["AnomalySummary"];
 export type SchemaAnthropic = components["schemas"]["Anthropic"];
 export type SchemaAny = components["schemas"]["Any"];
@@ -20344,6 +20455,7 @@ export type SchemaQueryTokensRequest =
   components["schemas"]["QueryTokensRequest"];
 export type SchemaQueryTokensResponse =
   components["schemas"]["QueryTokensResponse"];
+export type SchemaRange = components["schemas"]["Range"];
 export type SchemaRawLogsSinkConfig =
   components["schemas"]["RawLogsSinkConfig"];
 export type SchemaRead = components["schemas"]["Read"];
@@ -22045,6 +22157,65 @@ export interface operations {
       };
       /** @description Job not found */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  checkAnomalyRule: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["AnomalyRuleCheckRequest"];
+      };
+    };
+    responses: {
+      /** @description The rule's problems; empty when a save would take the rule. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AnomalyRuleCheckResponse"];
+        };
+      };
+      /** @description The request body can't be read. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Forbidden */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The request names more teams than a pipeline has. */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The server is checking as many rules as it may at once. */
+      503: {
         headers: {
           [name: string]: unknown;
         };
@@ -33672,7 +33843,9 @@ export interface operations {
   };
   getRuleTestLimits: {
     parameters: {
-      query?: never;
+      query?: {
+        datasetId?: string;
+      };
       header?: never;
       path?: never;
       cookie?: never;
@@ -37387,6 +37560,7 @@ export enum MetricsRuleFunction {
   MAX = "MAX",
   MIN = "MIN",
   PERCENTILE = "PERCENTILE",
+  COUNT = "COUNT",
 }
 export enum MinAttributesMergeStrategyType {
   min = "min",

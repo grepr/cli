@@ -96,9 +96,9 @@ To get a row per day, add a tumbling time window of one day. The analysis then g
 
 ## Backfill points to your platform [#backfill]
 
-A backfill sends the raw points of the named metrics in the time range from the data lake to your observability platform, for the series that match the tag filter. A backfill can't send cumulative counters, cumulative up-down counters, or distributions, so name only other types of metrics. A backfill that names one of these types fails, and it might have sent some points of the other metrics before it fails. To find each metric's type, use the **Series** view's **Metrics** question. To backfill points, you need permission to write to integrations.
+A backfill sends the raw points of the named metrics in the time range from the data lake to your observability platform, for the series that match the tag filter. Each metric keeps its own name. A backfill sends a distribution's points as sketches. A backfill can't send cumulative counters or cumulative up-down counters, so don't name them. A backfill that names one of these types fails, and it might have sent some points of the other metrics before it fails. To find each metric's type, use the **Series** view's **Metrics** question. To backfill points, you need permission to write to integrations.
 
-To backfill every metric of the series that match the tag filter, use the **Series** view and leave the metrics empty. Such a backfill needs a tag filter, and it leaves out cumulative counters, cumulative up-down counters, and distributions instead of failing on them.
+To backfill every metric of the series that match the tag filter, use the **Series** view and leave the metrics empty. Such a backfill needs a tag filter, and it leaves out cumulative counters and cumulative up-down counters instead of failing on them.
 
 To start a backfill:
 
@@ -107,12 +107,14 @@ To start a backfill:
 1. Select the integrations to send the points to. The menu lists the integrations of the vendors that a backfill supports.
 1. Click **Backfill**.
 
-Grepr runs the backfill as a job. To follow it, click **Track progress** in the message that confirms the backfill started, or go to the **Jobs** page and select **Backfills**.
+Grepr runs the backfill as a job. To follow it, click **Track progress** in the message that confirms the backfill started, or go to the **Jobs** page and select **Backfills**. A backfill's progress counts the points it read, and for each integration, the points it delivered, the points too old to send, the distribution points stored without a sketch, and the points the platform didn't confirm.
+
+You can also start a backfill from the Grepr CLI: the `grepr api` command sends a `POST` request to the `/v1/jobs/backfills` endpoint. See [_](/cli).
 
 Before you backfill, check the following:
 
-- Points that the data lake hasn't stored yet, such as the most recent points, aren't sent. A backfill whose range ended in the last few minutes can wait a short while before it starts, so the lake can catch up. Each backfill on the **Backfills** page says its coverage is unverified, and says when it started before the end of its range. Backfill that part of the range again later.
-- A backfill that fails keeps no record of what it sent, so running it again sends the whole time range again.
+- Points that the data lake hasn't stored yet, such as the most recent points, aren't sent. A backfill whose range ended in the last few minutes can wait a short while before it starts, so the lake can catch up. Each backfill on the **Backfills** page says its coverage is unverified, and says when it started before the end of its range. To send those points, backfill a range that starts where the earlier backfill's range ended.
+- Running a backfill again sends its whole time range again. A platform that adds the points it receives, such as Datadog for distributions, counts the points of that range twice.
 - Your vendor's own rules for older points and for the pipeline's output. See the vendor's section on this page, such as [_](#datadog-backfill).
 
 ## Share an analysis [#share]
@@ -129,7 +131,11 @@ A backfill can send points to Datadog integrations. Pick them in **Datadog integ
 
 Before you backfill to Datadog, check the following:
 
-- Datadog accepts points more than 1 hour old only for metrics that have Datadog's historical metrics ingestion turned on.
+- Datadog takes a distribution's sketch only within 1 hour of the point's time, so a backfill sends only the distribution points from the last hour at the time it sends them. The backfill's progress counts older distribution points as expired.
+- Datadog adds the sketches it receives, so backfilling a distribution over a range that Datadog already holds adds to the points it holds.
+- A distribution point that the lake stores with percentiles instead of a sketch can't be sent. The backfill's progress counts it as missing bins.
+- When Datadog doesn't confirm a request of distribution points, such as after a timeout or a server error, the backfill doesn't send those points again, because Datadog might have taken them. The backfill's progress counts them as unconfirmed.
+- For metrics other than distributions, Datadog accepts points more than 1 hour old only for metrics that have Datadog's historical metrics ingestion turned on.
 - The pipeline's rollups stay in Datadog. A rolled-up count adds to the backfilled points over the same time range, and an across-objects rollup's series adds to its objects' series in a query across both.
 - A backfill doesn't send host metadata, so Datadog attaches only the host tags it already knows. If Datadog doesn't have a host's metadata, the host's backfilled series might lack the host tags that the lake recorded, and a query that filters on those tags might miss their points.
 
@@ -138,7 +144,8 @@ Before you backfill to Datadog, check the following:
 - Metrics Explorer reads one dataset at a time.
 - The **Points** view needs at least one metric name.
 - The **Series** view reads whole UTC days, and takes only a tumbling time window of one day.
-- A backfill can't send cumulative counters, cumulative up-down counters, or distributions.
+- A backfill can't send cumulative counters or cumulative up-down counters.
+- A backfill to Datadog sends only the last hour of a distribution's points.
 - A link's query holds at most 8,000 characters, including the analysis.
 
 <HiddenFAQ
@@ -153,7 +160,7 @@ Before you backfill to Datadog, check the following:
     },
     {
       q: "Can I backfill metric points from the Grepr data lake to Datadog?",
-      a: "Yes, except for cumulative counters, cumulative up-down counters, and distributions. In Metrics Explorer's Points view, name the metrics, set the time range, select Backfill in the Run button's menu, select the Datadog integrations, and click Backfill."
+      a: "Yes, except for cumulative counters and cumulative up-down counters. A distribution is sent as sketches, and Datadog takes only the last hour of them. In Metrics Explorer's Points view, name the metrics, set the time range, select Backfill in the Run button's menu, select the Datadog integrations, and click Backfill."
     },
     {
       q: "Can Metrics Explorer estimate a percentile of a distribution metric?",

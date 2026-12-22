@@ -23,6 +23,8 @@ file instead of your context, nothing is capped at a page, and every command has
 | Backfill to a vendor | `grepr backfill --job-id <id> --start <iso> --end <iso> --query "<q>" --dry-run` |
 | Search Grepr docs | `grepr docs:search "how does the reducer work"` |
 | Agent investigations | `grepr investigation:list --agent-id <id> --format raw` |
+| A metrics pipeline's anomaly rules | `grepr rule:list <job-id>`, `grepr rule:set <job-id> <rule.json>` |
+| What is anomalous now | `grepr anomaly:summary <job-id>`, `grepr anomaly:history <job-id> --state open` |
 | All commands | `grepr --help`, `grepr <command> --help` |
 
 ## Install
@@ -47,9 +49,6 @@ grepr dataset:list --fields id -f compact      # readiness check
 The first API call (the readiness check) opens a browser login: tell the user first, or use the
 headless setup below when there's no browser. Tokens are cached in `~/.grepr/auth/` and refresh
 automatically; this login is separate from any Grepr MCP connection.
-
-In a Grepr agent sandbox (`GREPR_ALLOWED_SUBCOMMANDS` is set) the CLI is already authenticated
-and only the allowed subcommands exist: skip install and login.
 
 Use the default config unless the user names another org. If they do, resolve the matching saved
 config once (`grepr config:list`, `grepr config:show <name>`) and pass that same `--conf <name>` on
@@ -102,8 +101,9 @@ one skill per task; without it, use `grepr <command> --help`.
   with `grepr:debug-pipeline`. Change them through an intent skill (`grepr:tune-*`,
   `grepr:change-*`, `grepr:build-*`) and the `grepr:test-pipeline-change` harness; never apply
   without the user's explicit approval.
+- Metrics pipelines: create with `grepr:build-metrics-pipeline`; write, check and test anomaly
+  rules with `grepr:anomaly-rules`; read what they found with `grepr:anomalies`.
 - Datasets: `grepr:describe-datasets`. Agent investigations and memories: `grepr:investigations`.
 - Create, update, or delete jobs, datasets, or integrations: `grepr:job-commands`,
   `grepr:dataset-commands`, `grepr:integration-commands`. Search the Grepr docs: `grepr:docs-commands`.
-- Any other API endpoint no command covers: `grepr:api` (local CLI only; not available in a Grepr
-  agent sandbox).
+- Any other API endpoint no command covers: `grepr:api` (local CLI only).

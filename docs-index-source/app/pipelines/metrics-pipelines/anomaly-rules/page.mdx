@@ -18,13 +18,13 @@ A _key_ is one combination of the tag values a rule watches, such as one contain
 1. Set **Stays anomalous for**, and choose the actions under **Then**. A new rule sends its series raw while it's anomalous. For a rule that only notifies, remove that action. To record episodes only, leave **Then** empty.
 1. Click **Add rule**, then save the pipeline changes.
 
-To change a rule, open it from **Rules**, click **Edit**, then **Update rule**, and save the pipeline changes. A rule that uses settings the form doesn't offer, such as an input that applies more than one function, appears as **Custom**: to edit it, click **Edit in JSON**, or **Fix in JSON** when the rule has problems.
+To change a rule, open it from **Rules**, click **Edit**, then **Update rule**, and save the pipeline changes. A rule that uses settings the form doesn't offer, such as an input that applies more than one function, appears as **Custom**. To change it, ask an AI assistant connected to the [Grepr MCP server](/apis/mcp).
 
 To delete a rule, open its **More actions** menu, select **Delete**, and confirm. Then save the pipeline changes. The rule's past episodes stay listed under its name.
 
 ### Save the pipeline changes [#save]
 
-- For an existing pipeline, click **Apply Changes**, then **Apply**. In the JSON editor, click **Review Changes**, then **Apply**.
+- For an existing pipeline, click **Apply Changes**, then **Apply**.
 - For a new pipeline, click **Create Pipeline**, then **Confirm**.
 
 Saving rule changes restarts the pipeline. Most edits keep a rule's history and its open episodes. The following edits are different:
@@ -37,7 +37,7 @@ Saving rule changes restarts the pipeline. Most edits keep a rule's history and 
 
 Each input reads one metric, and optionally only the series with some tag values, set under **Filter by tags**, such as `region:west`. A rule reads its metrics even when the reducer drops them or keeps them raw.
 
-Use gauges, rates, or delta counters. A rule skips distributions. It skips cumulative counters by default, so send them as delta counters. A per-metric **Over time** function on a cumulative counter, such as **Latest**, makes rules compare its running total instead of its changes.
+A rule reads gauges, rates, counters, and distributions.
 
 Under **For each**, choose one to four tag keys. With `environment` and `container_id`, the rule watches each container in each environment separately. A series counts for a key only when it carries every **For each** tag. A group input needs only the tags it groups by. To watch only some values of a tag, such as two environments, use **Only some values**.
 
@@ -47,7 +47,7 @@ A _group input_ measures a group of keys that share some of the **For each** tag
 
 ## Set up calculations and conditions [#calculations]
 
-For each time rollup of the pipeline, the rule takes one value per series: the latest point of a gauge, the sum of a delta counter's points, or the average of a rate's points, or the metric's own **Over time** function when you set one on the Reducer step. The input's function then combines those values over the input's window, under **Over**.
+For a gauge, rate, or counter, the rule takes one value per series in each time rollup of the pipeline: the latest point of a gauge, the sum of a counter's points, or the average of a rate's points, or the metric's own **Over time** function when you set one on the Reducer step. The input's function then combines those values over the input's window, under **Over**.
 
 | Input function | Value used in the condition |
 | --- | --- |
@@ -56,14 +56,17 @@ For each time rollup of the pipeline, the rule takes one value per series: the l
 | **Min** and **Max** | The smallest and largest value. |
 | **Latest** | The most recent value. |
 | **Percentile** | The value at the chosen rank. |
+| **Count** | The number of a distribution's observations. |
 
-For **Percentile**, enter a rank from 0 to 100 in the form, such as `95`. In JSON, the rank is from 0 to 1, such as `0.95`. A percentile is an estimate: by default it aims to be within 1% of the exact value, and it can differ by more when the values are very spread out. To change the accuracy, use **Accuracy…**.
+For **Percentile**, enter a rank from 0 to 100, such as `95`. A percentile is an estimate: by default it aims to be within 1% of the exact value, and it can differ by more when the values are very spread out. To change the accuracy, use **Accuracy…**.
+
+On a distribution, **Sum**, **Average**, **Min**, **Max**, and **Percentile** read its observations, such as each request's latency, and the metric sets the percentile's accuracy. **Count** is the number of observations. **Latest** reads series values, so it doesn't apply to a distribution. **Count** and **Latest** can't share an input name.
 
 In **Write the expression**, give each input a name, and use the chips under **In the condition** to insert its values. For example, to fire when errors exceed 5% of requests, name one input `errors` and another `requests`, set both to **Sum** over five minutes, and write the condition `requests.sum_5m > 0 AND errors.val > 0.05 * requests.sum_5m`.
 
 ## Set the window and late data [#windows]
 
-The window under **Over** is a whole number of the pipeline's time rollups, of at least one minute, and at most both 30 minutes and 180 time rollups. The rule checks every time rollup, over the window that ends there, so with one-minute rollups and a five-minute window, each check reads the last five minutes.
+The window under **Over** is a whole number of the pipeline's time rollups, of at least one minute and at most 30 minutes. The rule checks every time rollup, over the window that ends there, so with one-minute rollups and a five-minute window, each check reads the last five minutes. A window longer than 30 rollups can include a little older data, up to a thirtieth of the window: a 30-minute window of 10-second rollups can read up to 30 minutes and 50 seconds. Latest reads exactly its window.
 
 A new rule waits for one full window of data before it fires. The rule checks a time rollup when the pipeline's data reaches one minute past the rollup's end, so it checks later when the pipeline runs behind real time. A point that arrives after that check doesn't count for the rule, even when the reducer still sends it. Times shown for an episode are the times of the data, not when the rule fired.
 
@@ -74,7 +77,7 @@ Two settings under **Advanced** control when a key can fire:
 - **New-key delay**, like Datadog's new group delay, waits the number of seconds you set before a newly reporting key can fire. The wait starts over after all of the key's input windows are empty.
 - **Require a full window**, like Datadog's option of the same name, skips a check when an input has no data at the start of its window. For example, with one-minute rollups, each input needs data in the window's first minute. An open episode can end while checks are skipped.
 
-To check a rule against past data in the lake before you save the pipeline, click **Add rule** or **Update rule**, then use **Test on history** on the rule's page. It needs a metrics lake.
+To check a rule against past data in the lake before you save the pipeline, click **Add rule** or **Update rule**, then use **Test on history** on the rule's page. It needs a metrics lake. To test a percentile, choose a range whose distributions the lake stored as t-digests. See [Store distribution metrics in less space](/grepr-platform/data-lake#distribution-sketch-cap). If storage limits the number of centroids, historical percentiles can differ from live values and change whether a rule fires near its threshold.
 
 ## Set how long an anomaly lasts [#duration]
 
@@ -84,9 +87,9 @@ When the condition is true, the rule fires, and the episode stays open for **Sta
 
 ### Send the key's metrics at full granularity [#raw]
 
-**Send its series raw while it's anomalous** sends every series of the firing key at full granularity while the episode is open, instead of rolling it up, such as each 15-second point instead of one point per minute. It includes the key's series that the condition doesn't read, but not distributions or series that a **Drop** card removes. Raw sending can continue for one minute or more after the episode ends, and a short episode can end before any raw point goes out.
+**Send its series raw while it's anomalous** sends every series of the firing key at full granularity while the episode is open, instead of rolling it up, such as each 15-second point instead of one point per minute. It includes the key's series that the condition doesn't read and its distributions, each point with its own observations, but not series that a **Drop** card removes. Raw sending can continue for one minute or more after the episode ends, and a short episode can end before any raw point goes out.
 
-By default, raw series keep their own names and tags, and the rollups leave the raw points out, except cumulative series such as counters, which stay in the rollups. To change this, go to **Rules** > **Settings**. Two choices there apply to every rule of the pipeline:
+By default, raw series keep their own names and tags, and the rollups leave the raw points out. To change this, go to **Rules** > **Settings**. Two choices there apply to every rule of the pipeline:
 
 - To keep counting the raw points in the rollups as well, choose **Still count it in the aggregates**. This needs a suffix, and a query over both the raw and the rolled-up metrics counts those points twice.
 - To send raw series under another name, choose **Add a suffix** and enter it with its separator, such as `.raw` to send `system.cpu.user` as `system.cpu.user.raw`. Metrics backfills use the suffix too. Pick a suffix that no other metric uses: in your platform, a point with the same name, tags, and time as a rolled-up point can replace it.

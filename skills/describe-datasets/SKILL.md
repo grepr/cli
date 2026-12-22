@@ -48,5 +48,5 @@ grepr dataset:get <id> -f compact | jq
 
 ## Creating or Changing Datasets
 
-Not available here by design. Creating, updating, or deleting a dataset needs the
-`grepr:dataset-commands` skill, which the agent's owner must enable explicitly.
+This skill only reads datasets. Creating, updating, or deleting a dataset is the
+`grepr:dataset-commands` skill's.

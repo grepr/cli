@@ -160,7 +160,7 @@ To add a backfill, in **Rules**, open your rule, click **Edit**, and under **The
 
 ### What a backfill sends [#backfill-coverage]
 
-- A metrics backfill sends the object's metrics from **Look back** before the episode to the episode's estimated end when Grepr requests the backfill, or to one minute after it when Grepr schedules raw sending for the episode, even if no raw points are sent. It leaves out distributions and cumulative metrics, and it can include metrics that a **Drop** card keeps out of your live output.
+- A metrics backfill sends the object's metrics from **Look back** before the episode to the episode's estimated end when Grepr requests the backfill, or to one minute after it when Grepr schedules raw sending for the episode, even if no raw points are sent. It leaves out distributions, and it can include metrics that a **Drop** card keeps out of your live output.
 - A logs backfill sends the object's logs from **Look back** before the episode up to the episode's start. When the rule also sends the object's series raw, it continues up to when raw sending is due to start, even if no raw point goes out.
 - A backfill's range is set when Grepr requests it: an episode that lasts longer doesn't extend it. A backfill sends only what the lake holds when the backfill runs, which is why each backfill on the **Backfills** page says its coverage is unverified. To send a period again later, use Metrics Explorer. See [_](/queries/metrics-explorer#backfill).
 - Datadog accepts points more than one hour old only when you turn on Historical Metrics Ingestion for the metric. See [Historical Metrics Ingestion](https://docs.datadoghq.com/metrics/custom_metrics/historical_metrics/).

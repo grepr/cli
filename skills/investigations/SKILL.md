@@ -8,10 +8,6 @@ allowed-tools: Bash(grepr agent:list), Bash(grepr agent:get), Bash(grepr investi
 
 Resolve configuration through `grepr:cli` and reuse the selected `--conf`.
 These commands read existing investigations.
-In a sandbox, agent discovery and memory search also require memory participation
-and memory search to be enabled in the agent configuration. Other investigation
-reads remain available with this skill alone; use a known agent ID if discovery
-is unavailable.
 
 ## Find and inspect a run
 

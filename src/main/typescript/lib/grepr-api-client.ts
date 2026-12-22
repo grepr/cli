@@ -35,7 +35,15 @@ import {
   SchemaReadSplunk,
   SchemaReadSumo,
   SchemaTemplate,
-  SchemaUpdateJob
+  SchemaUpdateJob,
+  SchemaAnomalyHistoryPage,
+  SchemaAnomalySummary,
+  SchemaNotificationTarget,
+  SchemaRuleTestLimits,
+  SchemaRuleTestRun,
+  SchemaRuleTestRunRequest,
+  SchemaAnomalyRuleCheckRequest,
+  SchemaAnomalyRuleCheckResponse
 } from '@/openapi/openApiTypes'
 import type {
   InvestigationSummaryStatus,
@@ -399,6 +407,43 @@ export class GreprApiClient {
     if (error) {
       throw new Error(`Failed to delete job ${id}: ${JSON.stringify(error)}`);
     }
+  }
+
+  // Metrics pipeline anomaly rules and anomalies
+
+  /** Checks an anomaly rule the way a pipeline save compiles it. */
+  async checkAnomalyRule(request: SchemaAnomalyRuleCheckRequest): Promise<SchemaAnomalyRuleCheckResponse> {
+    return requireReadData(await this.client.POST('/v1/anomaly-rules/check', { body: request }));
+  }
+
+  async getRuleTestLimits(): Promise<SchemaRuleTestLimits> {
+    return requireReadData(await this.client.GET('/v1/metrics/anomaly-rules/test-limits'));
+  }
+
+  async startRuleTest(request: SchemaRuleTestRunRequest): Promise<SchemaRuleTestRun> {
+    return requireReadData(await this.client.POST('/v1/metrics/anomaly-rules/test-runs', { body: request }));
+  }
+
+  async getRuleTest(id: string): Promise<SchemaRuleTestRun> {
+    return requireReadData(
+      await this.client.GET('/v1/metrics/anomaly-rules/test-runs/{id}', { params: { path: { id } } }));
+  }
+
+  async getAnomalySummary(pipelineId: string, query: { from?: string; to?: string }): Promise<SchemaAnomalySummary> {
+    return requireReadData(await this.client.GET('/v1/pipelines/{pipelineId}/anomalies/summary',
+      { params: { path: { pipelineId }, query } }));
+  }
+
+  async getAnomalyHistory(pipelineId: string, query: {
+    state?: string; from?: string; to?: string; rule?: string[]; key?: string; cursor?: string; limit?: number;
+  }): Promise<SchemaAnomalyHistoryPage> {
+    return requireReadData(await this.client.GET('/v1/pipelines/{pipelineId}/anomalies/history',
+      { params: { path: { pipelineId }, query } }));
+  }
+
+  async listNotificationTargets(): Promise<SchemaNotificationTarget[]> {
+    const collection = requireReadData(await this.client.GET('/v1/notification-targets'));
+    return collection.items ?? [];
   }
 
   // Dataset Management Methods

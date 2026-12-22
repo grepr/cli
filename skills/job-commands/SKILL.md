@@ -51,8 +51,10 @@ The job definition (name, jobGraph, etc.) lives in the JSON file; it's passed as
 ```bash
 grepr job:create job-config.json
 ```
-To create a pipeline, follow `grepr:build-pipeline`. A pipeline job graph is
-one `template-operation` vertex, and `job:create` starts the pipeline at once.
+To create a log pipeline, follow `grepr:build-pipeline`; a metrics pipeline,
+`grepr:build-metrics-pipeline`. A pipeline job graph is one `template-operation`
+vertex, and `job:create` starts the pipeline at once. A metrics pipeline's
+anomaly rules change with `grepr:anomaly-rules`, not `job:update`.
 
 ### Update a pipeline
 Change a pipeline with an intent skill and `grepr:test-pipeline-change`
