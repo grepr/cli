@@ -4749,7 +4749,7 @@ export interface paths {
     };
     /**
      * Get integration exception impacts for a pipeline
-     * @description Returns the per-exception impact percentages the runtime auto-sync threshold filter would compare against for this pipeline/integration pair, each with the time that estimate was measured. The pipeline's sink dataset scopes the lookup; exceptions without an estimation row are absent from the response rather than reported as zero.
+     * @description Returns the per-exception impact percentages the runtime auto-sync threshold filter would compare against for this pipeline/integration pair, each with the time that estimate was measured. The datasetId parameter, one of the pipeline's estimation datasets, scopes the lookup. Without it, Grepr uses the lake sink in the saved graph and returns an empty map for template-backed pipelines. Exceptions without an estimate are absent from the response.
      */
     get: operations["getIntegrationExceptionImpacts"];
     put?: never;
@@ -34760,7 +34760,13 @@ export interface operations {
   };
   getIntegrationExceptionImpacts: {
     parameters: {
-      query?: never;
+      query?: {
+        /**
+         * @description Dataset to read estimates for, one of the pipeline's estimation datasets. Required for template-backed pipelines to return estimates.
+         * @example ds-logs-1
+         */
+        datasetId?: string;
+      };
       header?: never;
       path: {
         /**
@@ -34796,7 +34802,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description Not Found - Pipeline not found. */
+      /** @description Not Found - Pipeline not found, or the dataset is not one of its estimation datasets. */
       404: {
         headers: {
           [name: string]: unknown;

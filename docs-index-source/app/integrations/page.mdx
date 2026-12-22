@@ -165,14 +165,16 @@ To view the log queries parsed from an integration and configure passthrough est
    - **Name**: The alert or dashboard name from your vendor.
    - **Exception Type**: The type of vendor resource the query came from, such as a monitor or dashboard widget.
    - **Query**: The log query extracted from the alert or dashboard.
-   - **Passthrough %**: The percentage of raw logs in your configured dataset that match this query. This value is displayed only if you've configured passthrough estimation.
+   - **Passthrough %**: The percentage of raw logs in your configured dataset that match this query. The column appears when a Grepr dataset is selected and shows a dash for queries awaiting an estimate.
    - **Last Updated**: When the passthrough percentage was last calculated. Hover over the value to see the exact date and time.
 
    You can filter the table by name or query text and filter by exception type using the multi-select filter in the **Exception Type** column. To manage which columns are visible, click the **Manage columns** icon in the upper-right corner of the table.
 
 1. To configure passthrough estimation and view the percentage of logs that would bypass aggregation for each query, click **Configure Passthrough Estimation**.
 
-   The **Passthrough Estimation Configuration** dialog lists the datasets that pipelines using the integration write to. Each row shows whether passthrough estimation is configured for that dataset and which pipelines use it.
+   For a Datadog integration, **Grepr dataset** opens dataset settings and **Vendor indexed logs** opens the configuration and history for estimates based on logs Datadog has indexed. Choose **Grepr dataset** to follow the steps below.
+
+   The dataset settings list the log datasets linked to pipelines using the integration. Each row shows whether estimation is on and which pipelines link to the dataset.
 
    <Callout>
      When you configure passthrough estimation for a dataset, it applies to all integrations or pipelines that use that dataset as a sink.
@@ -183,11 +185,11 @@ To view the log queries parsed from an integration and configure passthrough est
 1. In the **Lookback Duration** menu, select the time window for calculating percentages. Options range from 15 minutes to 24 hours. A shorter window scans less data, reducing costs, but may not be representative if your log patterns vary throughout the day. A longer window provides more representative results but increases the cost of the analysis queries.
 1. In the **Refresh Period** menu, select how often Grepr recomputes each estimation for this dataset. Options range from 1 hour to 30 days, with a default of 7 days. A shorter period uses more recent logs to calculate estimates, resulting in more up-to-date values, but increases query load on the data lake.
 1. In the **Log Limit** field, enter the maximum number of logs to scan per estimation run. The default is 10,000,000. Larger limits provide more representative results, but increase the cost of each estimation query.
-1. To save a new configuration, click **Enable**. To save edits to an existing configuration, click **Save changes**.
+1. To save a new configuration, click **Turn on**. To save edits to an existing configuration, click **Save changes**.
 
 Grepr's impact estimation cycle runs once an hour for any datasets due for refresh, based on each dataset's **Refresh Period**. New or recently changed queries are included in the next cycle. A first estimate typically appears within an hour, though it might take longer if a large number of queries are queued for processing.
 
-To stop estimating for a dataset, expand its row and click **Disable estimation**. The dataset remains in the list as **Not configured** so you can re-enable estimation later.
+To stop estimating for a dataset, expand its row and click **Turn off** and confirm. The dataset remains in the list as **Off** so you can re-enable estimation later.
 
 ### Interpret passthrough percentages
 
