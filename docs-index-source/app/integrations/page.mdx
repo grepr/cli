@@ -170,11 +170,17 @@ To view the log queries parsed from an integration and configure passthrough est
 
    You can filter the table by name or query text and filter by exception type using the multi-select filter in the **Exception Type** column. To manage which columns are visible, click the **Manage columns** icon in the upper-right corner of the table.
 
+   Use **Estimate based on** to switch between **Grepr dataset** and **Vendor indexed logs** when a Datadog run is available. The vendor view shows which run supplied the estimates, including its scope, time window, and number of indexed logs. Pick an older run from the same bar to compare across scopes or windows.
+
+   A run that reports zero indexed logs shows a dash for each counted query. A run with logs can show a measured 0.00% when a query matched none of them. **Distinct queries** in run history counts the expressions Grepr attempts to count. Multiple alert rows can share one expression.
+
 1. To configure passthrough estimation and view the percentage of logs that would bypass aggregation for each query, click **Configure Passthrough Estimation**.
 
    For a Datadog integration, **Grepr dataset** opens dataset settings and **Vendor indexed logs** opens the configuration and history for estimates based on logs Datadog has indexed. Choose **Grepr dataset** to follow the steps below.
 
    The dataset settings list the log datasets linked to pipelines using the integration. Each row shows whether estimation is on and which pipelines link to the dataset.
+
+   When a scheduled dataset check samples no logs, Grepr clears the previous percentage and measurement date and retries at the next hourly sweep.
 
    <Callout>
      When you configure passthrough estimation for a dataset, it applies to all integrations or pipelines that use that dataset as a sink.

@@ -1177,6 +1177,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/datasets/{id}/field-suggestions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get the fields of a dataset's logs or traces
+     * @description Used by the Grepr UI.
+     */
+    get: operations["getFieldSuggestions"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/datasets/{id}/metric-suggestions": {
     parameters: {
       query?: never;
@@ -9997,6 +10017,36 @@ export interface components {
       variables?: {
         [key: string]: components["schemas"]["Any"];
       };
+    };
+    /** @description Used by the Grepr UI. */
+    Field: {
+      /** @description Used by the Grepr UI. */
+      key?: string;
+      /** @description Used by the Grepr UI. */
+      moreValues?: boolean;
+      /**
+       * @description Used by the Grepr UI.
+       * @default []
+       */
+      values?: string[];
+    };
+    /** @description Used by the Grepr UI. */
+    FieldSuggestionsResponse: {
+      /**
+       * @description Used by the Grepr UI.
+       * @default []
+       */
+      attributes?: components["schemas"]["Field"][];
+      /**
+       * Format: date-time
+       * @description Used by the Grepr UI.
+       */
+      refreshedAt?: string;
+      /**
+       * @description Used by the Grepr UI.
+       * @default []
+       */
+      tags?: components["schemas"]["Field"][];
     };
     /** @description Describes the file format to read from. */
     FileFormat: {
@@ -20975,6 +21025,9 @@ export type SchemaExternalSourceTrigger =
   components["schemas"]["ExternalSourceTrigger"];
 export type SchemaExternalTriggerPayload =
   components["schemas"]["ExternalTriggerPayload"];
+export type SchemaField = components["schemas"]["Field"];
+export type SchemaFieldSuggestionsResponse =
+  components["schemas"]["FieldSuggestionsResponse"];
 export type SchemaFileFormat = components["schemas"]["FileFormat"];
 export type SchemaFileReadingStrategy =
   components["schemas"]["FileReadingStrategy"];
@@ -24596,6 +24649,45 @@ export interface operations {
         content?: never;
       };
       /** @description No configuration found for this dataset. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  getFieldSuggestions: {
+    parameters: {
+      query: {
+        /** @description Used by the Grepr UI. */
+        table: string;
+      };
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The suggestions; empty lists when the dataset has none yet. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["FieldSuggestionsResponse"];
+        };
+      };
+      /** @description The table isn't logs_raw or spans_raw. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Dataset not found. */
       404: {
         headers: {
           [name: string]: unknown;
