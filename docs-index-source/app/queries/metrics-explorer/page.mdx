@@ -25,9 +25,14 @@ To aggregate the points of one or more metrics:
 1. Select a time range. The **Points** view starts with the last hour.
 1. Build the analysis, and click **Run**.
 
-![The Points view with two CPU metrics named, the default analysis of each metric's average per minute in the builder, and their lines on the chart below.](/images/queries/metrics-explorer/points-chart.png)
+![The Points view charting the average of a CPU metric per minute, with a line for each environment.](/images/queries/metrics-explorer/points-chart.png)
 
-A new analysis is the average of each named metric's points per minute, with one line per metric. For a distribution, the average is of the values its points summarize, weighted by how many values each point holds. You build an analysis as you build one in Analyze: expressions under SELECT, the groupings, a time window, the order, and a limit. The result shows as a chart or a table. To learn more about building an analysis, see [Analyze logs, traces, and metrics](/queries/analyze).
+How you average a metric depends on its type:
+
+- For a gauge, counter, or rate, use `AVG(metric_value)`.
+- For a distribution, select **avg of points**. A distribution point's `metric_value` is the sum of the values it summarizes, so `AVG(metric_value)` averages sums. **avg of points** weights each point's average by how many values the point holds.
+
+To learn how to build an analysis, see [Analyze logs, traces, and metrics](/queries/analyze).
 
 An analysis's expressions read these fields of each point:
 
