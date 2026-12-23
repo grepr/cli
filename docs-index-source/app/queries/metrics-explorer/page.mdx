@@ -13,7 +13,7 @@ Metrics Explorer queries the metrics that a metrics pipeline keeps in a dataset 
 
 From the **Points** and **Series** views, you can also backfill the raw points of a time range to your observability platform.
 
-To open Metrics Explorer, click **Metrics** in the menu bar and select a dataset. The menu lists the datasets that hold metrics.
+When your organization uses the **Search**, **Analyze**, and **Dashboards** navigation, browse metric series by clicking **Search** and selecting **Metrics**, query **Metric points** or **Metric series** in [Analyze](/queries/analyze), and backfill points from a **Metric points** query's results in **Builder** mode with **Backfill to Datadog**. Earlier Metrics Explorer links redirect to Analyze. In organizations using the earlier **Metrics** menu, click **Metrics** in the menu bar and select a dataset to open Metrics Explorer's **Points** and **Series** views described below. The menu lists the datasets that hold metrics.
 
 ## Aggregate metric points [#points]
 
@@ -27,7 +27,7 @@ To aggregate the points of one or more metrics:
 
 ![The Points view with two CPU metrics named, the default analysis of each metric's average per minute in the builder, and their lines on the chart below.](/images/queries/metrics-explorer/points-chart.png)
 
-A new analysis is the average of each named metric's points per minute, with one line per metric. For a distribution, the average is of the values its points summarize, weighted by how many values each point holds. You build an analysis as you build one in Log Explorer's Analyze mode: expressions under SELECT, the groupings, a time window, the order, and a limit. The result shows as a chart or a table. To learn how to build an analysis, see [Aggregate logs with Analyze mode](/queries/analyze).
+A new analysis is the average of each named metric's points per minute, with one line per metric. For a distribution, the average is of the values its points summarize, weighted by how many values each point holds. You build an analysis as you build one in Analyze: expressions under SELECT, the groupings, a time window, the order, and a limit. The result shows as a chart or a table. To learn more about building an analysis, see [Analyze logs, traces, and metrics](/queries/analyze).
 
 An analysis's expressions read these fields of each point:
 
@@ -100,7 +100,9 @@ A backfill sends the raw points of the named metrics in the time range from the 
 
 To backfill every metric of the series that match the tag filter, use the **Series** view and leave the metrics empty. Such a backfill needs a tag filter, and it leaves out cumulative counters and cumulative up-down counters instead of failing on them.
 
-To start a backfill:
+In [Analyze](/queries/analyze), **Backfill to Datadog** becomes available after **Run** returns rows on a **Metric points** query in **Builder** mode that names metrics or uses `*` with a tag filter. Clicking **Backfill to Datadog** opens the integration picker; only confirming with **Backfill** starts the job.
+
+To start a backfill from Metrics Explorer in organizations using the earlier **Metrics** menu:
 
 1. In the **Points** or **Series** view, enter the metrics, the tag filter, and the time range to send.
 1. In the **Run** button's menu, select **Backfill**.
@@ -160,7 +162,7 @@ Before you backfill to Datadog, check the following:
     },
     {
       q: "Can I backfill metric points from the Grepr data lake to Datadog?",
-      a: "Yes, except for cumulative counters and cumulative up-down counters. A distribution is sent as sketches, and Datadog takes only the last hour of them. In Metrics Explorer's Points view, name the metrics, set the time range, select Backfill in the Run button's menu, select the Datadog integrations, and click Backfill."
+      a: "Yes, except for cumulative counters and cumulative up-down counters. A distribution is sent as sketches, and Datadog takes only the last hour of them. In Analyze, Backfill to Datadog becomes available after Run returns rows on a Metric points query in Builder mode that names metrics or uses * with a tag filter. Backfill to Datadog opens the integration picker, and confirming with Backfill starts the job. In organizations using the earlier Metrics Explorer menu, name the metrics in the Points view, set the time range, select Backfill in the Run button's menu, select the Datadog integrations, and click Backfill."
     },
     {
       q: "Can Metrics Explorer estimate a percentile of a distribution metric?",

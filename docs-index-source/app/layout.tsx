@@ -463,13 +463,19 @@ const pageMap = [
     name: "queries",
     route: "/queries",
     type: "folder",
-    title: "Query logs in the data lake",
+    title: "Search and analyze data",
     children: [
       {
         name: "index",
         route: "/queries",
         type: "page",
         title: "Overview",
+      },
+      {
+        name: "search",
+        route: "/queries/search",
+        type: "page",
+        title: "Search logs, traces, metrics, and sessions",
       },
       {
         name: "datadog",
@@ -487,7 +493,7 @@ const pageMap = [
         name: "analyze",
         route: "/queries/analyze",
         type: "folder",
-        title: "Aggregate logs with Analyze mode",
+        title: "Analyze logs, traces, and metrics",
         children: [
           {
             name: "index",
@@ -516,6 +522,12 @@ const pageMap = [
         title: "Explore metrics with Metrics Explorer",
       },
     ],
+  },
+  {
+    name: "dashboards",
+    route: "/dashboards",
+    type: "page",
+    title: "Dashboards",
   },
   {
     name: "ai-agents",

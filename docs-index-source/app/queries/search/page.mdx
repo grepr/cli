@@ -1,0 +1,40 @@
+---
+description: Search raw logs, APM traces, metric series, and agent sessions in the Grepr data lake, move to Analyze, or query from AI agents via MCP and the CLI.
+---
+
+import { HiddenFAQ } from '@/components/HiddenFAQ'
+
+# Search logs, traces, metrics, and sessions
+
+The **Search** menu in the top navigation groups four raw-record explorers by the kind of telemetry a dataset holds. Clicking a telemetry type opens your most recently used dataset of that kind.
+
+## Query syntaxes by telemetry type [#types]
+
+- **Logs**: Log Explorer accepts [Datadog-like syntax](/queries/datadog) or [New Relic log query-like syntax](/queries/new-relic).
+- **APM Traces**: Trace Explorer accepts [Datadog-like syntax](/queries/datadog).
+- **Metrics**: Metric series search finds metric names, series, and tags using tag filters in [Datadog-like syntax](/queries/metrics-explorer#tag-filter).
+- **Agent Sessions**: Agent Sessions Explorer inspects recorded coding-agent sessions stored in your data lake. See [Agent sessions for coding agents](/pipelines/agent-sessions).
+
+## Move between Search and Analyze [#handoff]
+
+- **Analyze these** is available in Log Explorer and metric series search, and opens [Analyze](/queries/analyze) with the same dataset, filter, and time range carried over.
+- **Show matching rows** appears in the Analyze results bar after **Run** returns rows on a single-table query. For either a **Metric points** or a **Metric series** table, **Show matching rows** opens metric series search.
+
+## Search from the CLI, MCP, and AI agents [#agents]
+
+You can search raw records from the terminal with `grepr query` or through MCP tools such as `search_logs`. The Grepr plugins for Claude Code and Codex and the Grepr MCP server include the `query` and `query-predicate` skills so AI agents build tightly scoped filters before scanning. For counts, rates, percentiles, or time series from an agent, use the `sql-analytics` skill instead of pulling raw rows. To learn more, see [Use analytics from an agent](/queries/analyze#agents), [Run CLI commands with AI coding assistants](/cli#agent-plugins), and [Use Grepr skills through the MCP server](/apis/mcp#skills).
+
+<HiddenFAQ faqs={[
+  {
+    q: "Which Search pages include Analyze these?",
+    a: "Analyze these is available in Log Explorer and metric series search. It carries the dataset, filter, and time range over into Analyze."
+  },
+  {
+    q: "Where does Show matching rows go for Metric points and Metric series queries?",
+    a: "For either a Metric points or a Metric series single-table query in Analyze, Show matching rows appears in the results bar after Run returns rows and opens metric series search."
+  },
+  {
+    q: "How can an AI agent search data in Grepr?",
+    a: "Connect the Grepr MCP server or install the Grepr plugin for Claude Code or Codex. Agents use the query and query-predicate skills with grepr query or MCP tools for raw records, and the sql-analytics skill with grepr sql or analytics_run for aggregations."
+  }
+]} />

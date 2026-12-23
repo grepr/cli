@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'bun:test';
-import { indentJsonText } from '../../../main/typescript/lib/json-indent.js';
+import { compactJsonText, indentJsonText, quoteInexactNumbers } from '../../../main/typescript/lib/json-indent.js';
 
 describe('indentJsonText', () => {
   it.each([
@@ -44,5 +44,24 @@ describe('indentJsonText', () => {
 
   it('test_indentJsonText_customIndent_isUsed', () => {
     expect(indentJsonText('{"a":[1]}', 4)).toBe('{\n    "a": [\n        1\n    ]\n}');
+  });
+});
+
+describe('compactJsonText', () => {
+  it('test_compactJsonText_spacedJson_dropsOnlyTheWhitespaceBetweenTokens', () => {
+    expect(compactJsonText(' { "a b" : [ 1234567890123456789 , 1.0 ] ,\n "q" : "x \\" y" } '))
+      .toBe('{"a b":[1234567890123456789,1.0],"q":"x \\" y"}');
+  });
+});
+
+describe('quoteInexactNumbers', () => {
+  it('test_quoteInexactNumbers_int64AndLongDecimals_becomeStringsOfTheSameDigits', () => {
+    const text = '{"rows":[[1357924680123456789,1],[1357924680123456790,2.5]],"s":"9007199254740993","d":0.12345678901234567891}';
+
+    expect(JSON.parse(quoteInexactNumbers(text))).toEqual({
+      rows: [['1357924680123456789', 1], ['1357924680123456790', 2.5]],
+      s: '9007199254740993',
+      d: '0.12345678901234567891',
+    });
   });
 });

@@ -51,6 +51,10 @@ import type {
   SchemaInvestigationsList, SchemaInvestigationTranscript, SchemaTranscriptTurnsList,
   SchemaMemoryDetail, SchemaMemorySearchRequest, SchemaMemorySearchResponse
 } from '@/openapi/openApiTypes'
+import type {
+  SchemaAnalyticsCheckResponse, SchemaAnalyticsDescribeRequest, SchemaAnalyticsDescribeResponse,
+  SchemaAnalyticsRunResponse, SchemaAnalyticsToolRequest
+} from '@/openapi/openApiTypes'
 import { Auth, createAuth } from './auth-factory.js'
 import {
   ApiClientConfig, IntegrationReadType,
@@ -800,6 +804,26 @@ export class GreprApiClient {
     }
 
     return matchingDataset;
+  }
+
+  /** Lists datasets, a dataset's tables and limits, a table's fields, functions or reserved words. Scans no data. */
+  async describeAnalytics(body: SchemaAnalyticsDescribeRequest, signal?: AbortSignal): Promise<SchemaAnalyticsDescribeResponse> {
+    return requireReadData(await this.client.POST('/v1/query/analytics/describe', { body, signal }));
+  }
+
+  /** Checks an analytics query against its dataset and limits without running it. Scans no data. */
+  async checkAnalytics(body: SchemaAnalyticsToolRequest, signal?: AbortSignal): Promise<SchemaAnalyticsCheckResponse> {
+    return requireReadData(await this.client.POST('/v1/query/analytics/check', { body, signal }));
+  }
+
+  /**
+   * Runs an analytics query once within the agent limits; a run that started answers 200 with its
+   * summary. Also returns the body as sent, since parsing it rounds integers past 2^53 in the rows.
+   */
+  async runAnalytics(body: SchemaAnalyticsToolRequest, signal?: AbortSignal):
+    Promise<{ response: SchemaAnalyticsRunResponse; text: string }> {
+    const text = requireReadData(await this.client.POST('/v1/query/analytics/run', { body, signal, parseAs: 'text' }));
+    return { response: JSON.parse(text) as SchemaAnalyticsRunResponse, text };
   }
 
   async validateSql(sql: string): Promise<SchemaParseQueryResponse | undefined> {

@@ -8,6 +8,7 @@ import { dirname, join } from 'path';
 import { ConfigManager } from './lib/config.js';
 import { CommandRegistry } from './lib/command-registry.js';
 import { QueryCommand } from './commands/query-command.js';
+import { SqlCommand } from './commands/sql-command.js';
 import { ConfigCommand } from './commands/config-command.js';
 import { AuthCommand } from './commands/auth-command.js';
 import { JobListCommand, JobCrudCommand } from './commands/job-command.js';
@@ -199,6 +200,7 @@ export class GreprQueryCLI {
     this.commandRegistry.register(new InvestigationMemoryCommand());
     // Register streaming commands
     this.commandRegistry.register(new QueryCommand());
+    this.commandRegistry.register(new SqlCommand());
 
     // Register public write workflow commands
     this.commandRegistry.register(new BackfillCommand());

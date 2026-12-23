@@ -2,6 +2,7 @@ import { Command, InvalidArgumentError, Option } from 'commander';
 import { open, writeFile } from 'node:fs/promises';
 import type { CliOptions, CommandOptionsRecord, MergeConfiguration } from '../types.js';
 import { JsonFormatter } from './json-formatter.js';
+import { compactJsonText, indentJsonText } from './json-indent.js';
 import { readErrorMessage } from './read-error.js';
 import { logHumanFooter, parseOutputFormat, resolveDefaultFormat, type OutputFormat } from './output-format.js';
 
@@ -70,13 +71,18 @@ export function enumOption<T extends string>(values: readonly T[], value: string
   return found;
 }
 
-/** Human summaries may be small; machine output always retains the original envelope. */
+/**
+ * Human summaries may be small; machine output always retains the original envelope. Give
+ * `jsonText`, the body as the server sent it, to print machine output with its numbers' exact digits.
+ */
 export async function writeReadOutput(value: object, options: ReadOutputOptions,
-  rows?: Record<string, unknown>[], footer?: string): Promise<void> {
+  rows?: Record<string, unknown>[], footer?: string, jsonText?: string): Promise<void> {
   let text: string;
-  if (options.format === 'raw' || options.format === 'compact') text = JSON.stringify(value);
-  else if (options.format === 'pretty') text = JSON.stringify(value, null, 2);
-  else {
+  if (options.format === 'raw' || options.format === 'compact') {
+    text = jsonText === undefined ? JSON.stringify(value) : compactJsonText(jsonText);
+  } else if (options.format === 'pretty') {
+    text = jsonText === undefined ? JSON.stringify(value, null, 2) : indentJsonText(jsonText);
+  } else {
     const formatter = new JsonFormatter({ format: options.format, colorize: false, maxDepth: 1, maxLines: 4 });
     text = rows?.length === 0 ? (options.format === 'csv' ? '' : 'No results.')
       : formatter.formatObjects(rows ?? [{ ...value }]);

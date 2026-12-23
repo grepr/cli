@@ -6,21 +6,16 @@ import { HiddenFAQ } from '@/components/HiddenFAQ'
 
 # Query logs, traces, and metrics with SQL
 
-The SQL page runs one Grepr SQL query across the tables you set up for it. Each _table_ reads a dataset's logs, traces, metric points, or metric series through a filter, under an _alias_ that the query uses as a table name. Use SQL when one grouped SELECT can't answer the question, such as when you join logs to other logs or to the spans of their traces, compare two filtered sets, aggregate an aggregate, or rank groups against each other. To aggregate logs with one SELECT and grouping, use Analyze mode instead. See [Aggregate logs with Analyze mode](/queries/analyze).
+**SQL** mode in Analyze runs one Grepr SQL query across up to four filtered tables of a dataset's logs, traces, metric points, or metric series. Each _table_ reads through a filter under an _alias_ that the query uses as a table name. Use SQL when one grouped SELECT can't answer the question, such as when you join logs to other logs or to the spans of their traces, compare two filtered sets, aggregate an aggregate, or rank groups against each other. For single-table structured queries, use **Builder** mode in Analyze; to run the same Grepr SQL queries from AI agents, MCP clients, or the CLI, use `grepr sql`, the MCP analytics tools, or the `sql-analytics` skill. See [Analyze logs, traces, and metrics](/queries/analyze) and [Use analytics from an agent](/queries/analyze#agents).
 
-## <a id="run"></a> Write and run a query
+## <a id="run"></a> Table setup rules
 
-1. Click **SQL** in the top navigation.
-1. In the top bar, select a dataset and a time range. The query reads every table from this one dataset and time range.
-1. Set up the tables the query reads.
-   - **Type** is the kind of data the table reads: **Logs**, **Traces**, **Metric points**, or **Metric series**. The menu lists the types the dataset holds.
-   - **Alias** is the table's name in the query. An alias uses lowercase letters, numbers, and underscores, starts with a letter or an underscore, and can't be a SQL keyword or the name of one of the table's columns. Each table needs its own alias.
-   - The filter chooses the table's logs, spans, or metrics. A logs table's filter is written as in Log Explorer's search bar, in [Datadog-like syntax](/queries/datadog) or [New Relic log query-like syntax](/queries/new-relic). A traces table's filter is written as in Trace Explorer's search bar, in Datadog-like syntax. An empty filter reads every log or span in the time range.
-   - A metric points or metric series table also has **Metrics (optional)**, the names of the metrics it reads, separated by commas or spaces. Its filter chooses series by their tags, in Datadog-like syntax, such as `env:prod -host:web-*`. With no names, the table reads every metric whose series match the filter.
+Every table in a **SQL** mode query reads from the selected dataset and time range, up to four tables per query:
 
-   To read the same logs through two filters, click **Add table** and give the new table its own alias and filter. A query reads at most four tables.
-1. Write the query in the editor.
-1. Click **Run**.
+- **Type** selects **Logs**, **Traces**, **Metric points**, or **Metric series** from the types the dataset holds.
+- **Alias** names the table in the SQL query. Each alias must be unique within the query, use lowercase letters, numbers, and underscores, start with a letter or underscore, and avoid SQL keywords and the table's own column names.
+- Table filters scope each table before the query runs: **Logs** accept [Datadog-like syntax](/queries/datadog) or [New Relic log query-like syntax](/queries/new-relic), **Traces** accept Datadog-like syntax, and an empty filter reads every log or span in the time range. Add multiple tables over the same logs with different aliases and filters to compare or join filtered sets.
+- **Metric points** and **Metric series** tables accept optional metric names under **Metrics (optional)**, separated by commas or spaces, plus tag filters in Datadog-like syntax such as `env:prod -host:web-*`. Leaving metric names empty reads every metric matching the tag filter.
 
 ![The SQL page: two tables of the dataset's logs, req and res, each with its own filter, a query that joins them, and the result rows below.](/images/queries/sql/sql-explorer.png)
 
@@ -223,9 +218,9 @@ The scan budget covers every table a query reads, so a query that reads a table 
 
 ## <a id="charts"></a> Chart a result
 
-To draw a result, select **Line** or **Top List** above the results, or **Table** to see the rows.
+To draw a result, select a chart view above the results, or **Table** to see the rows. To learn more about all seven chart views and **Chart setup**, see [Choose a chart](/queries/analyze#charts).
 
-- A line chart draws each numeric column over time, with one line per series. To draw one, group the outer query by a time bucket and by the columns that name each series, such as `FLOOR(event_timestamp TO MINUTE)` and a service. A bucket is a `SECOND`, `MINUTE`, `HOUR`, `DAY`, `WEEK`, `MONTH`, `QUARTER`, or `YEAR`.
+- A line chart draws each numeric column over time, with one line per series. To draw one, group the outer query by a time bucket and by the columns that name each series, such as `TIME_BUCKET($__bucket, event_timestamp)` or `FLOOR(event_timestamp TO MINUTE)` and a service. A `FLOOR` bucket is a `SECOND`, `MINUTE`, `HOUR`, `DAY`, `WEEK`, `MONTH`, `QUARTER`, or `YEAR`.
 - A top list draws one bar per row for each numeric column, named by the columns the outer query groups by, or by the row's text columns when it has no GROUP BY. It needs a result without a time column.
 
 When the outer query has no GROUP BY, such as a join of WITH queries, the result's first timestamp column is the time, its text columns name the series, and its numeric columns are drawn. A query that uses ROLLUP, CUBE, or GROUPING SETS anywhere, including in a WITH query, shows its result as a table.
@@ -257,7 +252,7 @@ To share a query, click **Share**, or copy the link from the address bar. The li
 <HiddenFAQ faqs={[
   {
     q: "How do I write a SQL query across my logs in Grepr?",
-    a: "Click SQL in the top navigation, select a dataset and a time range, and set up the tables the query reads, each with an alias and a filter. Then write one Grepr SQL query over the aliases and click Run or press Ctrl+Enter."
+    a: "In Analyze's SQL mode, define up to four aliased tables from one dataset and time range with optional filters, then run one Grepr SQL query over those aliases. You can also run Grepr SQL from the CLI with grepr sql or over MCP with analytics_run."
   },
   {
     q: "Can I join logs to other logs in Grepr?",

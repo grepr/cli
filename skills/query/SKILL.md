@@ -11,7 +11,8 @@ metadata:
 Needs the `grepr` CLI, logged in, with one `--conf` reused throughout; see `grepr:cli` for setup and
 output conventions. Without a shell, logs (not spans) can be searched with the Grepr MCP
 `search_logs` tool under the same rules, paging with `continuationToken`; for spans, give the user
-the `grepr query ... --data-type spans` command.
+the `grepr query ... --data-type spans` command. For counts, rates, top N or percentiles, on either
+route, follow `grepr:sql-analytics` instead of pulling rows.
 
 If the question starts from the user's observability vendor (a missing log, a `Repeats Nx in the
 past` line, a count that dropped), read `grepr:recover-reduced-logs` first.

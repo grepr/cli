@@ -1,19 +1,21 @@
 ---
-description: Search log data in the Grepr platform using query syntaxes similar to familiar query interfaces, such as the Datadog and New Relic log query syntaxes.
+description: Search raw logs, traces, metrics, and agent sessions in the Grepr data lake, analyze and chart data with Builder or SQL, and save charts to dashboards.
 ---
 
 import { Callout } from 'nextra/components'
 import { HiddenFAQ } from '@/components/HiddenFAQ'
 
-# Query log data in the Grepr data lake
+# Search and analyze data in the Grepr data lake
 
-Grepr provides multiple query interfaces to search and analyze log data stored in your Grepr data lake. You can use familiar query languages from popular observability platforms, making it easy to migrate existing queries or integrate with existing workflows. Each query interface supports different search patterns and filtering capabilities, enabling you to select the most suitable tool for your specific analysis needs.
+Grepr provides search, analytics, and dashboarding over telemetry stored in your Grepr data lake. Use **Search**, **Analyze**, and **Dashboards** in the Grepr UI, run search and analytical queries through the Grepr MCP server, the Grepr CLI with coding assistant plugin skills, or the REST API, and manage dashboards through the UI or the REST API.
 
-To use these query interfaces, you can use Log Explorer in the Grepr UI, the Grepr CLI, or the REST API.
+See [Use analytics from an agent](/queries/analyze#agents), [The Grepr CLI](/cli), or [Create and manage jobs with the Grepr REST API](/apis/job-creation-guide).
 
-To access Log Explorer, from the Grepr UI home page, click **Logs** in the top navigation and select a dataset from the menu.
+## Search logs, traces, metrics, and sessions [#search]
 
-To use the Grepr CLI or REST API, see [The Grepr CLI](/cli) or [Create and manage jobs with the Grepr REST API](/apis/job-creation-guide).
+Inspect raw logs, APM traces, metric series, and agent sessions from **Search**, and carry a Log Explorer or metric series search into Analyze with **Analyze these**.
+
+See [Search logs, traces, metrics, and sessions](/queries/search).
 
 ## Search logs using a Datadog-like query syntax
 
@@ -23,27 +25,37 @@ See [Search logs using a Datadog-like syntax](/queries/datadog).
 
 ## Search logs using a New Relic log query-like syntax
 
-You can search logs using a syntax similar to New Relic's Lucene-based syntax. Support for this syntax provides a familiar search experience for users of the New Relic log query syntax.
+You can search logs using a syntax similar to New Relic's Lucene-based syntax. Support for this syntax provides a familiar search experience if you already use the New Relic log query syntax.
 
 See [Search logs using a New Relic log query-like syntax](/queries/new-relic).
 
-## Aggregate logs instead of listing them
+## Analyze logs, traces, and metrics [#analyze]
 
-Log Explorer's Analyze mode groups and aggregates the logs a search returns. You describe the
-analysis with Grepr SQL expressions over log fields, tags, and parsed attributes — counts,
-percentiles, buckets — and Grepr runs it against the data lake.
+Analyze groups, aggregates, and charts logs, traces, metric points, and metric series in your data lake. Build queries with structured clauses in **Builder** mode or switch to **SQL** mode, choose from seven visualization types, and save charts directly to dashboards.
 
-See [Aggregate logs with Analyze mode](/queries/analyze).
+See [Analyze logs, traces, and metrics](/queries/analyze).
 
-## Query logs, traces, and metrics with SQL
+## Query logs, traces, and metrics with SQL [#sql]
 
-The SQL page runs one Grepr SQL query across up to four filtered tables of a dataset's logs, traces, and metrics, so you can join logs to other logs or to traces, compare filtered sets, aggregate in several stages, and read a metric's points or its series.
+**SQL** mode in Analyze runs one Grepr SQL query across up to four filtered tables of a dataset's logs, traces, and metrics, so you can join logs to other logs or to traces, compare filtered sets, aggregate in several stages, and read a metric's points or its series.
 
 See [Query logs, traces, and metrics with SQL](/queries/sql).
 
+## Save charts to dashboards [#dashboards]
+
+Save Analyze charts and tables as widgets on shared dashboards with server-cached snapshots, incremental auto-refresh, dataset-level access checks, and 30-day version history.
+
+See [Dashboards](/dashboards).
+
+## Query from AI agents, MCP, and the CLI [#agents]
+
+Run bounded Grepr SQL and **Builder** analytics queries from Claude Code, Codex, Cursor, ChatGPT, or Grepr AI agents using `grepr sql`, the MCP analytics tools, and the `sql-analytics` plugin skill.
+
+See [Use analytics from an agent](/queries/analyze#agents).
+
 ## Explore metrics with Metrics Explorer
 
-Metrics Explorer queries the metrics that a metrics pipeline keeps in the data lake. Its Points view aggregates and charts the points of the metrics you name, its Series view answers questions about the series a dataset holds, and you can backfill points from it to your observability platform.
+Browse metric series under **Search** by selecting **Metrics**, query **Metric points** or **Metric series** in [Analyze](/queries/analyze), and backfill points from a **Metric points** query's results in **Builder** mode with **Backfill to Datadog**. In organizations using the earlier **Metrics** menu, Metrics Explorer provides **Points** and **Series** views and point backfills.
 
 See [Explore metrics with Metrics Explorer](/queries/metrics-explorer).
 
@@ -70,7 +82,7 @@ See [Explore metrics with Metrics Explorer](/queries/metrics-explorer).
   },
   {
     q: "How do I access the query interfaces?",
-    a: "You can use the query interfaces through three methods: Log Explorer in the Grepr UI (click Logs in navigation and select a dataset), the Grepr CLI, or the REST API. Log Explorer provides a visual interface for constructing and running queries."
+    a: "Use Search, Analyze, and Dashboards in the Grepr UI, or run bounded queries programmatically through the Grepr CLI using grepr query and grepr sql, the Grepr MCP server, coding assistant plugin skills such as sql-analytics, or the REST API."
   },
   {
     q: "Can I combine query types in a single pipeline?",

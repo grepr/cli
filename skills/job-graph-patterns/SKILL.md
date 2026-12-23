@@ -87,7 +87,7 @@ Query historical data from the data lake and return results immediately.
 - `sortOrder`: `DESC` (newest first), `ASC` (oldest first), `UNSORTED` (fastest)
 
 For GROUP BY, COUNT DISTINCT, or percentiles over a dataset, use
-`grepr:sql-analytics`. It runs an `analytics-source` job on the SQL page's engine, under a scan budget.
+`grepr:sql-analytics`. It runs one bounded query with `grepr sql`, under a scan budget, without a job.
 
 ## Pattern 2: Test Job with Sample Data (LogsValuesSource)
 

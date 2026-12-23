@@ -1,0 +1,107 @@
+---
+description: How Grepr dashboards filter by template variables, cache snapshots, refresh widgets incrementally, enforce dataset access, and keep version history.
+---
+
+import { HiddenFAQ } from '@/components/HiddenFAQ'
+
+# Dashboards
+
+Dashboards bring saved [Analyze](/queries/analyze) charts and tables from across your datasets onto one shared page, with a single time range controlling every widget. Each _widget_ stores a **Builder** or **SQL** query and its chart configuration rather than static rows, and you can build widgets in the dashboard editor or add them from Analyze with **Add to dashboard** when you have edit permission on dashboards. Saving a widget inside the dashboard editor updates only your edit draft until you click **Save** on the dashboard to persist widget and layout changes; **Cancel** discards unsaved draft changes.
+
+## Template variables [#variables]
+
+Template variables let one dashboard show any service or environment. Pick a value such as **`__service` = checkout** in the variable bar below the dashboard header, and every widget that uses `__service` narrows to it. Widgets that don't use it keep their results. **All** is the default, and means `*`: `service:__service` on All reads as `service:*`, which keeps every row that has a service and leaves out rows that are missing it. The bar appears only on dashboards with variables.
+
+Each variable offers its suggested values and accepts any value you type. Choosing a value or pressing Enter applies it; typing only searches the suggestions. For widgets that read **Metric points** or **Metric series**, the menu also offers the tag's most common values. A variable compared with a log's status or level in a filter offers only the log levels, in lower case, and takes no other value. Opening a menu or typing never scans the data lake. Changing a value reruns only the widgets that use the variable, and needs no edit permission.
+
+To add a variable, click **Edit**, then **Variables**, then **+ Variable**, and enter a name that starts with `__`, such as `__service`, and optional suggested values. Everyone who can view the dashboard sees the suggested values. Then use the name in place of a value in a widget's query. Typing `__` in the filter or the SQL editor lists the dashboard's variables.
+
+- **Builder**: in the filter, as in `service:__service env:__env`, `-service:__service`, or `@duration_ms:>__threshold`.
+- **SQL**: in a `WHERE` condition, as in `servicename = __service`, `ARRAY_CONTAINS(tags['service'], __service)`, or `@duration_ms > __threshold`.
+
+The query keeps its shape when a value is picked: `OR`, `AND`, groups, `-` and ranges stay where they are written, with the value, or `*` for All, in the variable's place.
+
+- `-service:__service` on All reads as `-service:*`, so it shows only rows that are missing a service.
+- A variable picks one value. To let viewers pick two services, use two variables in an `OR`: `service:(__service OR __other_service)` in a filter, or `servicename = __service OR servicename = __other_service` in SQL. Leaving either on All matches every row that has a service.
+- In a range, All leaves that end open: `@duration_ms:[__min TO 500]` on All keeps everything up to 500.
+- In SQL, All makes the variable's comparison check only that the other side has a value: `servicename = __service` on All keeps rows where `servicename` is not null, and `ARRAY_CONTAINS(tags['service'], __service)` keeps rows that have the `service` tag.
+- In a filter, a picked value works as if you typed it, so `web-*` matches every service starting with `web-`. In SQL, the same value is plain text and matches only `web-*` itself.
+- In SQL, compare a level with its name, `SEVERITY_TEXT(severity) = __sql_level`, using a variable of its own with upper-case suggestions such as `ERROR` and `WARN`: SQL compares the text exactly, so the lower-case levels a filter's `status:__level` offers match no rows there.
+
+A variable compared with `>`, `>=`, `<`, or `<=`, or used as one end of a range, takes a number, and a variable compared with a log's status or level in a filter takes a log level; any other value shows an error under the variable until you pick another. To search for text that starts with `__` itself, quote it: `service:"__service"` or `@logger:"__main__"` in a filter, or `'__service'` in SQL. In a filter that also uses a variable unquoted, quoting the same name does not keep it literal. Choose a more specific variable name instead.
+
+A variable used by a widget can't be renamed or deleted until no widget uses it, and saving a widget that uses a name the dashboard doesn't define fails. The selected values are stored in the URL as `?var-__service=checkout` parameters, so they are visible to anyone you share the link with and in browser history. Use variables for non-sensitive fields such as service or environment.
+
+## Snapshots and freshness [#snapshots]
+
+Grepr caches each widget's latest result on the server as a _snapshot_, keyed by the widget's query, the selected time range, and the values of the variables the widget uses, so dashboard views do not trigger a data lake scan for every viewer:
+
+- Opening a dashboard displays saved snapshots younger than your organization's minimum refresh interval without scanning the data lake. The minimum is 5 minutes unless Grepr has set a different one for your organization.
+- Missing or out-of-date widgets run up to four at a time per browser. When multiple people open the same stale widget at once, the server runs one query and shares cacheable results up to 2 MB across viewers. Oversized results over 2 MB are not cached across servers, so a concurrent viewer on another server might need to retry.
+- A cached snapshot for a fixed range or a closed past calendar range, such as yesterday, stays fresh for automatic checks when the snapshot completed at least 1 hour after the range ended. Manual **Refresh**, missing snapshots, and expired snapshots still scan.
+- Results larger than 2 MB display on the page without being stored as snapshots, so those widgets rerun each time the dashboard opens.
+- Snapshots that are not accessed for 30 days are removed automatically.
+
+## Auto-refresh [#refresh]
+
+Auto-refresh is on while a dashboard is open and visible. By default it runs every 5 minutes, or at your organization's minimum refresh interval when that is longer. Use the **Auto-refresh** interval menu beside **Refresh** to select **Off** or an interval: **1m**, **2m**, **5m**, **15m**, **30m**, or **1h**. The menu shows only intervals at or above your organization's minimum, which Grepr sets per organization. Your selected interval is stored in the `?refresh=` URL parameter and carried in **Share** links without requiring edit permission or modifying the saved dashboard. Changing the interval starts a new period without scanning immediately.
+
+Each scheduled check inspects saved snapshots and refreshes only out-of-date or missing widgets, up to four at a time, reusing up-to-date results that another viewer already triggered. Checks pause while the browser tab is hidden or while you edit, preview a version, or have a dialog or expanded chart open. If a check comes due during a pause, Grepr runs a single check when you return.
+
+Clicking **Refresh** refreshes every accessible widget immediately, even when auto-refresh is set to **Off**. To reread every accessible widget's full time range, including older backfilled data, choose **Full refresh** from the refresh menu.
+
+## Incremental refresh [#incremental-refresh]
+
+For eligible time-bucketed widgets with a complete saved snapshot, a refresh rereads only the time that might have changed since the previous snapshot and splices the updated buckets into the cached result. The lookback covers late-arriving data. It is at least 10 minutes, and longer when an active streaming job writing that dataset and data kind waits longer for its source or accepts older data, such as through a long late-data limit.
+
+Incremental refresh applies to:
+
+- **Builder** queries with an event-time window that do not read **Metric series**, do not use nested groups, and are either unordered or ordered by `window_start` ascending.
+- Single-table **SQL** queries grouped by `TIME_BUCKET` or `FLOOR` over `event_timestamp` with a fixed bucket width other than `WEEK`, without `WITH` clauses, joins, subqueries, set operations, subtotals, or `FETCH`/`OFFSET`, and ordered by nothing or by the time bucket ascending.
+
+A refresh reruns over the full time range when a query is not grouped by time, uses clock functions such as `CURRENT_TIMESTAMP` or window functions with `OVER`, ranks or limits across the whole range, reached its row limit, changed bucket width, or moved to an earlier range. Historical backfills older than the lookback appear after a full rerun, such as choosing **Full refresh** from the refresh menu.
+
+## Access, sharing, and version history [#access]
+
+- Viewing, creating, editing, and deleting dashboards are governed by Dashboards permissions at the organization or team level. To learn more about role permissions, see [Permissions in the Grepr platform](/grepr-platform/permissions).
+- You can see every widget's title and position on a dashboard you can view, but seeing a widget's results requires view access to its dataset.
+- **Share** copies a link carrying the selected time range, auto-refresh interval, and variable values.
+- Grepr retains saved versions for 30 days, recording who saved each version and when. Restoring an earlier version saves it as a new version without changing the dashboard's team ownership, and requires edit permission on dashboards. Previewing a version shows its variables without running them, and restoring or duplicating a dashboard keeps its variables.
+
+## API and agent access [#api]
+
+Manage dashboards programmatically through the REST API. See [Dashboards API specification](/apis/api-spec#tag/Dashboards).
+
+To run the same analytical queries from AI coding assistants, MCP clients, or the CLI instead of the UI, see [Use analytics from an agent](/queries/analyze#agents).
+
+## Limitations [#limitations]
+
+- A dashboard holds at most 50 widgets.
+- Dashboard names and widget titles can be at most 200 characters long.
+- A dashboard has at most 10 variables. Variable names start with `__` and a lowercase letter, then use only lowercase letters, digits, and underscores, up to 34 characters. Each variable has at most 50 suggested values, and each value is at most 128 bytes.
+- A variable selects one value or All. It stands for a value, never a field, table, or part of a word. In SQL it works in `WHERE` comparisons with `=`, `<`, `<=`, `>`, `>=`, and `ARRAY_CONTAINS`, not in a `HAVING` clause or a join condition. SQL compares `=` as text, so to match a numeric column exactly, compare both ways: `duration >= __n AND duration <= __n`.
+- Snapshots keep results up to 2 MB and expire after 30 days without access.
+- Version history keeps versions saved in the last 30 days.
+
+<HiddenFAQ faqs={[
+  {
+    q: "How does dashboard auto-refresh work and how do I change or turn it off?",
+    a: "Auto-refresh is on by default every 5 minutes, or at your organization's minimum refresh interval when that is longer, while a dashboard is visible. Use the interval menu beside Refresh to choose Off or an interval from 1m, 2m, 5m, 15m, 30m, and 1h that is at or above your organization's minimum, which Grepr sets; the choice stays in the ?refresh= URL parameter and Share links. Checks refresh only out-of-date or missing widgets, pause while hidden, editing, previewing a version, or with a dialog or expanded chart open, and run one check on return if due. Clicking Refresh updates all accessible widgets immediately even when Off."
+  },
+  {
+    q: "Why does opening a dashboard not scan the data lake every time?",
+    a: "Grepr caches widget results up to 2 MB on the server and treats them as fresh for your organization's minimum refresh interval, 5 minutes by default, shares one refresh across concurrent viewers for cacheable results of the same widget and range, keeps snapshots of settled past ranges fresh when taken at least 1 hour after the range ended, and incrementally rereads only the buckets that might have changed, including the late-data margin, for eligible time-bucketed queries."
+  },
+  {
+    q: "How do I filter a whole dashboard by service or environment?",
+    a: "Add a template variable: click Edit, then Variables, then + Variable, name it (for example __service), and optionally add suggested values. Use it in a Builder filter as service:__service, or in SQL as servicename = __service or ARRAY_CONTAINS(tags['service'], __service). Viewers pick one value or All in the variable bar below the header. All means *: service:__service on All keeps rows that have a service and leaves out rows missing it. Only widgets that use the variable rerun, and the values are kept in ?var- URL parameters and Share links."
+  },
+  {
+    q: "What happens if I open a dashboard containing a widget from a dataset I cannot view?",
+    a: "You can see the widget title and position on the dashboard, but its results stay hidden until you have view access to its dataset."
+  },
+  {
+    q: "Does restoring an earlier dashboard version change team ownership?",
+    a: "No. Restoring a version from the 30-day version history creates a new latest version while keeping the dashboard's team ownership unchanged. Restoring requires edit permission on dashboards."
+  }
+]} />

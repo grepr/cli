@@ -7,7 +7,7 @@ import { HiddenFAQ } from '@/components/HiddenFAQ'
 
 # Connect to the Grepr MCP server
 
-Grepr provides a remote Model Context Protocol server, or MCP server, that lets AI assistants work with your Grepr organization. The server provides tools to list pipelines, browse datasets and templates, query logs, validate SQL and Grok rules, work with issues, and change pipelines. Every tool call is authorized with the same role-based permissions as the Grepr UI and REST APIs, and recorded in your activity logs. The [MCP permissions](#access) control which tools an assistant can use. See [Audit MCP activity](#audit).
+Grepr provides a remote Model Context Protocol server, or MCP server, that lets AI assistants work with your Grepr organization. The server provides tools to list pipelines, browse datasets and templates, query logs, [run analytics queries](#analytics), validate SQL and Grok rules, work with issues, and change pipelines. Every tool call is authorized with the same role-based permissions as the Grepr UI and REST APIs, and recorded in your activity logs. The [MCP permissions](#access) control which tools an assistant can use. See [Audit MCP activity](#audit).
 
 The MCP server is available at the following endpoints:
 
@@ -194,6 +194,40 @@ For automation, and for MCP clients that are not in the table and do not support
   The access token expires after 24 hours and has no refresh token, so your client cannot renew it automatically. When the token expires, obtain a new token and update your client configuration. For scheduled automation, obtain a new token at the start of each run.
 </Callout>
 
+## Query analytics over MCP [#analytics]
+
+Three tools let your assistant answer questions such as "error rate by service over the last 6 hours" from the Grepr data lake. Only `analytics_run` scans data, and you're billed for the bytes it scans.
+
+- `analytics_describe` lists the datasets you can query. For one dataset, it lists the tables, their fields, and the Grepr SQL functions. It doesn't scan data.
+
+  ```json
+  {"datasetId": "0KHT3D9R2X1Y4", "table": "logs_raw", "prefix": "sev"}
+  ```
+
+- `analytics_check` checks a query without running it. It returns what is wrong with the query, and the time range and limits it would run with.
+
+  ```json
+  {"datasetId": "0KHT3D9R2X1Y4", "last": "6h", "sql": "SELECT COUNT(*) AS n FROM logs WHERE severity >= 17"}
+  ```
+
+- `analytics_run` runs a query once and returns its rows. When the rows aren't the whole answer, for example because the query reached a limit, the tool returns an error. The error includes the rows the query returned and the reason it stopped.
+
+  ```json
+  {"datasetId": "0KHT3D9R2X1Y4", "last": "6h", "sql": "SELECT tags['service'][1] AS service, COUNT(*) AS n FROM logs GROUP BY service ORDER BY service"}
+  ```
+
+`analytics_check` and `analytics_run` also accept a query from the Analyze explorer, as `builder`, in place of `sql`. Each request can set the following limits:
+
+| Argument | Default | Maximum |
+| --- | --- | --- |
+| `last`, or `start` and `end` | The last hour | 7 days |
+| `maxRows` | 100 | 1,000 |
+| `scanBudgetBytes` | 100 GiB | 1 TiB, or your organization's lower limit |
+
+Grepr limits how many queries your organization runs at once. Past that limit, or when Grepr is busy, `analytics_run` returns a `503` with a retry delay. Wait for one of your queries to finish, then try again.
+
+The same tools are available in the REST API at `POST /v1/query/analytics/describe`, `/check`, and `/run`.
+
 ## Use Grepr skills through the MCP server [#skills]
 
 The MCP server also provides _skills_: instructions that teach an AI assistant how to work with Grepr efficiently. The server lists each skill in the instructions it sends when your client connects, and serves each skill's files as MCP resources at `skill://<skill-name>/SKILL.md`. MCP clients that read resources, such as Claude Code, load a skill when your request matches it.
@@ -203,6 +237,7 @@ The server provides the following skills:
 - `cli`: Installs, configures, and signs in to the Grepr CLI, and points to the other Grepr skills.
 - `query`: Queries logs and spans with the Grepr CLI, scoped so that each query reads as little data as possible.
 - `query-predicate`: Translates a request into a Grepr query predicate.
+- `sql-analytics`: Answers aggregate questions over a dataset with one bounded `grepr sql` or MCP `analytics_run` query, discovering fields and checking syntax before scanning.
 - `recover-reduced-logs`: Explains the summary logs that Grepr sends to your observability vendor in place of repeated logs, and finds the original logs behind a summary in the Grepr data lake.
 - `backfill-logs`: Sends original logs from the Grepr data lake to your observability vendor.
 
@@ -274,7 +309,7 @@ To keep entries longer, or to send them to another system, retrieve them with th
 <HiddenFAQ faqs={[
   {
     q: "Does the Grepr MCP server provide skills?",
-    a: "Yes. The server lists its skills in the instructions it sends when a client connects and serves each skill as an MCP resource at skill://<skill-name>/SKILL.md. The skills cover setting up the Grepr CLI, querying logs and spans, building query predicates, recovering the original logs behind a Grepr summary, and backfilling logs to your observability vendor."
+    a: "Yes. The server lists its skills in the instructions it sends when a client connects and serves each skill as an MCP resource at skill://<skill-name>/SKILL.md. The skills cover setting up the Grepr CLI, querying logs and spans, building query predicates, running bounded analytical SQL queries, recovering the original logs behind a Grepr summary, and backfilling logs to your observability vendor."
   },
   {
     q: "What is the Grepr MCP server URL?",

@@ -223,6 +223,7 @@ The following skills run CLI commands to manage resources and retrieve data:
 - `integration-commands`: Views vendor and storage integrations.
 - `docs-commands`: Searches the Grepr documentation.
 - `query`: Queries data from datasets with filters and time ranges, scoped so that each query reads as little data as possible.
+- `sql-analytics`: Answers aggregate questions about a dataset with one bounded `grepr sql` query, discovering schemas and validating syntax before scanning.
 - `recover-reduced-logs`: Explains the summary logs that Grepr sends to your observability vendor in place of repeated logs, and finds the original logs behind a summary in the Grepr data lake.
 - `backfill-logs`: Creates a manual backfill job that forwards raw logs from the Grepr data lake to your observability vendors. See [Backfill logs from the data lake to your vendors](#backfill).
 
@@ -448,6 +449,7 @@ The Grepr CLI includes commands to:
 - Create and manage Grepr jobs: `job:create`, `job:list`, `job:get`, `job:update`, `job:delete`.
 - Plan, validate, and apply changes to an existing pipeline: `job:plan`, `job:draft`, `job:apply`.
 - Run queries against data in the Grepr data lake: `query`.
+- Describe, check, and run bounded analytics queries: `sql`.
 - Forward raw logs from the Grepr data lake to your observability vendors: `backfill`.
 - Manage vendor and storage integrations: `integration:list`, `integration:get`.
 - Manage datasets for log storage and querying: `dataset:create`, `dataset:list`, `dataset:get`, `dataset:table-config`, `dataset:update`, `dataset:delete`.
@@ -638,6 +640,40 @@ In these examples, replace:
 - `<dataset-name>` with the name of the dataset to query. You can find the dataset name in the output of the `dataset:list` command or in Log Explorer.
 
 To learn more about supported query syntaxes, see [Query log data in the Grepr data lake](/queries).
+
+## Examples: Run analytics queries [#sql]
+
+`grepr sql` answers an aggregate question, such as a count, a top-N, or a time series, with one bounded Grepr SQL query. The data lake bills by bytes scanned, so check a query first. Describe and check scan no data; only a run does.
+
+```console copy
+# List the datasets you can query, then a dataset's tables and the limits a query runs under
+grepr sql --describe
+grepr sql --describe --dataset-id <dataset-id>
+
+# List the fields of a table
+grepr sql --describe --dataset-id <dataset-id> --table logs_raw
+
+# Check a query without running it
+grepr sql --dataset-id <dataset-id> --last 6h --check 'SELECT COUNT(*) AS n FROM logs'
+
+# Run it
+grepr sql --dataset-id <dataset-id> --last 6h 'SELECT COUNT(*) AS n FROM logs'
+
+# Check and run a full request, such as a builder query or a SQL join, from a file
+grepr sql --request request.json --check
+grepr sql --request request.json
+```
+
+A query reads the last hour unless you set `--last` (such as `15m`, `6h`, or `7d`) or `--start` and `--end`. A range can't span more than 7 days.
+
+| Option | Default | Maximum |
+| --- | --- | --- |
+| `--max-rows` | 100 | 1,000 |
+| `--scan-budget-bytes` | 100 GiB | 1 TiB, or your organization's lower limit |
+
+A run returns at most 64 KiB of rows and stops after 40 seconds. When a run stops at a limit, the CLI prints the rows it has and a summary of why, and exits with status 1, because the rows aren't the whole answer. Narrow the range or the grouping and run again. `grepr sql` exits with status 0 only for a valid check or a complete run.
+
+In a table, the summary prints after the rows. Every other format prints the same JSON the REST API returns. The request and the response are the same as the MCP `analytics_check` and `analytics_run` tools'. See [Query analytics over MCP](/apis/mcp#analytics).
 
 ## Examples: Job commands
 
