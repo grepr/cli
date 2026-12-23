@@ -52,6 +52,10 @@ series raw while it's anomalous.
   No actions records episodes only.
 - Optional: `newKeyDelay`, how long a new key waits before it can fire, such as `"PT10M"`, like
   Datadog's new group delay; `requireFullWindow`, like Datadog's option of that name.
+- Optional: `onMissingData: "alert"`, like Datadog's option to notify when data is missing: a key
+  that had a value and then reports nothing for its whole window opens a No data alert, which ends
+  when the key reports again or after 4 hours. It needs one input with one aggregation, grouped by
+  all of `per`'s tags.
 
 A rule on a distribution: fire when a service's p95 request latency over five minutes is above
 half a second, over at least 100 requests.

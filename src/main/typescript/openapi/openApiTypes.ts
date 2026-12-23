@@ -7204,6 +7204,7 @@ export interface components {
        * @example PT1M
        */
       newKeyDelay?: string;
+      onMissingData?: components["schemas"]["MissingDataAction"];
       per?: components["schemas"]["RuleKey"];
       /** @description Check a key only when every input has data in its window's first rollup; gaps later in the window are fine. While checks are skipped, an open episode can end. Like Datadog's require_full_window. */
       requireFullWindow?: boolean;
@@ -7250,6 +7251,13 @@ export interface components {
        * @description When the episode is estimated to end if its key doesn't fire again, a data time, as last recorded. For a closed episode, read end instead.
        */
       projectedEnd: string;
+      /** @description Why the episode isn't a value crossing the rule's line: 'noData' (open because the key stopped reporting), 'reportingResumed' (the key reported again) or 'retentionExpired' (ended after 4 hours with no data). Absent for an episode of a value. */
+      reason?: string;
+      /**
+       * Format: date-time
+       * @description When the reason began, a data time. Absent when reason is.
+       */
+      reasonAt?: string;
       /** @description The rule's name. A removed rule keeps its name. */
       rule: string;
       /**
@@ -13716,6 +13724,11 @@ export interface components {
        */
       type: MinAttributesMergeStrategyType;
     };
+    /**
+     * @description What a rule does when a key that was reporting sends nothing: alert.
+     * @enum {string}
+     */
+    MissingDataAction: MissingDataAction;
     ModelConfiguration: {
       integrationId?: string;
       /** Format: int32 */
@@ -16500,6 +16513,8 @@ export interface components {
       key: {
         [key: string]: string;
       };
+      /** @description Used by the Grepr UI. */
+      reason?: string | null;
       /**
        * Format: date-time
        * @description Used by the Grepr UI.
@@ -39141,6 +39156,9 @@ export enum MetricsRuleFunction {
 }
 export enum MinAttributesMergeStrategyType {
   min = "min",
+}
+export enum MissingDataAction {
+  alert = "alert",
 }
 export enum ModelConfigurationProvider {
   ANTHROPIC = "ANTHROPIC",

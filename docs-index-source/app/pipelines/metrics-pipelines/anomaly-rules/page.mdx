@@ -83,6 +83,23 @@ To check a rule against past data in the lake before you save the pipeline, clic
 
 When the condition is true, the rule fires, and the episode stays open for **Stays anomalous for** after the last firing, like Prometheus's `keep_firing_for`. Each new firing extends the episode. If the rule doesn't fire again in that time, the episode ends, and a later firing starts a new one. If you shorten the duration while an episode is open, that episode keeps its later end. With one-minute time rollups and the default late acceptance window, a rule that sends its series raw needs a duration longer than one minute. Another late acceptance window can make the minimum longer, two minutes or more. If the duration is too short, the error gives the minimum when you check the rule or save the pipeline.
 
+## Alert when a key stops reporting [#no-data]
+
+For a rule under **A value crosses a line**, check **Alert if a host reports nothing for 5 minutes**. The label uses the rule's own **For each** tags and **Over** window. Like Datadog's option to notify when data is missing, it alerts for each key that had been reporting.
+
+Know its limits first:
+
+- **If the whole pipeline stops receiving data, nothing fires.** Grepr measures time by the timestamps in the data, so when all input stops, no window ends empty.
+- **Removed keys look like outages.** A rule for each pod alerts when autoscaling or a deploy removes a pod. A rule for each service doesn't, while any of its pods still reports.
+- **Late or sparse reporters can raise false alerts.** A key that reports less often than **Over**, or later than the pipeline's late acceptance window, looks missing.
+- **An open alert that switches to or from No data sends no new message.** Slack and PagerDuty keep the first message, and **Firing now** shows the current reason.
+
+A key qualifies once it had a value at the check before and is past its **New-key delay**. When its whole window is empty, a **No data** alert opens for it, with no value. Any report, even a zero, clears it: if the new value fires the rule, the alert stays open for that value; otherwise it ends as **Reporting resumed**. A key that never reports again ends as **Retention expired** after 4 hours, and a PagerDuty incident resolves then even if the key is still down. Keys that never reported don't alert.
+
+For example, a rule checks each host for fewer than 1 request over five minutes. A host's last report is in the minute ending at 12:00. The window ending at 12:05 is empty, so the alert opens at 12:05. A report for the minute ending at 12:08 ends it at 12:08. If the host never returns, it ends at 16:05.
+
+A No data alert notifies like any other and runs the rule's backfills once, when it opens, up to the time it opened. Set the backfill's **Look back** longer than **Over** to reach the reports before the silence: at 12:05, a 15-minute look back reads 11:50 to 12:05. It doesn't start a raw send. A raw send already running for the alert continues to its normal end.
+
 ## Choose what happens during an episode [#actions]
 
 ### Send the key's metrics at full granularity [#raw]
@@ -131,6 +148,7 @@ A webhook receives JSON like the following start message. A retried message repe
 - `event` is `start`, `end`, or `test`. A test message has only `id`, `event`, and `text`.
 - `inputs` holds each input's value at the first firing Grepr reported for the episode, which can be later than its start, named as the condition reads it, such as `cpu.val` or `cpu.p95` for an input with an alias. It can be missing, for example when the rule's inputs changed after the episode started.
 - `end` is in an end message, with the time the episode ended.
+- `reason` appears only on messages about a [No data](#no-data) episode. Use `event`, not `reason`, to tell a start from an end. A No data start usually has `reason: noData` and no `inputs`. An end can say `reportingResumed` when the key reported again, or `retentionExpired` when four hours passed with no data. When Grepr closes the alert without a reported end, the end can still say `noData`. Messages about a value leave `reason` out.
 - `again` is `true` on a start sent after this target was already told the episode ended.
 - `heldBack` appears when the rule's notification limit held back earlier episodes.
 
