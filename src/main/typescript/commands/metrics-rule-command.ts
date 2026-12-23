@@ -106,6 +106,14 @@ export async function runRuleTest(client: RuleClient, jobId: string, options: Ru
   return current;
 }
 
+/**
+ * Whether a rule test ended without a result: it failed (its error says why, such as
+ * ENGINE_TIMEOUT) or was cancelled. A run still going, as --no-wait returns it, hasn't failed.
+ */
+export function ruleTestFailed(run: SchemaRuleTestRun): boolean {
+  return run.finishedAt !== undefined && run.status !== 'SUCCEEDED';
+}
+
 /** A rule file's text; `-` reads it from stdin. */
 export async function ruleText(path: string, readStdin = defaultApiCommandIo.readStdin): Promise<string> {
   return path === '-' ? readStdin() : readFile(path, 'utf8');
@@ -208,6 +216,9 @@ export class MetricsRuleCommand implements ICommand {
         ruleName, draft, durationSeconds: flags.last, start: flags.start, end: flags.end, wait: flags.wait,
       });
       await writeReadOutput(run, options);
+      // As job:draft does for a failed run: the run is shown, and a script reads the failure
+      // from the exit status.
+      if (ruleTestFailed(run)) process.exitCode = 1;
     });
 
     const summary = readCommand(program, 'anomaly:summary <job-id>',

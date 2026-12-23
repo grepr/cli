@@ -1,5 +1,10 @@
-import { describe, it, expect } from 'bun:test';
-import { deleteRule, rangeOption, ruleRows, ruleText, runRuleTest, setRule, type RuleClient } from '@/commands/metrics-rule-command.js';
+import { afterEach, beforeEach, describe, it, expect, vi } from 'bun:test';
+import { Command } from 'commander';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import {
+  MetricsRuleCommand, deleteRule, rangeOption, ruleRows, ruleText, runRuleTest, setRule, type RuleClient,
+} from '@/commands/metrics-rule-command.js';
 import { ApiError } from '@/lib/grepr-api-client.js';
 import { CONCURRENT_EDIT, METRICS_TEMPLATE_NAME, checkRequest, loadMetricsPipeline, parseRule, type RuleJson } from '@/lib/metrics-rules.js';
 import type {
@@ -243,5 +248,84 @@ describe('metrics rule commands', () => {
   it('test_rangeOption_readsMinutesHoursAndDays', () => {
     expect([rangeOption('30m'), rangeOption('6h'), rangeOption('2d')]).toEqual([1800, 21_600, 172_800]);
     expect(() => rangeOption('6')).toThrow('30m, 6h or 2d');
+  });
+});
+
+// grepr rule:test as the CLI runs it, against a server whose test run has already ended with `run`.
+describe('rule:test exit status', () => {
+  const config = { orgName: 'acme', apiBaseUrl: 'https://example.test/api', authBaseUrl: 'https://auth.test',
+    clientId: 'test', authMethod: 'none' as const, authCache: false, browser: false };
+  const job = metricsJob([rule('cpu-hot', 'cpu.mean > 80')]);
+  const ended = { finishedAt: '2026-12-20T00:00:00Z' };
+  const failed = { id: 'run1', status: 'FAILED', error: { code: 'ENGINE_TIMEOUT', message: 'The test ran out of time' }, ...ended };
+  let run: Record<string, unknown>;
+  let printed: string[];
+  let errors: string[];
+  let workDir: string;
+
+  beforeEach(async () => {
+    printed = [];
+    errors = [];
+    await fs.mkdir(path.resolve('build'), { recursive: true });
+    workDir = await fs.mkdtemp(path.resolve('build/rule-test-exit-'));
+    vi.spyOn(console, 'log').mockImplementation(text => { printed.push(String(text)); });
+    vi.spyOn(console, 'error').mockImplementation(text => { errors.push(String(text)); });
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async input => {
+      const url = new URL(new Request(input).url).pathname;
+      const body = url.endsWith('/test-limits') ? { defaultRangeSeconds: 21_600, pollIntervalMillis: 5 }
+        : url.includes('/test-runs') ? run
+          : url.includes('/templates/') ? { items: [{ id: 'tmpl-metrics', name: METRICS_TEMPLATE_NAME }] }
+            : job;
+      return new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } });
+    });
+  });
+  afterEach(async () => {
+    vi.restoreAllMocks();
+    process.exitCode = 0;
+    await fs.rm(workDir, { recursive: true });
+  });
+
+  async function ruleTest(...args: string[]): Promise<number> {
+    const cli = new Command().exitOverride();
+    cli.option('-o, --output <file>').option('--debug').option('-q, --quiet');
+    new MetricsRuleCommand().addToProgram(cli, async opts => ({ ...config, ...opts }));
+    await cli.parseAsync(['rule:test', JOB_ID, 'cpu-hot', '-f', 'raw', ...args], { from: 'user' });
+    // The run came back, so the command reports no error of its own.
+    expect(errors).toEqual([]);
+    return Number(process.exitCode ?? 0);
+  }
+
+  it('test_ruleTest_failedRun_printsTheRunAndExits1', async () => {
+    run = failed;
+
+    expect(await ruleTest()).toBe(1);
+    expect(JSON.parse(printed.join(''))).toEqual(failed);
+  });
+
+  it('test_ruleTest_failedRunWrittenToAFile_writesTheRunAndExits1', async () => {
+    run = failed;
+    const file = path.join(workDir, 'run.json');
+
+    expect(await ruleTest('-o', file)).toBe(1);
+    expect(JSON.parse(await fs.readFile(file, 'utf8'))).toEqual(failed);
+  });
+
+  it('test_ruleTest_cancelledRun_exits1', async () => {
+    run = { id: 'run1', status: 'CANCELLED', ...ended };
+
+    expect(await ruleTest()).toBe(1);
+  });
+
+  it('test_ruleTest_succeededRun_exits0', async () => {
+    run = { id: 'run1', status: 'SUCCEEDED', result: { firings: [] }, ...ended };
+
+    expect(await ruleTest()).toBe(0);
+    expect(await ruleTest('-o', path.join(workDir, 'run.json'))).toBe(0);
+  });
+
+  it('test_ruleTest_noWait_aRunStillGoing_exits0', async () => {
+    run = { id: 'run1', status: 'RUNNING' };
+
+    expect(await ruleTest('--no-wait')).toBe(0);
   });
 });
