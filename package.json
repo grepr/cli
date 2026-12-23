@@ -1,6 +1,6 @@
 {
   "name": "@grepr/cli",
-  "version": "1.16.2-g0008cd0",
+  "version": "1.16.3-gd9be95b",
   "description": "Official Grepr CLI tool for submitting synchronous batch jobs with OAuth authentication",
   "main": "build/dist/grepr.js",
   "type": "module",
@@ -52,7 +52,7 @@
     "@types/react-dom": "^19.2.3",
     "esbuild": "^0.28.1",
     "eslint": "^8.57.0",
-    "glob": "^13.0.6",
+    "glob": "^14.0.6",
     "mdx-bundler": "^10.1.1",
     "onnxruntime-web": "1.30.0",
     "react": "^19.2.4",
@@ -70,7 +70,7 @@
   "resolutions": {
     "tar": "^7.5.16",
     "axios": "^1.15.2",
-    "minimatch": "^10.0.1",
+    "minimatch": "^11.0.8",
     "flatted": "^3.4.2",
     "undici": "^7.28.0",
     "protobufjs": "^7.6.3",
@@ -84,7 +84,7 @@
     "uuid": "^11.1.1",
     "eslint/js-yaml": "^4.2.0",
     "@eslint/eslintrc/js-yaml": "^4.2.0",
-    "brace-expansion": "^5.0.12"
+    "brace-expansion": "^5.1.6"
   },
   "engines": {
     "node": ">=22.23.4 <23 || >=24.22.1 <25 || >=26.12.1"
