@@ -1,6 +1,6 @@
 ---
 description: Summarize the structure of a Grepr pipeline (sources, transforms, sinks, datasets, integrations, filters, grok parsers, reducer settings, exceptions, current state) and check that it is template-backed. Run first as foundational context before any pipeline change; triggers on "describe pipeline", "pipeline summary", "what's in this pipeline", "inspect/explain pipeline structure". Owns the template check other skills link to.
-allowed-tools: Bash(grepr job:get), Bash(grepr job:list), Bash(grepr --conf * job:get), Bash(grepr --conf * job:list), grepr:job-commands, grepr:grepr-model, grepr:operations-reference
+allowed-tools: Bash(grepr job:get), Bash(grepr job:list), grepr:job-commands, grepr:grepr-model, grepr:operations-reference
 ---
 
 # Describe a Grepr Pipeline

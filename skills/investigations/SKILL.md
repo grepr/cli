@@ -1,7 +1,7 @@
 ---
 name: investigations
 description: Inspect Grepr agent investigations, transcript evidence, and related memories through the CLI or MCP.
-allowed-tools: Bash(grepr agent:list), Bash(grepr agent:get), Bash(grepr investigation:list), Bash(grepr investigation:get), Bash(grepr investigation:turns), Bash(grepr investigation:transcript), Bash(grepr investigation:memory:search), Bash(grepr investigation:memory:get), Bash(grepr --conf * agent:list), Bash(grepr --conf * agent:get), Bash(grepr --conf * investigation:list), Bash(grepr --conf * investigation:get), Bash(grepr --conf * investigation:turns), Bash(grepr --conf * investigation:transcript), Bash(grepr --conf * investigation:memory:search), Bash(grepr --conf * investigation:memory:get), grepr_list_agents, grepr_get_agent, grepr_list_investigations, grepr_get_investigation, grepr_get_investigation_turns, grepr_search_investigation_memory, grepr_get_investigation_memory
+allowed-tools: Bash(grepr agent:list), Bash(grepr agent:get), Bash(grepr investigation:list), Bash(grepr investigation:get), Bash(grepr investigation:turns), Bash(grepr investigation:transcript), Bash(grepr investigation:memory:search), Bash(grepr investigation:memory:get), grepr_list_agents, grepr_get_agent, grepr_list_investigations, grepr_get_investigation, grepr_get_investigation_turns, grepr_search_investigation_memory, grepr_get_investigation_memory
 ---
 
 # Investigations

@@ -1,7 +1,7 @@
 ---
 name: anomalies
 description: Reads the anomalies a Grepr metrics pipeline's rules found - what is anomalous now, how many episodes each rule started, and the episodes themselves, per key. Use when the user asks what is firing, what fired overnight, or what happened to a host or service.
-allowed-tools: Bash(grepr anomaly:summary), Bash(grepr anomaly:history), Bash(grepr rule:list), Bash(grepr job:list), Bash(grepr --conf * anomaly:summary), Bash(grepr --conf * anomaly:history), Bash(grepr --conf * rule:list), Bash(grepr --conf * job:list), Bash(jq), grepr:cli, grepr:anomaly-rules
+allowed-tools: Bash(grepr anomaly:summary), Bash(grepr anomaly:history), Bash(grepr rule:list), Bash(grepr job:list), Bash(jq), grepr:cli, grepr:anomaly-rules
 ---
 
 # Anomalies

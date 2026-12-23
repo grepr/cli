@@ -1,6 +1,6 @@
 ---
 description: Add, remove, or replace an input source on a Grepr pipeline — new Datadog/Splunk/OTLP integration, iceberg replay, fixing a wrong integrationId/query, or retiring a source. Use whenever a source is being changed, swapped, added, or a source is not ingesting or missing logs.
-allowed-tools: Bash(grepr integration:list), Bash(grepr integration:get), Bash(grepr job:get), Bash(grepr --conf * integration:list), Bash(grepr --conf * integration:get), Bash(grepr --conf * job:get), grepr:describe-pipeline, grepr:test-pipeline-change, grepr:integration-commands
+allowed-tools: Bash(grepr integration:list), Bash(grepr integration:get), Bash(grepr job:get), grepr:describe-pipeline, grepr:test-pipeline-change, grepr:integration-commands
 ---
 
 # Change Pipeline Source

@@ -1,6 +1,6 @@
 ---
 description: Add, remove, or replace a sink, or repoint the raw-logs dataset on a Grepr pipeline — covers vendor log sinks (Datadog, Splunk, New Relic, Sumo, OTLP), the processed-logs data-lake sink, and the raw dataset. Use whenever the user wants to change where a pipeline sends logs — forward reduced logs to a new destination, stop forwarding to one, gate a vendor sink to a subset, or point raw/reduced storage at a different dataset. Routes through test-pipeline-change.
-allowed-tools: Bash(grepr job:get), Bash(grepr integration:list), Bash(grepr integration:get), Bash(grepr dataset:list), Bash(grepr dataset:get), Bash(grepr --conf * job:get), Bash(grepr --conf * integration:list), Bash(grepr --conf * integration:get), Bash(grepr --conf * dataset:list), Bash(grepr --conf * dataset:get), grepr:describe-pipeline, grepr:test-pipeline-change, grepr:integration-commands, grepr:dataset-commands
+allowed-tools: Bash(grepr job:get), Bash(grepr integration:list), Bash(grepr integration:get), Bash(grepr dataset:list), Bash(grepr dataset:get), grepr:describe-pipeline, grepr:test-pipeline-change, grepr:integration-commands, grepr:dataset-commands
 ---
 
 # Change Pipeline Output

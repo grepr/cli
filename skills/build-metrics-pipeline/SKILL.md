@@ -1,7 +1,7 @@
 ---
 name: build-metrics-pipeline
 description: Creates a Grepr metrics pipeline, which receives metrics from an agent such as the Datadog agent, rolls them up, and sends them to a metrics destination. Use when the user wants a new metrics pipeline, or wants anomaly rules on metrics no pipeline receives yet.
-allowed-tools: Bash(grepr job:create), Bash(grepr job:get), Bash(grepr job:list), Bash(grepr integration:list), Bash(grepr dataset:list), Bash(grepr api), Bash(grepr --conf * job:create), Bash(grepr --conf * job:get), Bash(grepr --conf * job:list), Bash(grepr --conf * integration:list), Bash(grepr --conf * dataset:list), Bash(grepr --conf * api), Bash(jq), Bash(grepr docs:get), Bash(grepr --conf * docs:get), grepr:cli, grepr:anomaly-rules, grepr:dataset-commands
+allowed-tools: Bash(grepr job:create), Bash(grepr job:get), Bash(grepr job:list), Bash(grepr integration:list), Bash(grepr dataset:list), Bash(grepr api), Bash(jq), Bash(grepr docs:get), grepr:cli, grepr:anomaly-rules, grepr:dataset-commands
 ---
 
 # Build a metrics pipeline

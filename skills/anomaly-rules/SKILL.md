@@ -1,7 +1,7 @@
 ---
 name: anomaly-rules
 description: Lists, writes, checks, tests on history and deletes the anomaly rules of a Grepr metrics pipeline, including their notify, send-raw and backfill actions. Use when the user wants an alert, monitor or anomaly rule on metrics, like a Datadog monitor or a Prometheus alerting rule, or asks why a rule did or didn't fire in the past.
-allowed-tools: Bash(grepr rule:list), Bash(grepr rule:get), Bash(grepr rule:check), Bash(grepr rule:set), Bash(grepr rule:delete), Bash(grepr rule:test), Bash(grepr notification-target:list), Bash(grepr job:list), Bash(grepr --conf * rule:list), Bash(grepr --conf * rule:get), Bash(grepr --conf * rule:check), Bash(grepr --conf * rule:set), Bash(grepr --conf * rule:delete), Bash(grepr --conf * rule:test), Bash(grepr --conf * notification-target:list), Bash(grepr --conf * job:list), Bash(grepr docs:get), Bash(grepr --conf * docs:get), Bash(jq), grepr:cli, grepr:anomalies, grepr:build-metrics-pipeline
+allowed-tools: Bash(grepr rule:list), Bash(grepr rule:get), Bash(grepr rule:check), Bash(grepr rule:set), Bash(grepr rule:delete), Bash(grepr rule:test), Bash(grepr notification-target:list), Bash(grepr job:list), Bash(grepr docs:get), Bash(jq), grepr:cli, grepr:anomalies, grepr:build-metrics-pipeline
 ---
 
 # Anomaly rules

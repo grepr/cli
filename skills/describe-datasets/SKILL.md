@@ -1,6 +1,6 @@
 ---
 description: Discover Grepr datasets in the data lake — list them and inspect one's details. Read-only; use grepr:dataset-commands to create, update, or delete.
-allowed-tools: Bash(grepr dataset:list), Bash(grepr dataset:get), Bash(grepr --conf * dataset:list), Bash(grepr --conf * dataset:get), Bash(jq)
+allowed-tools: Bash(grepr dataset:list), Bash(grepr dataset:get), Bash(jq)
 ---
 
 # Dataset Discovery

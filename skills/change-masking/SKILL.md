@@ -1,6 +1,6 @@
 ---
 description: Mask or redact sensitive substrings (PII, secrets, emails, card numbers, tokens) in logs on a Grepr log-reducer pipeline using the masking operator — a dedicated regex-based masker, not SQL. Replaces each regex match with a decorated label (a match of the regex labeled "email" becomes "[email]") in the log message and at configured attribute paths. Emits a set-masking patch (the masking operator) and routes through test-pipeline-change. Use for "mask/redact PII", "scrub sensitive data", "hide emails/card numbers/tokens", or "stop masking".
-allowed-tools: Bash(grepr query), Bash(grepr job:get), Bash(grepr job:plan), Bash(grepr job:draft), Bash(grepr --conf * query), Bash(grepr --conf * job:get), Bash(grepr --conf * job:plan), Bash(grepr --conf * job:draft), Read, Write, AskUserQuestion, grepr:describe-pipeline, grepr:test-pipeline-change, grepr:query
+allowed-tools: Bash(grepr query), Bash(grepr job:get), Bash(grepr job:plan), Bash(grepr job:draft), Read, Write, AskUserQuestion, grepr:describe-pipeline, grepr:test-pipeline-change, grepr:query
 ---
 
 # Change Pipeline Masking

@@ -1,7 +1,7 @@
 ---
 name: sql-analytics
 description: Answers a question about data already stored in a Grepr dataset with one bounded analytical query - counts, error rates, top N, COUNT DISTINCT, percentiles, a time series. Runs through `grepr sql` or the Grepr MCP analytics tools; describe and check scan nothing, and one run scans under a byte budget. Use for "how many X per Y", "error rate by service", "top N", "count distinct", "p99", "over time". Not for raw rows (grepr:query), reducing log volume (grepr:tune-reduction) or changing a pipeline (grepr:build-sql-transform).
-allowed-tools: Bash(grepr sql), Bash(grepr --conf * sql), Bash(grepr dataset:list), Bash(grepr dataset:table-config), Bash(grepr query), Bash(grepr docs:get), Bash(grepr --conf * dataset:list), Bash(grepr --conf * dataset:table-config), Bash(grepr --conf * query), Bash(grepr --conf * docs:get), Bash(jq), Bash(date), Read, Write, grepr:cli, grepr:query, grepr:query-predicate, grepr:describe-pipeline, grepr:describe-datasets
+allowed-tools: Bash(grepr sql), Bash(grepr dataset:list), Bash(grepr dataset:table-config), Bash(grepr query), Bash(grepr docs:get), Bash(jq), Bash(date), Read, Write, grepr:cli, grepr:query, grepr:query-predicate, grepr:describe-pipeline, grepr:describe-datasets
 metadata:
   grepr-mcp: "true"
 ---

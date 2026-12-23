@@ -1,7 +1,7 @@
 ---
 name: query
 description: Searches logs or spans in the Grepr data lake with `grepr query`, keeping each query cheap (tight window, partition and indexed filters, saved NDJSON). Use to find, sample, or investigate raw logs or spans.
-allowed-tools: Bash(grepr query), Bash(grepr job:get), Bash(grepr job:list), Bash(grepr dataset:list), Bash(grepr dataset:table-config), Bash(grepr --conf * query), Bash(grepr --conf * job:get), Bash(grepr --conf * job:list), Bash(grepr --conf * dataset:list), Bash(grepr --conf * dataset:table-config), Bash(jq), Bash(date), grepr:cli, grepr:query-predicate
+allowed-tools: Bash(grepr query), Bash(grepr job:get), Bash(grepr job:list), Bash(grepr dataset:list), Bash(grepr dataset:table-config), Bash(jq), Bash(date), grepr:cli, grepr:query-predicate
 metadata:
   grepr-mcp: "true"
 ---

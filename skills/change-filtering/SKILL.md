@@ -1,6 +1,6 @@
 ---
 description: Set, modify, or clear pipeline filters on a Grepr pipeline to drop unwanted logs (debug, health checks, vendor heartbeats) at a chosen phase — pre-parser, pre-warehouse, or pre-exceptions. Estimates drop volume first and routes through test-pipeline-change. In the UI these phases are the Pre-Parsing, Pre-Warehouse, and Pre-Reducer Actions steps. Use for "add a filter", "add an action", "drop these logs", "filter is too aggressive", or "stop filtering".
-allowed-tools: Bash(grepr query), Bash(grepr job:get), Bash(grepr job:plan), Bash(grepr job:draft), Bash(grepr --conf * query), Bash(grepr --conf * job:get), Bash(grepr --conf * job:plan), Bash(grepr --conf * job:draft), Read, Write, grepr:describe-pipeline, grepr:test-pipeline-change, grepr:query
+allowed-tools: Bash(grepr query), Bash(grepr job:get), Bash(grepr job:plan), Bash(grepr job:draft), Read, Write, grepr:describe-pipeline, grepr:test-pipeline-change, grepr:query
 ---
 
 # Change Pipeline Filtering

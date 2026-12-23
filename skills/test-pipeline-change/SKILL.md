@@ -1,6 +1,6 @@
 ---
 description: Safety harness that validates a pipeline patch before any production write — plans, shows a diff, drafts against live traffic, compares metrics, and gates apply on explicit user approval. Called by the intent skills (tune-reduction, tune-grok, change-exceptions, change-filtering, change-source, change-sink) after they emit a patch file; owns plan→draft→apply, draft-result interpretation, and drift/apply handling. Not normally invoked directly by users.
-allowed-tools: Bash(grepr job:plan), Bash(grepr job:draft), Bash(grepr job:apply), Bash(grepr job:get), Bash(grepr query), Bash(grepr --conf * job:plan), Bash(grepr --conf * job:draft), Bash(grepr --conf * job:apply), Bash(grepr --conf * job:get), Bash(grepr --conf * query), Bash(jq), grepr:describe-pipeline, grepr:operations-reference
+allowed-tools: Bash(grepr job:plan), Bash(grepr job:draft), Bash(grepr job:apply), Bash(grepr job:get), Bash(grepr query), Bash(jq), grepr:describe-pipeline, grepr:operations-reference
 ---
 
 # Pipeline-change safety harness

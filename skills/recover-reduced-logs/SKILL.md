@@ -1,7 +1,7 @@
 ---
 name: recover-reduced-logs
 description: Recovers the original logs behind Grepr summaries from the Grepr data lake, for Datadog, New Relic, Splunk, Sumo Logic, or OTLP backends. Use when the vendor lacks a log, ID, or count for a Grepr-processed service, shows a `Repeats Nx in the past` line, or the originals need backfilling.
-allowed-tools: Bash(grepr query), Bash(grepr job:get), Bash(grepr job:list), Bash(grepr --conf * query), Bash(grepr --conf * job:get), Bash(grepr --conf * job:list), Bash(jq), grepr:cli, grepr:query, grepr:backfill-logs, grepr:describe-pipeline
+allowed-tools: Bash(grepr query), Bash(grepr job:get), Bash(grepr job:list), Bash(jq), grepr:cli, grepr:query, grepr:backfill-logs, grepr:describe-pipeline
 metadata:
   grepr-mcp: "true"
 ---

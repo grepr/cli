@@ -1,6 +1,6 @@
 ---
 description: Diagnose and fix bad reduction (high passthrough, low reduction ratio, too many logs reaching sinks) on a Grepr pipeline. Use when reduction is bad, not working, or passthrough is too high. Covers the three causes — empty messages, over-broad reducer exceptions, and over-aggregation — builds a job-patch, and validates it via test-pipeline-change before any apply.
-allowed-tools: Bash(grepr query), Bash(grepr job:get), Bash(grepr --conf * query), Bash(grepr --conf * job:get), grepr:describe-pipeline, grepr:test-pipeline-change, grepr:change-exceptions, grepr:change-filtering, grepr:tune-grok, grepr:operations-reference
+allowed-tools: Bash(grepr query), Bash(grepr job:get), grepr:describe-pipeline, grepr:test-pipeline-change, grepr:change-exceptions, grepr:change-filtering, grepr:tune-grok, grepr:operations-reference
 ---
 
 # Tune Pipeline Reduction
