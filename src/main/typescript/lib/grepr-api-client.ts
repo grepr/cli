@@ -3,6 +3,8 @@ import createClient from 'openapi-fetch'
 import type { ApiPath, HttpMethod } from './api-request.js'
 import {
   paths,
+  TemporaryExceptionListSource,
+  TemporaryExceptionListState,
   ReadDatadogType,
   ReadDataWarehouseType,
   ReadNewRelicType,
@@ -12,10 +14,12 @@ import {
   ReadSumoType,
   SchemaCreateBackfillJob,
   SchemaCreateJob,
+  SchemaCreateTemporaryException,
   SchemaDatasetCreate,
   SchemaDatasetRead,
   SchemaTableConfigRead,
   SchemaDatasetUpdate,
+  SchemaExtendTemporaryException,
   SchemaItemsCollectionReadDatadog,
   SchemaItemsCollectionReadDataWarehouse,
   SchemaItemsCollectionReadJob,
@@ -35,6 +39,8 @@ import {
   SchemaReadSplunk,
   SchemaReadSumo,
   SchemaTemplate,
+  SchemaTemporaryException,
+  SchemaTemporaryExceptionList,
   SchemaUpdateJob,
   SchemaAnomalyHistoryPage,
   SchemaAnomalySummary,
@@ -129,6 +135,12 @@ function requireReadData<T>(result: { data?: T; error?: unknown; response: Respo
     );
   }
   return result.data;
+}
+
+/** What creating a temporary exception did: made a new one, or extended an active one with the same query. */
+export interface CreatedTemporaryException {
+  created: boolean;
+  exception: SchemaTemporaryException;
 }
 
 /**
@@ -411,6 +423,57 @@ export class GreprApiClient {
     if (error) {
       throw new Error(`Failed to delete job ${id}: ${JSON.stringify(error)}`);
     }
+  }
+
+  // Temporary Exception Methods
+
+  /** Lists a pipeline's active temporary exceptions, or one page of its ended ones. */
+  async listTemporaryExceptions(jobId: string, query: {
+    state?: TemporaryExceptionListState;
+    source?: TemporaryExceptionListSource[];
+    ruleEngineName?: string;
+    triggerId?: string;
+    limit?: number;
+    cursor?: string;
+  } = {}): Promise<SchemaTemporaryExceptionList> {
+    return requireReadData(await this.client.GET('/v1/jobs/{jobId}/temporary-exceptions', {
+      params: { path: { jobId }, query },
+      querySerializer: { array: { style: 'form', explode: true } }
+    }));
+  }
+
+  /**
+   * Creates a temporary exception. The API answers 201 for a new one and 200 when an active exception
+   * with the same operation and query was extended instead.
+   */
+  async createTemporaryException(
+    jobId: string,
+    request: SchemaCreateTemporaryException
+  ): Promise<CreatedTemporaryException> {
+    const result = await this.client.POST('/v1/jobs/{jobId}/temporary-exceptions', {
+      params: { path: { jobId } },
+      body: request
+    });
+    return { created: result.response.status === 201, exception: requireReadData(result) };
+  }
+
+  /** Makes an active temporary exception last longer. */
+  async extendTemporaryException(
+    jobId: string,
+    exceptionId: string,
+    request: SchemaExtendTemporaryException
+  ): Promise<SchemaTemporaryException> {
+    return requireReadData(await this.client.POST('/v1/jobs/{jobId}/temporary-exceptions/{exceptionId}/extend', {
+      params: { path: { jobId, exceptionId } },
+      body: request
+    }));
+  }
+
+  /** Ends a temporary exception now. Ending one that has ended changes nothing. */
+  async endTemporaryException(jobId: string, exceptionId: string): Promise<SchemaTemporaryException> {
+    return requireReadData(await this.client.POST('/v1/jobs/{jobId}/temporary-exceptions/{exceptionId}/end', {
+      params: { path: { jobId, exceptionId } }
+    }));
   }
 
   // Metrics pipeline anomaly rules and anomalies

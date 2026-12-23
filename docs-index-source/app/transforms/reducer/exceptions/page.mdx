@@ -17,7 +17,7 @@ This page explains how to configure the different exception types in the Grepr U
 
 ## Configure exceptions in the Grepr UI
 
-You configure exceptions on the overview page when you create or edit a pipeline. To add an exception, in the left-hand navigation menu, click **Exceptions** to open the exceptions list, click **Add**, and then select the exception type to configure. The following sections describe the different exception types and their configuration options.
+You configure exceptions on the overview page when you create or edit a pipeline. To add an exception, in the left-hand navigation menu, click **Exceptions**, open the **Configured** tab, click **Add configured exception**, and then select the exception type to configure. The following sections describe the different exception types and their configuration options. To forward raw logs for a limited time without editing the pipeline, see [Forward raw logs on demand with a temporary exception](#temporary-exceptions).
 
 To write queries for exception configurations, you use the same syntaxes you use for queries in the filtering or transformation steps of your pipeline. To learn more about supported query syntaxes, see [Query log data in the Grepr data lake](/queries).
 
@@ -73,17 +73,60 @@ In addition to the query that triggers this exception, you also configure:
 - The duration of historical data to backfill from the data lake when the exception is triggered. You can also choose to skip the backfill step and only pause aggregation.
 - The duration to pause aggregation of matching messages after the exception is triggered. You can also choose to continue aggregating matching messages and only run the backfill.
 
-## Pause aggregation and backfill logs in response to an external event [#callback-exceptions]
+To learn more about which sinks receive the backfill, see [Which sinks receive a backfill](#backfill-sinks).
 
-In addition to triggering exceptions based on incoming log messages, you can configure exceptions to be triggered by external events. This exception type is activated when an external system, such as an observability monitor or alert, calls the [External Triggers endpoint](/apis/api-spec#tag/External-Triggers).
+## Forward raw logs on demand with a temporary exception [#temporary-exceptions]
 
-Configure the following settings:
+A _temporary exception_ forwards the raw logs that match a query for a limited time, and can also backfill the matching logs from just before you start it. Use one during an incident, when you need the unsummarized logs now. A temporary exception applies to the running pipeline within seconds, needs no save or pipeline update, and ends on its own.
 
-- An optional list of attribute paths or tag keys that scope the backfill and the paused aggregation to the values passed in the call to the external triggers endpoint. To add an attribute, type `@` and then select from the suggested values.
-- The duration of historical data to backfill from the data lake when the exception is triggered. You can also choose to skip the backfill step and only pause aggregation.
-- The duration to pause aggregation of matching messages after the exception is triggered. You can also choose to continue aggregating matching messages and only run the backfill.
+Temporary exceptions appear on the **Temporary** tab of the exceptions page. The **Configured** tab lists the exceptions you configure on the pipeline, as described in the earlier sections of this page.
 
-The attributes and keys you define are included as key-value pairs in the `variables` object in the body of the request to the external triggers endpoint. After you save the exception, click the terminal icon in the exception's **Actions** column to display a sample `curl` command to call the external triggers endpoint for that exception. After updating the placeholders for values in the `variables` object, you can use this command for testing and as a reference when configuring calls to the trigger from an external system.
+### Start a temporary exception in the Grepr UI [#temporary-exceptions-ui]
+
+1. Open the pipeline, and in the left-hand navigation menu, click **Exceptions**.
+1. On the **Temporary** tab, click **Add temporary exception**.
+1. If the pipeline has more than one reducer, select the reducer whose logs you want.
+1. Enter a query for the logs you want. You can use the same query syntaxes as in the other exception types.
+1. To forward the matching logs unsummarized from now, keep **Pass through raw** turned on and select how long.
+1. To also send the matching logs from before now, turn on **Backfill earlier logs** and select how far back to look.
+1. Optionally, enter a reason, such as an incident number, so your teammates know why the exception exists.
+1. Click **Start**.
+
+You turn on pass through, backfill, or both. A backfill runs one time, when you start the exception. With only the backfill on, the button reads **Start backfill**, and the result is listed under **Ended**.
+
+Grepr accepts a temporary exception whether or not the pipeline is running, and the time starts when you start it. The logs pass through when the pipeline picks the exception up, which a stopped pipeline does after it runs again.
+
+By default, a pipeline has at most 20 active temporary exceptions that people and the API start, and both the pass through duration and the backfill lookback are at most 24 hours. The temporary exceptions that a query trigger exception starts don't count toward the 20. The dialog shows the limits that apply to your pipeline.
+
+The **Active** list on the **Temporary** tab shows the exceptions that are running. Each row shows the query, who started it, and the time left. To keep an exception going, click **Extend** and select how much time to add. To stop it early, click **End**. Extending an exception never backfills. To see the exceptions that recently ended, select **Ended**. To narrow either list to the exceptions that people and the API started, or to the ones that rules started, use **Started by**.
+
+### Start a temporary exception from an alerting tool [#temporary-exceptions-api]
+
+To start a temporary exception when an alert fires, configure your alerting tool to send a request to the pipeline's temporary exceptions endpoint. Any tool that can send a webhook with a custom header and a JSON body can do this, such as Datadog and Grafana. To get this request filled in for your pipeline, open **Add temporary exception** and expand **Call it from an alerting tool**. The request is a `POST`:
+
+```bash copy
+curl --request POST "https://<your-org>.app.grepr.ai/api/v1/jobs/<pipeline-id>/temporary-exceptions" \
+--header "Content-Type: application/json" \
+--header "GREPR-API-KEY: $GREPR_API_KEY" \
+--data '{
+  "query": "service:checkout status:error",
+  "passthrough": { "duration": "PT1H" },
+  "backfill": { "lookback": "PT15M" },
+  "reason": "Datadog monitor 1234: checkout error rate"
+}'
+```
+
+The example reads the API key from the `GREPR_API_KEY` environment variable. In the JSON body, write a `"` inside a value as `\"`, and write a `'` as `'\''` so the shell reads the body as one string.
+
+Send `passthrough`, `backfill`, or both. Both durations are ISO 8601 durations, such as `PT15M` for 15 minutes and `PT1H` for one hour. The `query` is a string in the query syntax of the pipeline's sources, or an object that names the syntax, such as `{ "type": "datadog-query", "query": "service:checkout" }`. If the pipeline's sources use more than one query syntax, send the object. If the pipeline has more than one reducer, also send the name of the reducer as `operation`. To see the names to use, call `GET /v1/jobs/<pipeline-id>/temporary-exceptions` and read `operations` in the response.
+
+To get the API key, create a service account that has permission to edit this pipeline. For a request that includes `backfill`, the account also needs permission to view pipelines, read the source dataset and write to the destination integrations. Then, on the **Service Accounts** pane of the **Developer** page, click the three-dot menu for the account and select **Copy as API key**. Regenerating the account's secret or deleting the account revokes the key. To learn more about service accounts, see [Manage Grepr service accounts](/admin/service-accounts).
+
+When a request has the same reducer and query as an active temporary exception, Grepr extends that exception instead of adding another one, without starting another backfill. The response status is `201` for a new exception and `200` for an extended one. Sending the same request again while the alert keeps firing is safe. A request is refused with `409` when the pipeline already has its maximum number of active exceptions from people and the API. To learn more about the endpoints, see the [Temporary Exceptions specification](/apis/api-spec#tag/Temporary-Exceptions).
+
+### Which sinks receive a backfill [#backfill-sinks]
+
+A backfill sends every matching log to all of the pipeline's vendor log sinks. It doesn't apply a sink's own filter, so if you route logs to several accounts with a filter on each sink, each account receives all of the matching logs and not only its own. This applies to a backfill that you start in the Grepr UI or with the API, and to a backfill that a query trigger exception starts.
 
 ## Rewrite queries [#rewrite-queries]
 
@@ -98,7 +141,7 @@ To address this, you can rewrite the query to use the [grepr.repeatCount](/trans
   },
   {
     q: "What types of exceptions can I configure?",
-    a: "You can configure five types of exceptions: a pattern exception that always forwards messages matching a query, a query trigger exception that backfills and pauses aggregation when a query matches, an integration exception that excludes queries used by alerts in your observability tool, a trace sampler exception that forwards a representative sample of full traces, and an external trigger exception that backfills and pauses aggregation in response to a call to the Grepr External Triggers API."
+    a: "You can configure four types of exceptions on a pipeline: a pattern exception that always forwards messages matching a query, a query trigger exception that backfills and pauses aggregation when a query matches, an integration exception that excludes queries used by alerts in your observability tool, and a trace sampler exception that forwards a representative sample of full traces. You can also start a temporary exception at any time, which forwards the raw logs matching a query for a limited time."
   },
   {
     q: "How do I add an exception to a pipeline?",
@@ -110,7 +153,7 @@ To address this, you can rewrite the query to use the [grepr.repeatCount](/trans
   },
   {
     q: "What are scoping keys on an exception?",
-    a: "Scoping keys are the attribute paths and tag keys you configure on a query trigger exception or external trigger exception. They limit the backfill and the paused aggregation to messages whose values for those keys match the values from the triggering event."
+    a: "Scoping keys are the attribute paths and tag keys you configure on a query trigger exception. They limit the backfill and the paused aggregation to messages whose values for those keys match the values from the triggering event."
   },
   {
     q: "What does Auto-sync exceptions do on an integration exception?",
@@ -141,8 +184,12 @@ To address this, you can rewrite the query to use the [grepr.repeatCount](/trans
     a: "Yes. Some Grepr integrations, such as the Datadog and New Relic integrations, parse the queries used by your monitors, dashboards, and alerts and suggest them as exceptions you can apply. Each suggested exception includes a link back to the source of the alert in your observability vendor's UI."
   },
   {
-    q: "How does an external trigger exception get activated?",
-    a: "An external trigger exception is activated by a call to the Grepr External Triggers API. After you save the exception, the row for the exception in the Exceptions list provides a sample curl command that you can use to call the API. Scoping keys configured on the exception take their values from the API call."
+    q: "How do I forward raw logs for a limited time without editing the pipeline?",
+    a: "Start a temporary exception. On the Temporary tab of the exceptions page, click Add temporary exception, enter a query, and choose how long to pass the matching logs through raw, how far back to backfill them, or both. The exception applies to the running pipeline within seconds and ends on its own."
+  },
+  {
+    q: "How do I start a temporary exception when an alert fires?",
+    a: "Configure your alerting tool to send a POST request to /v1/jobs/<pipeline-id>/temporary-exceptions with a service account's API key in the GREPR-API-KEY header. To copy the key, open the service account's menu on the Developer page and select Copy as API key. A request that repeats an active exception's reducer and query extends that exception."
   },
   {
     q: "How does the query trigger exception work?",

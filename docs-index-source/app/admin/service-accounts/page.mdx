@@ -44,6 +44,6 @@ To manage service accounts in the UI:
 
 ### Manage service accounts
 
-To manage a service account, click the three-dot menu in the **Actions** column for the service account to manage, and select **Edit**, **View Secret**, **Regenerate Secret**, or **Delete** from the menu.
+To manage a service account, click the three-dot menu in the **Actions** column for the service account to manage, and select **Edit**, **View Secret**, **Copy as API key**, **Regenerate Secret**, or **Delete** from the menu. **Copy as API key** copies a key for systems that can send only a fixed header, such as an alerting tool that sends webhooks to the temporary exceptions endpoints. To learn how to send the key, see [Authenticate with an API key](/apis/authentication#api-key).
 
-Deleting a service account immediately revokes all access, and any systems or clients using the account's credentials will stop working.
+Deleting a service account revokes all access that its credentials gave, so any systems or clients that use them stop working. An API key copied from the account stops working within one minute. If Grepr warns you when you delete the account, the key might keep working for up to 24 hours.

@@ -26,6 +26,7 @@ import { AgentCommand } from './commands/agent-command.js';
 import { InvestigationCommand } from './commands/investigation-command.js';
 import { InvestigationMemoryCommand } from './commands/investigation-memory-command.js';
 import { ApiCommand } from './commands/api-command.js';
+import { TemporaryExceptionCommand } from './commands/temporary-exception-command.js';
 import { MetricsRuleCommand } from './commands/metrics-rule-command.js';
 import type { CliOptions } from './types.js';
 import { parseAuthMethod, parseEnvUrl, parseQueryEngine, parseUrl } from './lib/option-parsers.js';
@@ -217,6 +218,9 @@ export class GreprQueryCLI {
     this.commandRegistry.register(new JobPlanCommand());
     this.commandRegistry.register(new JobDraftCommand());
     this.commandRegistry.register(new JobApplyCommand());
+
+    // Register temporary exception commands
+    this.commandRegistry.register(new TemporaryExceptionCommand());
 
     // Register integration commands
     this.commandRegistry.register(new IntegrationListCommand());

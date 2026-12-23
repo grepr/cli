@@ -81,3 +81,6 @@ first. Backfilled logs carry `grepr.backfilled`.
 
 Without a shell, find logs with the Grepr MCP `search_logs` tool and give the user the
 `grepr backfill ...` command.
+
+To see full logs from now on rather than recover ones already reduced, use `grepr:see-full-logs`
+(local CLI plugin only; not available in a Grepr agent sandbox).

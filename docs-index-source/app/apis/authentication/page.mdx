@@ -16,7 +16,7 @@ The credentials consist of:
 
 You use these credentials to obtain an access token for API authentication.
 
-The exception to the access restrictions for the Grepr APIs is the `POST /v1/triggers` endpoint to create external triggers.
+To call the temporary exceptions endpoints from a system that can't request an access token, such as an alerting tool that sends webhooks, see [Authenticate with an API key](#api-key).
 
 ## Obtain an access token for Grepr REST APIs
 
@@ -95,6 +95,27 @@ Example response:
 }
 ```
 
+## Authenticate with an API key [#api-key]
+
+Some systems, such as alerting tools that send webhooks, can send only a fixed header and can't request an access token. For the temporary exceptions endpoints, those systems can use the service account's _API key_ instead. The API key holds the service account's client secret, so it doesn't expire, and a request that carries it runs with the permissions of the service account.
+
+To copy the API key, go to the **Developer** page, select **Service Accounts**, click the three-dot menu in the **Actions** column for the service account, and select **Copy as API key**. To send the key, include it in the `GREPR-API-KEY` header of the request:
+
+```bash copy
+curl --request POST "https://<your-org>.app.grepr.ai/api/v1/jobs/<pipeline-id>/temporary-exceptions" \
+--header "Content-Type: application/json" \
+--header "GREPR-API-KEY: $GREPR_API_KEY" \
+--data '{ "query": "service:checkout status:error", "passthrough": { "duration": "PT1H" } }'
+```
+
+The example reads the key from the `GREPR_API_KEY` environment variable.
+
+Regenerating the service account's secret or deleting the service account revokes its API key, which stops working within one minute. If Grepr warns you when you regenerate the secret or delete the service account, the old key might keep working for up to 24 hours. Treat the key like the client secret and keep it out of client-side code and version control.
+
+If too many wrong keys are sent for the same service account within a minute, a request with a key that hasn't been used before gets a `429` response. Retry after the number of seconds in its `Retry-After` header. Keys that already work aren't affected.
+
+To learn how to start a temporary exception when an alert fires, see [Forward raw logs on demand with a temporary exception](/transforms/reducer/exceptions#temporary-exceptions-api).
+
 <HiddenFAQ faqs={[
   {
     q: "How do I authenticate to the Grepr REST API?",
@@ -131,6 +152,10 @@ Example response:
   {
     q: "What happens if I use an expired token?",
     a: "If you submit a request with an expired token, the API returns a 401 Unauthorized response. You must obtain a new access token and retry the request."
+  },
+  {
+    q: "How do I authenticate a webhook that can only send a fixed header?",
+    a: "Use the service account's API key. On the Developer page, select Service Accounts, open the account's menu, and select Copy as API key. Send the key in the GREPR-API-KEY header. Regenerating the service account's secret or deleting the account revokes the key."
   },
   {
     q: "Where should I store API credentials?",

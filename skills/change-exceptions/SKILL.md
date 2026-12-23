@@ -13,6 +13,10 @@ most traffic skips the reducer, so reduction craters.
 This is a transform-only change. Resolve the org config once and reuse it on
 every command — see the `grepr:cli` skill.
 
+To pass logs through unreduced for only a limited time, without editing the
+pipeline, use `grepr:see-full-logs` instead (local CLI plugin only; not available in a Grepr
+agent sandbox).
+
 ## Step 1: Get context
 
 Run `grepr:describe-pipeline <job-id>` and note the reducer vertex name (usually

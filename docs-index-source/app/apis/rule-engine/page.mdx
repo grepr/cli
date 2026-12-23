@@ -100,7 +100,7 @@ The actions are described in the condition as action rules. They can be of the f
 
 This is executed on events that match a certain predicate, for the entire duration that the associated condition is active. The `Event Action Rule` is configured by specifying a predicate for matching events and a set of actions to take on matched events.
 
-As an example, the UI configures the rule engine and conditions such that, when there's an abnormal event or an external API call hits Grepr, events that are related to the incident are excluded from aggregation by the log reducer.
+As an example, the UI configures the rule engine and conditions such that, when there's an abnormal event, events that are related to the incident are excluded from aggregation by the log reducer.
 
 ### Job action rule
 
@@ -113,7 +113,6 @@ As an example, the UI sets up the rule engine to kick off a backfill job when a 
 A trigger kicks off a one or more conditions. Triggers may continue to fire, and that would extend the activation time of the associated conditions. Each trigger has a unique identifier and is one of these types:
 
 - `Event Trigger`: This trigger is activated by a matching predicate on an event. You provide the predicate as part of the rule engine configuration.
-- `External Trigger`: This trigger is activated by an external source, for example, an alert from an observability tool. External triggers let you invoke rules from external systems, such as an observability monitor or alert.
 - `Trace Sampling Trigger`: This trigger lets you ensure that complete sets of log messages are available in the observability tool for a sample set of traces. A trace can be a user ID, a request ID, an actual trace ID, or anything that you want to consider an "execution identifier". This trace ID can be an attribute or a tag.
 
 You can find the object model specification for the various trigger types in the [API specification](/apis/api-spec#tag/Triggers).
@@ -140,15 +139,11 @@ If the path provided does not exist for a variable, the path itself will be take
   faqs={[
     {
       q: "What is the main purpose of the Grepr rule engine?",
-      a: "The rule engine dynamically affects log processing based on provided context and defined conditions. When an incident occurs or external events trigger rules, the engine can automatically stop log aggregation, tag events, backfill data, or take other configured actions."
+      a: "The rule engine dynamically affects log processing based on provided context and defined conditions. When an incident occurs, the engine can automatically stop log aggregation, tag events, backfill data, or take other configured actions."
     },
     {
       q: "What is a trigger in the rule engine and what types are available?",
-      a: "A trigger activates one or more conditions. Three trigger types exist: Event Trigger (activated by matching predicates on events), External Trigger (activated by external sources like observability platform alerts), and Trace Sampling Trigger (ensures complete log sets are available for sampled traces)."
-    },
-    {
-      q: "What is the difference between event-triggered and externally-triggered rules?",
-      a: "Event-triggered rules automatically fire based on log data matching specified predicates (e.g., service:my-service). External triggers allow you to manually invoke rules from external systems, enabling incident response workflows driven by your observability platform."
+      a: "A trigger activates one or more conditions. Two trigger types exist: Event Trigger (activated by matching predicates on events) and Trace Sampling Trigger (ensures complete log sets are available for sampled traces)."
     },
     {
       q: "How do conditions relate to triggers in the rule engine?",

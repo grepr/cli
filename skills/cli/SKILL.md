@@ -97,6 +97,9 @@ one skill per task; without it, use `grepr <command> --help`.
 - Search data: `grepr:query`; aggregations: `grepr:sql-analytics`.
 - Logs missing or summarized in Datadog, New Relic, Splunk, Sumo, or an OTLP backend:
   `grepr:recover-reduced-logs`. Backfills: `grepr:backfill-logs`.
+- Full, unreduced logs for a service or incident for the next minutes or hours, without a pipeline
+  change: `grepr:see-full-logs` (local CLI plugin only; not available in a Grepr agent
+  sandbox).
 - Pipelines: create with `grepr:build-pipeline`, read with `grepr:describe-pipeline`, troubleshoot
   with `grepr:debug-pipeline`. Change them through an intent skill (`grepr:tune-*`,
   `grepr:change-*`, `grepr:build-*`) and the `grepr:test-pipeline-change` harness; never apply

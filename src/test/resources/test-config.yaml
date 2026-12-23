@@ -29,11 +29,6 @@ kafka:
   topicConfig:
     topicConfigs: {}
 
-externalTriggers:
-  kafka:
-    producer:
-      type: grepr-mock
-
 server:
   type: simple
   applicationContextPath: /

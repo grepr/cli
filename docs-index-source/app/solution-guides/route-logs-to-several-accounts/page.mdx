@@ -64,7 +64,7 @@ Repeat for each account:
 
 ![The Add sink dialog for a New Relic integration, with a filter query that matches one team's logs.](/images/solution-guides/add-sink-filter-query.png)
 
-A sink with an empty filter forwards everything, so give each sink a filter query that matches it to one account. A sink's card reports its filter and shows **All messages** when it has none, which is how you spot one you missed. The filter runs on everything the reducer emits, so summaries, samples, passthrough messages, and exceptions all follow the same routing. To learn about the filter syntax, see [_](/queries/datadog) and [_](/queries/new-relic).
+A sink with an empty filter forwards everything, so give each sink a filter query that matches it to one account. A sink's card reports its filter and shows **All messages** when it has none, which is how you spot one you missed. The filter runs on everything the reducer emits, so summaries, samples, passthrough messages, and exceptions all follow the same routing. A backfill that an exception starts doesn't follow this routing: it sends every matching log to all of the sinks, as described in [Which sinks receive a backfill](/transforms/reducer/exceptions#backfill-sinks). To learn about the filter syntax, see [_](/queries/datadog) and [_](/queries/new-relic).
 
 <HiddenFAQ faqs={[
   {

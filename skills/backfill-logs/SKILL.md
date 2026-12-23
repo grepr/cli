@@ -24,6 +24,10 @@ Backfill progress:
 Resolve the org config once and reuse the same `--conf` value on every command —
 see `grepr:cli` for the canonical config handling.
 
+To see full logs for the next while, not re-send a past window, use `grepr:see-full-logs` (local CLI
+plugin only; not available in a Grepr agent sandbox); it can also re-send the recent logs it
+matches.
+
 ## Step 1: Resolve inputs
 
 Determine the source from what the user provided:
