@@ -23,7 +23,40 @@ If a mapping matches, Grepr assigns the roles and team memberships configured in
 
 If multiple mappings match, Grepr combines all assigned organization roles and team memberships from the matched mappings.
 
-Roles and team memberships are not assigned by Grepr if no claims are found in the token sent by the IdP or if your organization does not have any SSO claim mappings configured.
+Claim mappings don't assign roles or team memberships if no claims are found in the token sent by the IdP or if your organization does not have any SSO claim mappings configured.
+
+## Find your claim key and claim values
+
+On Grepr-hosted organizations, Grepr passes the groups that it receives from supported IdP connections to claim mappings in a single claim. Use `https://grepr.ai/groups` as the **Claim Key**, even if your IdP uses a different name for the claim, such as `groups`. Other IdP attributes, such as a department, aren't available to claim mappings. If groups from your IdP don't reach claim mappings, contact Grepr support.
+
+On self-hosted installations, the **Claim Key** is the name of a claim in the access token that your identity provider issues to Grepr, such as `realm_access` for Keycloak.
+
+The **Claim Value** must exactly match a value that your IdP sends.
+
+<Callout type="warning">
+  When a user's token includes a value for the claim key of at least one of your mappings, your mappings replace all of that user's organization roles and team memberships, including ones you assigned manually. If none of the user's values match, the user loses all their roles and team memberships. If the token has no value for any of your mapped claim keys, for example, because groups are the only claim you map and the user isn't in any group, claim mappings don't change the user's roles and team memberships.
+
+  Before you add your first mapping, list every group that needs access, and test with a user who isn't an administrator.
+</Callout>
+
+### Microsoft Entra ID groups
+
+By default, Microsoft Entra ID sends the object ID of each group, not its name. Keep this default for SAML connections, because Grepr-hosted organizations ignore group names that Entra sends through SAML. To find the object ID, open the group in the Microsoft Entra admin center and copy the **Object ID** from the group's overview page. If your Entra application sends app roles, Grepr might receive the app role values instead of the groups. In that case, use the app role value.
+
+Through SAML, Microsoft Entra ID sends at most 150 groups. If more than 150 of a user's groups qualify to be sent, it sends none of them. To send fewer groups, select **Groups assigned to the application** in the group claim settings of your Entra application, and assign the groups that you use in mappings. Entra then sends only the assigned groups that the user belongs to directly, not through a nested group.
+
+<Callout type="warning">
+  Removing a user from their last mapped group might not remove their access. If Grepr receives no value for any of your mapped claim keys, claim mappings don't change the user's roles and team memberships. If Grepr receives app role values instead of group object IDs and none of your mappings match, Grepr removes the user's roles and team memberships. To revoke access, prevent the user from signing in to Grepr through Entra, and remove the user's roles and team memberships in Grepr. Removing the user's assignment to the Grepr application prevents sign-in only if **Assignment required** is set to **Yes** for the application. If the user can still sign in, Grepr might assign the Member role again.
+</Callout>
+
+## Sign in from the Microsoft Entra My Apps portal
+
+On Grepr-hosted organizations, SSO sign-in must start from Grepr. If a user opens Grepr from the My Apps portal and sees the message "Oops!, something went wrong", set the sign-on URL so that the Grepr tile starts the sign-in from Grepr:
+
+1. In the Microsoft Entra admin center, open the enterprise application for Grepr and go to its SAML single sign-on settings.
+1. In **Basic SAML Configuration**, click **Edit**.
+1. In **Sign on URL**, enter the URL you use to open Grepr, for example, `https://<your-organization>.app.grepr.ai`.
+1. Click **Save**.
 
 ## Access the SSO mappings page
 
@@ -31,7 +64,7 @@ To open the SSO mappings page in the Grepr UI:
 
 1. Sign in to the Grepr UI and click your profile icon in the top bar.
 1. In the menu, select **User management**.
-1. On the **User management** page, click **SSO Mappings** in the left pane to display the **SSO Claim Mappings** page.
+1. On the **User management** page, click **SSO** in the left pane to display the **SSO Claim Mappings** page.
 The **SSO Claim Mappings** page displays the configured claim mappings for your organization, including the claim key, claim value, assigned roles, and assigned team memberships.
 
 ## Create an SSO claim mapping
@@ -40,8 +73,8 @@ To create an SSO claim mapping:
 
 1. Go to the **SSO Claim Mappings** page.
 1. Click **Create Mapping**.
-1. In the **Create Claim Mapping** dialog, enter a **Claim Key**.
-1. Enter the **Claim Value** to match.
+1. In the **Create Claim Mapping** dialog, enter the **Claim Key**. See [Find your claim key and claim values](#find-your-claim-key-and-claim-values).
+1. In **Claim Value**, enter the group value to match, exactly as your IdP sends it.
 1. In **Role Assignment**, select one or more organization roles to assign when the claim matches.
 1. In **Team Assignments**, click **Add Team** to assign one or more teams and team roles.
 1. Click **Create Mapping**.
@@ -58,7 +91,7 @@ To edit an existing SSO claim mapping:
 1. Update the claim key, claim value, roles, or team assignments.
 1. Click **Save Changes**.
 
-The updated mapping is used the next time a user signs in through SSO.
+The updated mapping is used the next time a user signs in through SSO. Users who are already signed in must sign out and sign in again.
 
 ## Delete an SSO claim mapping
 
@@ -87,9 +120,9 @@ Grepr does not allow mappings for reserved Java Web Token claim keys such as `is
 
 | Claim key | Claim value | Result |
 | :-------- | :---------- | :----- |
-| `department` | `engineering` | Assign the configured roles and teams to users whose `department` claim is `engineering`. |
-| `groups` | `platform-admins` | Assign the configured roles and teams to users whose `groups` claim includes `platform-admins`. |
-| `realm_access` | `{"roles":["admin","developer"]}` | Assign the configured roles and teams only when the full map value matches this JSON structure. |
+| `https://grepr.ai/groups` | `platform-admins` | Assign the configured roles and teams to users in the `platform-admins` group, for a connection that passes group names to Grepr, such as an Okta Workforce connection. |
+| `https://grepr.ai/groups` | `1a2b3c4d-0000-1111-2222-333344445555` | Assign the configured roles and teams to users in the Microsoft Entra ID group with this object ID. |
+| `realm_access` | `{"roles":["admin","developer"]}` | On a self-hosted installation with Keycloak, assign the configured roles and teams only when the full map value matches this JSON structure. |
 
 ## Best practices
 
