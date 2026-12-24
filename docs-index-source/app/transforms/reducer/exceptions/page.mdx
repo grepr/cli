@@ -92,6 +92,8 @@ Temporary exceptions appear on the **Temporary** tab of the exceptions page. The
 1. Optionally, enter a reason, such as an incident number, so your teammates know why the exception exists.
 1. Click **Start**.
 
+![Starting a temporary exception on the Temporary tab: the query service:checkout status:error, pass through raw for 1 hour, backfill earlier logs turned on, and the reason Checkout errors. After Start, the exception appears under Active, and Extend adds 1 hour to its time left.](/images/pipelines/temporary-exceptions.gif)
+
 You turn on pass through, backfill, or both. A backfill runs one time, when you start the exception. With only the backfill on, the button reads **Start backfill**, and the result is listed under **Ended**.
 
 Grepr accepts a temporary exception whether or not the pipeline is running, and the time starts when you start it. The logs pass through when the pipeline picks the exception up, which a stopped pipeline does after it runs again.
