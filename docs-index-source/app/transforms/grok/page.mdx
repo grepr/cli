@@ -66,7 +66,7 @@ Results in the following enriched log event:
 All extracted fields are added to the attributes of the output log event, with the following exceptions:
 
 - If you prefix the extractor with `tags.`, the extracted field is added to the tags of the log event.
-- If the extractor is `severity`, the extracted field is used to set a top-level `severity` field in the output log event.
+- If the extractor is `severity`, the extracted field sets the top-level `severity` field, such as `%{word:severity}` for a level name or `%{integer:severity}` for a number. Extract directly to `severity` rather than an attribute such as `level`, because Grok runs after the default remapper. See [How Grepr sets the log level](/grepr-platform/grepr-model#log-level).
 - If the extractor is `eventTimestamp`, the extracted field is used to set a top-level `timestamp` field in the output log event.
 
 For example:

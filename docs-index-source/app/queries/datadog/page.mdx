@@ -26,6 +26,9 @@ service:web-app
 
 -- Attribute search
 @user.id:12345
+
+-- Log level search
+status:error
 ```
 
 ## Case sensitivity rules
@@ -266,6 +269,25 @@ Attributes can contain complex nested structures:
 @client.ip:192.168.*
 ```
 
+## Search by log level [#level]
+
+Use `status:` or `level:` with a level name, and use `severity:` with numbers or numeric ranges:
+
+```sql
+-- Match ERROR logs
+status:error
+
+-- Exclude DEBUG and INFO logs
+-status:(debug OR info)
+
+-- Match ERROR and FATAL logs by number
+severity:>=17
+```
+
+To search the raw incoming attribute instead of Grepr's log level, use `@status:` or `@level:`, such as `@status:error`.
+
+To learn more about severity ranges and recognized level names, see [Search by log level](/queries#level).
+
 ## Boolean operators
 
 Combine multiple query conditions using boolean operators.
@@ -441,6 +463,8 @@ For unsupported patterns, consider these alternatives:
 | Tag search | `tag:value` | `service:web-app` |
 | Tag existence | `tags:key` | `tags:service` |
 | Attribute search | `@attr:value` | `@user.id:123` |
+| Log level | `status:name` or `level:name` | `status:error` |
+| Numeric severity | `severity:>=number` or `severity:[min TO max]` | `severity:>=17` |
 | Wildcard | `*` or `?` | `service:web-*` |
 | AND | `AND` or space | `error AND service:auth` |
 | OR | `OR` | `error OR warning` |

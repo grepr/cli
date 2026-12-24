@@ -67,6 +67,20 @@ Grepr supports a simplified form of text and field-based search:
   field:[* TO 100]              # Field value less than or equal to 100
   ```
 
+## Search by log level [#level]
+
+Use `severity:` with a level name, a number, or a numeric range:
+
+```bash
+severity:error                  # Match ERROR logs
+-severity:(debug OR info)       # Exclude DEBUG and INFO logs
+severity:>=17                   # Match ERROR and FATAL logs
+```
+
+In New Relic log query-like syntax, `status:` and `level:` search raw attributes instead of Grepr's log level.
+
+To learn more about severity ranges and recognized level names, see [Search by log level](/queries#level).
+
 <HiddenFAQ faqs={[
   {
     q: "How does Grepr's log query syntax differ from New Relic's?",

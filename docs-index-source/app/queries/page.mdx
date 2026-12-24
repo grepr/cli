@@ -70,6 +70,28 @@ Browse metric series under **Search** by selecting **Metrics**, query **Metric p
 
 See [Explore metrics with Metrics Explorer](/queries/metrics-explorer).
 
+## Search by log level [#level]
+
+Assigned log levels use six OpenTelemetry ranges stored in the integer `severity` field:
+
+| Level | `severity` range |
+| --- | --- |
+| `TRACE` | `1` to `4` |
+| `DEBUG` | `5` to `8` |
+| `INFO` | `9` to `12` |
+| `WARN` | `13` to `16` |
+| `ERROR` | `17` to `20` |
+| `FATAL` | `21` to `24` |
+
+A named search matches every number in that bucket, while an exact numeric search matches only that number. To learn more about recognized level names and how Grepr sets `severity`, see [The default status mapping](/transforms/remapper#default-status-mapping) and [How Grepr sets the log level](/grepr-platform/grepr-model#log-level).
+
+Syntax for each query language:
+
+- [Datadog-like syntax](/queries/datadog#level): `status:error`, `level:error`, or `severity:>=17`
+- [New Relic log query-like syntax](/queries/new-relic#level): `severity:error` or `severity:>=17`
+- [Grepr SQL](/queries/sql#level): `WHERE severity >= 17` or `WHERE SEVERITY_TEXT(severity) = 'ERROR'`
+- [Group by log level in Analyze](/queries/analyze#level): `SEVERITY_TEXT(severity)`
+
 ## Limitations
 
 - For some of the supported query interfaces, Grepr supports only a subset of the interface's functionality. To learn more about the limitations, see the documentation pages for each interface.

@@ -135,13 +135,21 @@ APPROX_PERCENTILE(@duration_ms, 0.95)
 @http.route
 
 -- A SELECT column that buckets rather than aggregates
-CASE WHEN severity >= 4 THEN 'error' ELSE 'ok' END
+CASE WHEN severity >= 17 THEN 'error' ELSE 'ok' END
 ```
 
-`SEVERITY_TEXT` names the OpenTelemetry severity bucket a severity number falls in: `TRACE`,
-`DEBUG`, `INFO`, `WARN`, `ERROR` or `FATAL`, and nothing for a log with no severity. It takes a whole
-number, so cast an attribute before passing it. Grouping by it is the usual way to count logs per
-level:
+Window functions such as `RANK`, `LAG` and `ROW_NUMBER` compute across the result rows instead of grouping them, and each one needs an `OVER` clause. They compute after grouping, so GROUP BY and HAVING can't use them; to keep the top-ranked rows, sort by the rank and set the row limit. To rank groups, or to compare each group with the total, order the window by an aggregate:
+
+```sql
+-- Under SELECT, with tags['service'][1] under GROUP BY
+COUNT(*)
+RANK() OVER (ORDER BY COUNT(*) DESC)
+COUNT(*) * 100.0 / SUM(COUNT(*)) OVER ()
+```
+
+### <a id="level"></a> Group by log level
+
+`SEVERITY_TEXT` maps a severity number to `TRACE`, `DEBUG`, `INFO`, `WARN`, `ERROR`, or `FATAL`, or null when the input is null. It groups `0` under `TRACE`, and takes a whole number, so cast an attribute before passing it. Group by `SEVERITY_TEXT(severity)` to count logs per level:
 
 ```sql
 -- Under SELECT
@@ -153,14 +161,7 @@ SEVERITY_TEXT(severity)
 
 ![An analysis grouping by SEVERITY_TEXT(severity), whose result rows are named FATAL, ERROR, WARN, INFO and DEBUG.](/images/queries/analyze/analyze-severity-text.png)
 
-Window functions such as `RANK`, `LAG` and `ROW_NUMBER` compute across the result rows instead of grouping them, and each one needs an `OVER` clause. They compute after grouping, so GROUP BY and HAVING can't use them; to keep the top-ranked rows, sort by the rank and set the row limit. To rank groups, or to compare each group with the total, order the window by an aggregate:
-
-```sql
--- Under SELECT, with tags['service'][1] under GROUP BY
-COUNT(*)
-RANK() OVER (ORDER BY COUNT(*) DESC)
-COUNT(*) * 100.0 / SUM(COUNT(*)) OVER ()
-```
+To filter logs by level before grouping, add a level filter, such as `status:error` in Datadog-like syntax or `severity:error` in New Relic log query-like syntax. See [Search by log level](/queries#level).
 
 ## Name the results
 

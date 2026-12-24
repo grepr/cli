@@ -22,7 +22,7 @@ Each log event has the following properties:
 - **`tags`**: A set of key-value pairs that can be used to filter and route events. Some of the commonly used tags are `host`, `service`, `environment`, etc. This is a map from a string key to a set of string values.
 - **`attributes`**: Structured data and fields that are associated with the event. These could be sent with the event from the source or extracted by Grepr from the message.
 - **`message`**: The log message itself.
-- **`severity`**: The severity of the log message. This is an integer, following the OpenTelemetry convention of 1-4 for `TRACE`, 5-8 for `DEBUG`, 9-12 for `INFO`, 13-16 for `WARN`, 17-20 for `ERROR`, and 21-24 for `FATAL`. Severity is usually sent along with the message, but may be parsed from the event too.
+- **`severity`**: The numeric log level. See [How Grepr sets the log level](#log-level) and [Search by log level](/queries#level).
 
 An example log event in JSON would look like:
 
@@ -54,6 +54,17 @@ An example log event in JSON would look like:
   }
 }
 ```
+
+## How Grepr sets the log level [#log-level]
+
+By default, Grepr reads a log's level from common fields in your JSON logs, such as `level`, `status`, or `severity`. OpenTelemetry logs keep the level they arrive with unless one of those fields sets it. Other logs with no level default to `INFO`.
+
+To change how Grepr sets the level:
+
+- If your logs use custom level names or numbers, add a status mapping in **Attribute Remapper**. See [Map status values to severities](/transforms/remapper#status-mapping).
+- If the level is inside the message text, extract it to `severity` with a **Grok Parser** rule, such as `%{word:severity}`. See [Grok rules overview](/transforms/grok#grok-rules).
+
+To search by level, see [Search by log level](/queries#level).
 
 ## Grepr job model [#grepr-job-model]
 

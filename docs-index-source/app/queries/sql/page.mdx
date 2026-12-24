@@ -27,6 +27,26 @@ A table of logs has the [log fields](/queries/analyze#fields) Analyze uses: `id`
 
 To read an attribute of one table, put the table's alias before the `@`, such as `req.@request_id`. A bare `@request_id` reads the attribute only when the query has one table. In a WITH query or a query in FROM that selects the `attributes` column, `@` reads that column the same way.
 
+## <a id="level"></a> Filter logs by level
+
+Compare the integer `severity` column or use `SEVERITY_TEXT(severity)` to filter by bucket name:
+
+```sql
+-- Match ERROR and FATAL logs
+SELECT event_timestamp, message
+FROM logs
+WHERE severity >= 17
+```
+
+```sql
+-- Match WARN and ERROR logs by name
+SELECT event_timestamp, message
+FROM logs
+WHERE SEVERITY_TEXT(severity) IN ('WARN', 'ERROR')
+```
+
+You can also filter a logs table before SQL runs with a table filter, such as `status:error` in Datadog-like syntax or `severity:error` in New Relic log query-like syntax. OpenTelemetry logs sent without a level have severity `0`, which `SEVERITY_TEXT(severity)` groups under `TRACE`; use `severity BETWEEN 1 AND 4` to match only levels `1` through `4`. To learn more about severity ranges, see [Search by log level](/queries#level).
+
 ## <a id="traces"></a> What a traces table contains
 
 A table of traces has one row per span, with these columns: `received_timestamp`, `event_timestamp`, `servicename`, `resource`, `instrumentationscope`, `span`, `tracesignature`, `duration`, `haserror`, `percentilebucket`, `samplingtype`, `tracesignatureid`, `trace_id`, `span_id`, `trace_id_decimal`, and `attributes`. `duration` is in nanoseconds. To learn what the columns from `resource` to `samplingtype` hold, see the [`COMPLETE_SPAN` data type](/transforms/sql-transform/data-types#complete-span).

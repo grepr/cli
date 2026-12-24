@@ -19,14 +19,14 @@ For example, this event:
   "id": "ABCDEF",
   "eventTimestamp": 1765481731051,
   "message": "",
-  "severity": "",
+  "severity": 9,
   "tags": {},
   "attributes": {
     "syslog": {
-      "severity": "10",
+      "severity": 10,
       "appname": "test name"
     },
-    "status": "5",
+    "status": 5,
     "msg": "message 1",
     "timestamp": {
       "ms_since_epoch": 1765481730000
@@ -43,16 +43,16 @@ Would be transformed using the default configuration to:
   "id": "ABCDEF",
   "eventTimestamp": 1765481731051,
   "message": "message 1",
-  "severity": "5",
+  "severity": 5,
   "tags": {
     "service": "test name"
   },
   "attributes": {
     "syslog": {
-      "severity": "10",
+      "severity": 10,
       "appname": "test name"
     },
-    "status": "5",
+    "status": 5,
     "timestamp": {
       "ms_since_epoch": 1765481730000
     },
@@ -64,7 +64,7 @@ Would be transformed using the default configuration to:
 }
 ```
 
-- `severity` uses `status: "5"` instead of `syslog.severity: "10"` because `status` has a higher priority in the default configuration.
+- `severity` uses `status: 5` instead of `syslog.severity: 10` because `status` has a higher priority in the default configuration.
 - `tags.service` uses `syslog.appname: "test name"`.
 - The attribute `msg` is removed because it's remapped to the top-level `message` field and the `message` field has preserve source disabled by default.
   - The `greprMeta.messageAttributePath` attribute is added to indicate which attribute was used for the remapped `message` field.
@@ -164,7 +164,9 @@ When a value isn't classified, the remapper tries the next status attribute, and
 
 ### Search by status after remapping [#status-search]
 
-In log searches, `status:error` matches events whose severity is `ERROR`, whichever raw value the mapping classified as `ERROR`. To search for a raw status value, such as one that your mapping classifies, search the attribute it arrived in, such as `@status:sev-mid` or `@level:sev-mid`. This works only while the remapper preserves the source status attribute, which it does by default.
+To find logs mapped to `ERROR`, use `status:error` in Datadog-like syntax or `severity:error` in New Relic log query-like syntax. To search a raw value instead, query the source attribute directly, such as `@status:sev-mid` in Datadog-like syntax or `status:sev-mid` in New Relic log query-like syntax, while **Preserve source** is enabled.
+
+See [Search by log level](/queries#level) and [How Grepr sets the log level](/grepr-platform/grepr-model#log-level).
 
 ## The remapper transform rename rules [#rename-rules]
 

@@ -52,7 +52,7 @@ A condition sends each event down exactly one branch. The first branch whose que
 - Each branch ends with either **Drop**, which removes the events from the pipeline, or the next pipeline step, which sends the events on. To change how a branch ends, click its ending and select the other option.
 - To process the events on one branch with SQL, insert a SQL action into that branch.
 
-For example, to drop debug events and keep everything else, add a condition with the query `status:debug`, end the **IF** branch with **Drop**, and end the **ELSE** branch with the next pipeline step.
+For example, to drop debug events and keep everything else, go to **Pre-Warehouse Actions** or **Pre-Reducer Actions**, add a condition with `status:debug` in Datadog-like syntax or `severity:debug` in New Relic log query-like syntax, end the **IF** branch with **Drop**, and end the **ELSE** branch with the next pipeline step. Place log-level conditions after parsing so Grepr has already set `severity`. See [How Grepr sets the log level](/grepr-platform/grepr-model#log-level).
 
 ## Process events with SQL [#sql]
 

@@ -415,7 +415,7 @@ SELECT
   attributes,
   -- Transform the message by adding a suffix
   CONCAT(message, ' [PROCESSED]') as message,
-  -- Increase severity by 1 (e.g., INFO becomes WARN)
+  -- Increase severity by 1, turning 9 for INFO into 10 for INFO2
   severity + 1 as severity,
   -- Store the original message in uppercase as a computed field
   UPPER(message) as original_uppercase,
