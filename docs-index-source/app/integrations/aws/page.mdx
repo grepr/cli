@@ -1,0 +1,179 @@
+---
+description: Learn how to connect your AWS accounts to Grepr so that your hosts get their EC2 tags, such as the availability zone and instance type.
+---
+
+import { Tabs } from 'nextra/components'
+import { Callout } from 'nextra/components'
+
+# Add AWS tags to your hosts with a Grepr integration
+
+When a metrics pipeline combines series across hosts, Datadog receives them under a virtual host. Datadog's AWS integration doesn't know that host, so the combined series don't get tags such as `availability-zone` and `instance-type`.
+
+When you connect an AWS account, Grepr reads the account's EC2 instances every minute and adds their tags to the hosts that match. It adds:
+
+- The tags `availability-zone`, `region`, `instance-type`, `aws_account`, `image`, `kernel`, `iam_profile`, `security-group`, and `autoscaling_group`.
+- Each EC2 tag of the instance.
+
+A tag that the host's agent already sends keeps the agent's value.
+
+A combined series gets a tag only when all of its hosts have the same value for it. To keep one series for each availability zone, add `availability-zone` to the **Group By** keys of the pipeline.
+
+The tags go to matching hosts in all of your organization's pipelines. Logs and traces get only some of the tags, such as `region` and `availability-zone`.
+
+<Callout>
+  The tags of your metric series can change when Grepr first reads the account, and again when an EC2 tag changes in AWS.
+</Callout>
+
+## Requirements
+
+- The **edit** permission for integrations in Grepr.
+- Permission to create an IAM role with an inline policy in the AWS account. To use CloudFormation, you also need permission to create a stack.
+
+The role that you create gives Grepr these permissions and no others:
+
+| Permission | Why Grepr needs it |
+| --- | --- |
+| `ec2:DescribeInstances` | To read the EC2 instances and their tags. |
+| `ec2:DescribeRegions` | To find the regions that the account has enabled, when you don't select regions. |
+
+Create one integration for each AWS account that runs your hosts.
+
+## Connect an AWS account
+
+1. Go to the **Integrations** page in the Grepr UI and click **Add new** next to **Cloud accounts**.
+1. In the **Name** field, enter a name for the integration.
+1. In the **AWS account ID** field, enter the 12-digit ID of the account. You can't change the account later.
+1. Optional: Under **Advanced**, change the role name, or select the regions to read. By default, Grepr reads every region that the account has enabled.
+1. Click **Continue**. Grepr creates the integration and shows the role to create. The role uses your organization's _external ID_, a value that makes sure that only your Grepr organization can use the role. All of your AWS accounts use the same external ID.
+1. Create the role in AWS with one of the options in the next section. The dialog shows **Connected** when Grepr can read the account.
+
+If you close the dialog before the role exists, click **Finish setup** on the integration's card to return to this step.
+
+## Create the role
+
+<Tabs items={['CloudFormation', 'AWS CLI', 'Manual']}>
+  <Tabs.Tab>
+
+    1. Sign in to the AWS account that you're connecting.
+    1. In the Grepr dialog, click **Open CloudFormation**. The AWS console opens with every value filled in. Don't change the values.
+    1. Select the checkbox that acknowledges that the stack creates an IAM role with a custom name.
+    1. Click **Create stack**.
+
+  </Tabs.Tab>
+
+  <Tabs.Tab>
+
+    This option creates the same CloudFormation stack from a terminal.
+
+    1. In the Grepr dialog, click **Create the role yourself**. The **Trust policy** contains the Grepr account ID, in `Principal`, and your external ID, in `sts:ExternalId`.
+    1. With credentials for the AWS account that you're connecting, run the following command. Replace `{grepr-account-id}` and `{your-external-id}` with those values, and `{your-role-name}` with the role name that the dialog shows.
+
+       ```bash
+       aws cloudformation create-stack \
+         --region us-east-1 \
+         --stack-name grepr-integration \
+         --template-url https://grepr-cloudformation-templates.s3.amazonaws.com/customer-aws-integration-role.yaml \
+         --capabilities CAPABILITY_NAMED_IAM \
+         --parameters \
+           ParameterKey=GreprAccountId,ParameterValue={grepr-account-id} \
+           ParameterKey=ExternalId,ParameterValue={your-external-id} \
+           ParameterKey=RoleName,ParameterValue={your-role-name}
+       ```
+
+  </Tabs.Tab>
+
+  <Tabs.Tab>
+
+    1. In the Grepr dialog, click **Create the role yourself**.
+    1. In the IAM console, create a role with a custom trust policy, and paste the **Trust policy** from the dialog. The dialog fills in your values. The policy has this form:
+
+       ```json filename="trust-policy.json"
+       {
+         "Version": "2012-10-17",
+         "Statement": [
+           {
+             "Effect": "Allow",
+             "Principal": {
+               "AWS": "arn:aws:iam::{grepr-account-id}:root"
+             },
+             "Action": "sts:AssumeRole",
+             "Condition": {
+               "StringEquals": {
+                 "sts:ExternalId": "{your-external-id}"
+               }
+             }
+           }
+         ]
+       }
+       ```
+
+    1. Give the role the name that the dialog shows.
+    1. Add this inline policy to the role:
+
+       ```json filename="permissions-policy.json"
+       {
+         "Version": "2012-10-17",
+         "Statement": [
+           {
+             "Effect": "Allow",
+             "Action": [
+               "ec2:DescribeInstances",
+               "ec2:DescribeRegions"
+             ],
+             "Resource": "*"
+           }
+         ]
+       }
+       ```
+
+  </Tabs.Tab>
+</Tabs>
+
+In an on-premises installation, the Grepr account is your own AWS account that runs Grepr. The dialog fills in its ID.
+
+## Check an account's status
+
+The **Hosts tagged** chart on the integration's card shows how many of your hosts got tags from the account over the page's time range. A host leaves the count about 45 minutes after its agent last reports to Grepr.
+
+When Grepr reads every region, the card shows no label. Otherwise, it shows one of these labels:
+
+| Label | What it means |
+| --- | --- |
+| **Not finished** | Grepr hasn't read the account yet. Click **Finish setup** to create the role. |
+| **Regions failed**, with their number | Grepr couldn't read some regions. Click **AWS role** to see which. Hosts in those regions keep the tags that Grepr last read. |
+| **Disconnected** | Grepr can't read the account now. Click **AWS role** to see why. Hosts keep the tags that Grepr last read. |
+
+To see how many EC2 instances the account has, click **AWS role**.
+
+## Change the role name
+
+AWS can't rename a role. To use another role name:
+
+1. In AWS, create a role with the new name. Use the same trust policy and permissions policy.
+1. On the integration's card, click the three-dot menu, select **Edit**, and change the name under **Advanced**.
+1. In AWS, delete the old role or its CloudFormation stack.
+
+## Troubleshooting
+
+### Grepr can't use the role
+
+AWS gives the same answer when a role doesn't exist and when it doesn't trust Grepr. Check that:
+
+- The role exists in the account that the integration's **Settings** tab shows, not in another account.
+- The role has the same name as in the integration's **Settings** tab.
+- The role's trust policy is the same as the one in the integration's **Role** tab, with the same external ID.
+
+### Some regions failed
+
+An AWS organization policy might block EC2 calls in some regions. Edit the integration, and under **Advanced**, select only the regions that you use.
+
+### Instances don't match your hosts
+
+Grepr matches an instance to a host by the instance ID that the host's agent reports. An instance without an agent that sends data to Grepr doesn't match.
+
+## Disconnect an account
+
+1. On the integration's card, click the three-dot menu and select **Delete**.
+1. In AWS, delete the CloudFormation stack, or the role if you created it yourself.
+
+Your hosts lose the AWS tags of the account.

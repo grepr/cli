@@ -279,6 +279,12 @@ const pageMap = [
         title: "Configure CloudWatch connections",
       },
       {
+        name: "aws",
+        route: "/integrations/aws",
+        type: "page",
+        title: "Add AWS tags to your hosts",
+      },
+      {
         name: "gcp",
         route: "/integrations/gcp",
         type: "page",

@@ -190,7 +190,7 @@ On the **Source** step, under **Advanced**, **Wait for a new host's metadata** s
 
 ### Across-objects rollups in Datadog [#datadog-cohorts]
 
-When `host` is an **Objects** key of the reducer, as it is by default, Grepr sends Datadog a virtual host for each group, named for the group, such as `cohort_env-prod_<hash>`. The combined series appear under that host in Datadog and not under your hosts. A combined series keeps the host tags that every host combined into it shares, so a container's combined series keeps its host's tags, such as `kube_node`. See [_](/pipelines/metrics-pipelines/reducer#across-objects).
+When `host` is an **Objects** key of the reducer, as it is by default, Grepr sends Datadog a virtual host for each group, named for the group, such as `cohort_env-prod_<hash>`. The combined series appear under that host in Datadog and not under your hosts. A combined series keeps the host tags that every host combined into it shares, so a container's combined series keeps its host's tags, such as `kube_node`. Datadog doesn't add its AWS tags, such as `availability-zone`, to a virtual host. To add them, connect your AWS account. See [_](/integrations/aws). See [_](/pipelines/metrics-pipelines/reducer#across-objects).
 
 The Datadog Agent sends its Live Containers and Live Processes data to Datadog directly, so the pipeline doesn't change it.
 

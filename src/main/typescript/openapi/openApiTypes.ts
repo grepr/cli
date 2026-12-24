@@ -1457,6 +1457,98 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/integrations/aws": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List all AWS integrations
+     * @description Retrieves all AWS integrations for the organization.
+     */
+    get: operations["listAwsIntegrations"];
+    put?: never;
+    /**
+     * Create an AWS integration
+     * @description Creates a new AWS integration, with your organization's external ID. Grepr doesn't test the role here, so the role can be created after the integration.
+     */
+    post: operations["createAwsIntegration"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/integrations/aws/status": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get the status of all AWS integrations
+     * @description Retrieves what Grepr's last sync of each AWS integration found, and how many EC2 hosts of each Datadog integration have AWS tags, from an AWS integration or from their agents. The host counts can be up to 30 seconds old.
+     */
+    get: operations["getAwsIntegrationsStatus"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/integrations/aws/{id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get an AWS integration
+     * @description Retrieves an AWS integration.
+     */
+    get: operations["getAwsIntegration"];
+    /**
+     * Update an AWS integration
+     * @description Updates an existing AWS integration. The account ID, the external ID and the Grepr principal can't be changed.
+     */
+    put: operations["updateAwsIntegration"];
+    post?: never;
+    /**
+     * Delete an AWS integration
+     * @description Deletes an AWS integration and the EC2 instance tags that Grepr read with it. No-op if the integration doesn't exist.
+     */
+    delete: operations["deleteAwsIntegration"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/integrations/aws/{id}/sync": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Sync an AWS integration
+     * @description Starts to read the EC2 instances of the integration's account. The status of the AWS integrations then has the result. Grepr also syncs each integration about every minute, so call this only to see sooner whether a new role works.
+     */
+    post: operations["syncAwsIntegration"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/integrations/data-warehouse": {
     parameters: {
       query?: never;
@@ -7915,6 +8007,82 @@ export interface components {
        */
       type: AverageAttributesMergeStrategyType;
     };
+    /** @description The payload containing integration data. */
+    Aws: {
+      /**
+       * @description The ID of the AWS account whose EC2 instances Grepr reads. It can't be changed after the integration is created.
+       * @example 123456789012
+       */
+      accountId: string;
+      /** @description The external ID that Grepr sends when it assumes the role. Every AWS integration of your organization has the same one. */
+      readonly externalId?: string;
+      /**
+       * @description The AWS principal that Grepr assumes the role as, which the role must trust.
+       * @example arn:aws:iam::992382778380:root
+       */
+      readonly greprPrincipalArn?: string;
+      /**
+       * @description The AWS regions whose EC2 instances Grepr reads. When it is empty, Grepr reads every region that is enabled in the account.
+       * @default []
+       */
+      regions?: string[];
+      /**
+       * @description The name of the IAM role in the account that Grepr assumes. The role must trust greprPrincipalArn with the condition that sts:ExternalId is externalId, and allow ec2:DescribeInstances, and also ec2:DescribeRegions when regions is empty. Grepr accepts a role that doesn't exist yet, and reads the account when it does.
+       * @example GreprIntegrationRole
+       */
+      roleName: string;
+    };
+    AwsIntegrationStatus: {
+      /**
+       * Format: date-time
+       * @description When the last sync ran. Absent before the first one.
+       */
+      attemptedAt?: string;
+      /**
+       * @description The regions that the last sync couldn't read.
+       * @default []
+       */
+      failedRegions?: string[];
+      /**
+       * Format: int64
+       * @description How many EC2 instances Grepr has read from the account.
+       */
+      instances: number;
+      /** @description The ID of the AWS integration. */
+      integrationId: string;
+      /**
+       * Format: int64
+       * @description How many of the instances are hosts whose agents recently sent their metadata to Grepr. Grepr adds the instances' tags to these hosts.
+       */
+      matchedHosts: number;
+      /**
+       * @description Why the last sync failed, in whole or in part.
+       * @enum {string}
+       */
+      problem?: AwsIntegrationStatusProblem;
+      /**
+       * @description The state of the integration, from its last sync.
+       * @enum {string}
+       */
+      state: AwsIntegrationStatusState;
+      /**
+       * Format: date-time
+       * @description When a sync last read at least one region. Absent when none has.
+       */
+      succeededAt?: string;
+    };
+    AwsStatus: {
+      /**
+       * @description The EC2 hosts of each Datadog integration that the user can view and that has any.
+       * @default []
+       */
+      hostCoverage?: components["schemas"]["Ec2HostCoverage"][];
+      /**
+       * @description The status of each AWS integration that the user can view.
+       * @default []
+       */
+      integrations?: components["schemas"]["AwsIntegrationStatus"][];
+    };
     BackfillJobAction: {
       backfillQuery: components["schemas"]["backfillQuery"];
       /**
@@ -9767,6 +9935,20 @@ export interface components {
     EarliestReadingStrategy: {
       type: "EarliestReadingStrategy";
     } & Omit<components["schemas"]["FileReadingStrategy"], "type">;
+    Ec2HostCoverage: {
+      /**
+       * Format: int64
+       * @description How many EC2 hosts recently sent their metadata to the integration.
+       */
+      ec2Hosts: number;
+      /** @description The ID of the Datadog integration. */
+      integrationId: string;
+      /**
+       * Format: int64
+       * @description How many of those hosts have AWS tags: an AWS integration has read their instance, or their agent sends the availability zone itself.
+       */
+      taggedHosts: number;
+    };
     /** @description Replaces the body of a comment its author wrote; people only. */
     EditIssueCommentRequest: {
       /** @description The new markdown body. */
@@ -11623,6 +11805,10 @@ export interface components {
     ItemsCollectionReadAnthropic: {
       /** @default [] */
       items?: components["schemas"]["ReadAnthropic"][];
+    };
+    ItemsCollectionReadAws: {
+      /** @default [] */
+      items?: components["schemas"]["ReadAws"][];
     };
     ItemsCollectionReadDataWarehouse: {
       /** @default [] */
@@ -15238,6 +15424,43 @@ export interface components {
        */
       version: number;
     };
+    ReadAws: {
+      /**
+       * Format: date-time
+       * @description Timestamp when the integration was created.
+       */
+      readonly createdAt: string;
+      /** @description The integration id */
+      id: string;
+      /** @description List of job IDs associated with the integration. */
+      jobIds: string[];
+      /**
+       * @description Name of the integration.
+       * @example my_integration
+       */
+      name: string;
+      /** @description Organization ID of the integration. */
+      organizationId: string;
+      payload: components["schemas"]["Aws"];
+      /** @description The team IDs that this integration is associated with. */
+      teamIds?: string[];
+      /**
+       * @description The type of the integration. This is used to determine the payload type.
+       * @enum {string}
+       */
+      type: ReadAwsType;
+      /**
+       * Format: date-time
+       * @description Timestamp when the integration was last updated.
+       */
+      readonly updatedAt: string;
+      /**
+       * Format: int32
+       * @description Version of the integration. Should be increased by one for every new update in order for the write to succeed. Otherwise, a '409 Conflict' will be returned.
+       * @example 0
+       */
+      version: number;
+    };
     ReadDataWarehouse: {
       /**
        * Format: date-time
@@ -15716,6 +15939,8 @@ export interface components {
     ReadOrgConstraints: {
       /** Format: int32 */
       maxAnthropicIntegrations?: number;
+      /** Format: int32 */
+      maxAwsIntegrations?: number;
       /** Format: int32 */
       maxDataWarehouseIntegrations?: number;
       /**
@@ -20377,6 +20602,30 @@ export interface components {
        */
       version: number;
     };
+    WriteAws: {
+      /**
+       * @description Name of the integration.
+       * @example my_integration
+       */
+      name: string;
+      payload: components["schemas"]["Aws"];
+      /**
+       * @description The team IDs that this integration is associated with.
+       * @default []
+       */
+      teamIds?: string[];
+      /**
+       * @description The type of the integration. This is used to determine the payload type.
+       * @enum {string}
+       */
+      type: ReadAwsType;
+      /**
+       * Format: int32
+       * @description Version of the integration. Should be increased by one for every new update in order for the write to succeed. Otherwise, a '409 Conflict' will be returned.
+       * @example 0
+       */
+      version: number;
+    };
     WriteDataWarehouse: {
       /**
        * @description Name of the integration.
@@ -21069,6 +21318,10 @@ export type SchemaAvailablePermission =
   components["schemas"]["AvailablePermission"];
 export type SchemaAverageAttributesMergeStrategy =
   components["schemas"]["AverageAttributesMergeStrategy"];
+export type SchemaAws = components["schemas"]["Aws"];
+export type SchemaAwsIntegrationStatus =
+  components["schemas"]["AwsIntegrationStatus"];
+export type SchemaAwsStatus = components["schemas"]["AwsStatus"];
 export type SchemaBackfillJobAction =
   components["schemas"]["BackfillJobAction"];
 export type SchemaBackfillProgress = components["schemas"]["BackfillProgress"];
@@ -21206,6 +21459,7 @@ export type SchemaDropNode = components["schemas"]["DropNode"];
 export type SchemaDropRule = components["schemas"]["DropRule"];
 export type SchemaEarliestReadingStrategy =
   components["schemas"]["EarliestReadingStrategy"];
+export type SchemaEc2HostCoverage = components["schemas"]["Ec2HostCoverage"];
 export type SchemaEditIssueCommentRequest =
   components["schemas"]["EditIssueCommentRequest"];
 export type SchemaEffectivePartitionField =
@@ -21365,6 +21619,8 @@ export type SchemaItemsCollectionNotificationTarget =
   components["schemas"]["ItemsCollectionNotificationTarget"];
 export type SchemaItemsCollectionReadAnthropic =
   components["schemas"]["ItemsCollectionReadAnthropic"];
+export type SchemaItemsCollectionReadAws =
+  components["schemas"]["ItemsCollectionReadAws"];
 export type SchemaItemsCollectionReadDataWarehouse =
   components["schemas"]["ItemsCollectionReadDataWarehouse"];
 export type SchemaItemsCollectionReadDatadog =
@@ -21661,6 +21917,7 @@ export type SchemaRawLogsSinkConfig =
   components["schemas"]["RawLogsSinkConfig"];
 export type SchemaRead = components["schemas"]["Read"];
 export type SchemaReadAnthropic = components["schemas"]["ReadAnthropic"];
+export type SchemaReadAws = components["schemas"]["ReadAws"];
 export type SchemaReadDataWarehouse =
   components["schemas"]["ReadDataWarehouse"];
 export type SchemaReadDatadog = components["schemas"]["ReadDatadog"];
@@ -22028,6 +22285,7 @@ export type SchemaWidgetSnapshotEntry =
 export type SchemaWindowBasedLogarithmicSampling =
   components["schemas"]["WindowBasedLogarithmicSampling"];
 export type SchemaWriteAnthropic = components["schemas"]["WriteAnthropic"];
+export type SchemaWriteAws = components["schemas"]["WriteAws"];
 export type SchemaWriteDataWarehouse =
   components["schemas"]["WriteDataWarehouse"];
 export type SchemaWriteDatadog = components["schemas"]["WriteDatadog"];
@@ -25602,6 +25860,235 @@ export interface operations {
         content: {
           "application/json": components["schemas"]["ItemsCollectionString"];
         };
+      };
+    };
+  };
+  listAwsIntegrations: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description AWS integrations retrieved successfully */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ItemsCollectionReadAws"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  createAwsIntegration: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["WriteAws"];
+      };
+    };
+    responses: {
+      /** @description AWS integration created successfully */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ReadAws"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Integration already exists */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  getAwsIntegrationsStatus: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Status retrieved successfully */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AwsStatus"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  getAwsIntegration: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description AWS integration retrieved successfully */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ReadAws"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description AWS integration not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  updateAwsIntegration: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: {
+      content: {
+        "application/json": components["schemas"]["WriteAws"];
+      };
+    };
+    responses: {
+      /** @description AWS integration updated successfully */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ReadAws"];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description AWS integration not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  deleteAwsIntegration: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description AWS integration deleted successfully */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  syncAwsIntegration: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The sync is started */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description AWS integration not found */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };
@@ -39212,6 +39699,17 @@ export enum AttributeWithComparatorNodeType {
 export enum AverageAttributesMergeStrategyType {
   avg = "avg",
 }
+export enum AwsIntegrationStatusProblem {
+  ROLE_NOT_ASSUMED = "ROLE_NOT_ASSUMED",
+  PERMISSION_MISSING = "PERMISSION_MISSING",
+  OTHER = "OTHER",
+}
+export enum AwsIntegrationStatusState {
+  WAITING_FOR_ROLE = "WAITING_FOR_ROLE",
+  CONNECTED = "CONNECTED",
+  SOME_REGIONS_FAILED = "SOME_REGIONS_FAILED",
+  FAILED = "FAILED",
+}
 export enum BackfillJobActionType {
   backfill_job_action = "backfill-job-action",
 }
@@ -39876,6 +40374,9 @@ export enum ReadFeatureFlags {
 }
 export enum ReadAnthropicType {
   anthropic = "anthropic",
+}
+export enum ReadAwsType {
+  aws = "aws",
 }
 export enum ReadDataWarehouseType {
   data_warehouse = "data-warehouse",
