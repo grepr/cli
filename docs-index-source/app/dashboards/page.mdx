@@ -10,7 +10,7 @@ Dashboards bring saved [Analyze](/queries/analyze) charts and tables from across
 
 ## Template variables [#variables]
 
-Template variables let one dashboard show any service or environment. Pick a value such as **`__service` = checkout** in the variable bar below the dashboard header, and every widget that uses `__service` narrows to it. Widgets that don't use it keep their results. **All** is the default, and means `*`: `service:__service` on All reads as `service:*`, which keeps every row that has a service and leaves out rows that are missing it. The bar appears only on dashboards with variables.
+Template variables let one dashboard show any service or environment. Pick a value such as **`__service` = checkout** in the variable bar below the dashboard header, and every widget that uses `__service` narrows to it. Widgets that don't use it keep their results. Each variable starts at **`*`**, which matches every value: `service:__service` on `*` reads as `service:*`, which keeps every row that has a service and leaves out rows that are missing it. Typing `*` picks it too. The bar appears only on dashboards with variables.
 
 Each variable offers its suggested values and accepts any value you type. Choosing a value or pressing Enter applies it; typing only searches the suggestions. For widgets that read **Metric points** or **Metric series**, the menu also offers the tag's most common values. A variable compared with a log's status or level in a filter offers only the log levels, in lower case, and takes no other value. Opening a menu or typing never scans the data lake. Changing a value reruns only the widgets that use the variable, and needs no edit permission.
 
@@ -19,12 +19,12 @@ To add a variable, click **Edit**, then **Variables**, then **+ Variable**, and 
 - **Builder**: in the filter, as in `service:__service env:__env`, `-service:__service`, or `@duration_ms:>__threshold`.
 - **SQL**: in a `WHERE` condition, as in `servicename = __service`, `ARRAY_CONTAINS(tags['service'], __service)`, or `@duration_ms > __threshold`.
 
-The query keeps its shape when a value is picked: `OR`, `AND`, groups, `-` and ranges stay where they are written, with the value, or `*` for All, in the variable's place.
+The query keeps its shape when a value is picked: `OR`, `AND`, groups, `-` and ranges stay where they are written, with the value, or `*`, in the variable's place.
 
-- `-service:__service` on All reads as `-service:*`, so it shows only rows that are missing a service.
-- A variable picks one value. To let viewers pick two services, use two variables in an `OR`: `service:(__service OR __other_service)` in a filter, or `servicename = __service OR servicename = __other_service` in SQL. Leaving either on All matches every row that has a service.
-- In a range, All leaves that end open: `@duration_ms:[__min TO 500]` on All keeps everything up to 500.
-- In SQL, All makes the variable's comparison check only that the other side has a value: `servicename = __service` on All keeps rows where `servicename` is not null, and `ARRAY_CONTAINS(tags['service'], __service)` keeps rows that have the `service` tag.
+- `-service:__service` on `*` reads as `-service:*`, so it shows only rows that are missing a service.
+- A variable picks one value. To let viewers pick two services, use two variables in an `OR`: `service:(__service OR __other_service)` in a filter, or `servicename = __service OR servicename = __other_service` in SQL. Leaving either on `*` matches every row that has a service.
+- In a range, `*` leaves that end open: `@duration_ms:[__min TO 500]` on `*` keeps everything up to 500.
+- In SQL, `*` makes the variable's comparison check only that the other side has a value: `servicename = __service` on `*` keeps rows where `servicename` is not null, and `ARRAY_CONTAINS(tags['service'], __service)` keeps rows that have the `service` tag.
 - In a filter, a picked value works as if you typed it, so `web-*` matches every service starting with `web-`. In SQL, the same value is plain text and matches only `web-*` itself.
 - In SQL, compare a level with its name, `SEVERITY_TEXT(severity) = __sql_level`, using a variable of its own with upper-case suggestions such as `ERROR` and `WARN`: SQL compares the text exactly, so the lower-case levels a filter's `status:__level` offers match no rows there.
 
@@ -79,7 +79,7 @@ To run the same analytical queries from AI coding assistants, MCP clients, or th
 - A dashboard holds at most 50 widgets.
 - Dashboard names and widget titles can be at most 200 characters long.
 - A dashboard has at most 10 variables. Variable names start with `__` and a lowercase letter, then use only lowercase letters, digits, and underscores, up to 34 characters. Each variable has at most 50 suggested values, and each value is at most 128 bytes.
-- A variable selects one value or All. It stands for a value, never a field, table, or part of a word. In SQL it works in `WHERE` comparisons with `=`, `<`, `<=`, `>`, `>=`, and `ARRAY_CONTAINS`, not in a `HAVING` clause or a join condition. SQL compares `=` as text, so to match a numeric column exactly, compare both ways: `duration >= __n AND duration <= __n`.
+- A variable selects one value or `*`. It stands for a value, never a field, table, or part of a word. In SQL it works in `WHERE` comparisons with `=`, `<`, `<=`, `>`, `>=`, and `ARRAY_CONTAINS`, not in a `HAVING` clause or a join condition. SQL compares `=` as text, so to match a numeric column exactly, compare both ways: `duration >= __n AND duration <= __n`.
 - Snapshots keep results up to 2 MB and expire after 30 days without access.
 - Version history keeps versions saved in the last 30 days.
 
@@ -94,7 +94,7 @@ To run the same analytical queries from AI coding assistants, MCP clients, or th
   },
   {
     q: "How do I filter a whole dashboard by service or environment?",
-    a: "Add a template variable: click Edit, then Variables, then + Variable, name it (for example __service), and optionally add suggested values. Use it in a Builder filter as service:__service, or in SQL as servicename = __service or ARRAY_CONTAINS(tags['service'], __service). Viewers pick one value or All in the variable bar below the header. All means *: service:__service on All keeps rows that have a service and leaves out rows missing it. Only widgets that use the variable rerun, and the values are kept in ?var- URL parameters and Share links."
+    a: "Add a template variable: click Edit, then Variables, then + Variable, name it (for example __service), and optionally add suggested values. Use it in a Builder filter as service:__service, or in SQL as servicename = __service or ARRAY_CONTAINS(tags['service'], __service). Viewers pick one value or * in the variable bar below the header. * matches every value: service:__service on * keeps rows that have a service and leaves out rows missing it. Only widgets that use the variable rerun, and the values are kept in ?var- URL parameters and Share links."
   },
   {
     q: "What happens if I open a dashboard containing a widget from a dataset I cannot view?",
