@@ -172,6 +172,10 @@ Create a Datadog integration, and configure your Datadog Agents to send their me
 
 A Datadog Agent reports each series every 15 seconds by default, so use a time rollup of 15 seconds or longer for **Across objects** cards. The pipeline drops the copies of a payload that an agent sends again within an hour.
 
+### Metric names and tags in Datadog's form [#datadog-names]
+
+The pipeline gives each metric the name and tags that Datadog stores for it, so a query, filter or rule written for Datadog finds the same series in Grepr. Queries, rules and backfills name metrics and tags in this form, not as the agent sent them. For example, the name `my-app.requests` becomes `my_app.requests`, and the tag `Env:Prod` becomes `env:prod`. A host's tags are put in this form too. A series' resources, such as its host name, keep the form the agent sent. Renames and identifying keys match names and tag keys in this form; a plain rename written as the agent sends the name matches too, and the new name is put in this form. A metric whose name Datadog would reject, because it has no letter or is over 350 bytes, keeps the name the agent sent, unless a rename gives it another.
+
 ### Distribution metrics in Datadog [#datadog-distributions]
 
 A rollup card merges each time rollup's distribution sketches into one sketch, under the metric's own name. Datadog computes the same count, minimum, maximum, and percentiles from a merged sketch as from the raw sketches, except that values spanning more than about 27 orders of magnitude can raise the lowest percentiles.
