@@ -224,6 +224,7 @@ Prefer it over a SQL `REGEXP_REPLACE` transform for redaction. See
 | Operation | Description | Key Properties |
 |-----------|-------------|----------------|
 | `log-reducer` | Deduplicate and aggregate similar logs | `similarityThreshold`, `dedupThreshold`, `partitionByTags` |
+| `signal-reducer` | Signal agents about new log patterns; emits no logs | `similarityThreshold`, `signalMasks`, `signalDropRules` |
 
 ## Sinks (Data Output)
 

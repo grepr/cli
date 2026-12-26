@@ -47,7 +47,7 @@ originals are; if it shows neither, go to the data lake with what the user gave 
 URL form-encoded: decode each before you query (`+` is a space, `%26` is `&`). Without a link, find the pipeline
 by its `pipeline` marker (`grepr job:list --fields id,name`), else by the source and vendor sink the
 service uses (several can match). List its datasets; conditional routing can split logs across
-several, and `--job-id` reads only the default one:
+several, and then `--job-id` is refused, so query each with `--dataset-id`:
 
 ```bash
 grepr job:get <jobId> [--for-version <v>] --resolved -f compact |

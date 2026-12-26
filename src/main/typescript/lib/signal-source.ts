@@ -6,6 +6,7 @@ import {
   type SchemaLogReducerTemplateInput,
   type SchemaOperation,
   type SchemaReadJob,
+  type SchemaSignalsTemplateInput,
   type SchemaSqlOperation,
   type SchemaTemplate,
   type SchemaTemplateOperation,
@@ -14,6 +15,7 @@ import {
 
 const LOG_REDUCER_TEMPLATE_NAME = 'log-reducer-job-graph-template';
 const TRACE_REDUCER_TEMPLATE_NAME = 'trace-reducer-job-graph-template';
+const SIGNALS_TEMPLATE_NAME = 'signals-job-graph-template';
 
 /** The signals the CLI backfills and queries; metrics backfills start from the Metrics explorer. */
 export type SignalDataType =
@@ -155,10 +157,7 @@ async function inferTemplateJobSource(
   switch (template.name) {
     case LOG_REDUCER_TEMPLATE_NAME: {
       const logsInput = input as SchemaLogReducerTemplateInput | undefined;
-      const datasetId = logsInput?.datasetId;
-      if (!datasetId) {
-        throw new Error('Log reducer template has no raw logs dataset');
-      }
+      const datasetId = onlyDataset('Log reducer template', logsInput);
       const sinks = logsInput?.sinks ?? [];
       return {
         dataType: CreateLogsBackfillJobDataType.logs,
@@ -167,6 +166,10 @@ async function inferTemplateJobSource(
           .map(wrapper => wrapper.sink)
           .filter(isOperation)
       };
+    }
+    case SIGNALS_TEMPLATE_NAME: {
+      const datasetId = onlyDataset('Signals template', input as SchemaSignalsTemplateInput | undefined);
+      return { dataType: CreateLogsBackfillJobDataType.logs, datasetId, sinkOperations: [] };
     }
     case TRACE_REDUCER_TEMPLATE_NAME: {
       const spansInput = input as SchemaTraceReducerTemplateInput | undefined;
@@ -187,6 +190,36 @@ async function inferTemplateJobSource(
         `Source job uses unsupported pipeline template ${template.name} (${operation.templateId})`
       );
   }
+}
+
+/**
+ * The log pipeline's one raw logs dataset. With conditional datasets each log goes to one of
+ * several, and a query or backfill reads one dataset, so `--job-id` would silently leave logs out:
+ * it is refused, naming the datasets to read one by one.
+ */
+function onlyDataset(
+  template: string,
+  input: Pick<SchemaLogReducerTemplateInput, 'datasetId' | 'conditionalDatasets'> | undefined
+): string {
+  const datasetId = input?.datasetId;
+  if (!datasetId) {
+    throw new Error(`${template} has no raw logs dataset`);
+  }
+  // An entry without a dataset routes nothing, so it isn't counted.
+  const datasets = new Set([
+    datasetId,
+    ...(input?.conditionalDatasets ?? [])
+      .map(conditional => conditional.datasetId)
+      .filter(Boolean)
+  ]);
+  if (datasets.size > 1) {
+    throw new Error(
+      `The pipeline routes its logs to ${datasets.size} datasets (${[...datasets].join(', ')}), ` +
+      'and --job-id would read only one. Replace --job-id with --dataset-id, once per dataset; ' +
+      'a backfill then names its sinks with --sink-id.'
+    );
+  }
+  return datasetId;
 }
 
 async function resolveDatasetFromOptions(

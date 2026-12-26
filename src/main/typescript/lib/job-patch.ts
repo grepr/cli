@@ -508,7 +508,7 @@ function applyOperation(input: SchemaLogReducerTemplateInput, op: JobPatchOp, in
     case 'add-aggregation-strategy':
       return applyAggregationToReducer(input.reducer, op.attributePath, op.strategies, index);
     case 'add-reducer-exception':
-      return applyAddReducerException(input, op.predicate);
+      return applyAddReducerException(input, op.predicate, index);
     case 'add-grok-rule':
       return applyAddGrokRule(input, op.pattern, op.parserName, op.extractAttribute, index);
     case 'set-input-field':
@@ -813,7 +813,17 @@ function assertProposedTemplateHasSource(input: SchemaLogReducerTemplateInput): 
   }
 }
 
-function applyAddReducerException(input: SchemaLogReducerTemplateInput, predicate: SchemaEventPredicate): void {
+function applyAddReducerException(
+  input: SchemaLogReducerTemplateInput,
+  predicate: SchemaEventPredicate,
+  index: number,
+): void {
+  // A signals pipeline's input has none, whatever the type says.
+  if (!Array.isArray(input.exceptions)) {
+    throw new Error(
+      `Operation ${index} (add-reducer-exception): this pipeline has no reducer exceptions; only a log pipeline does`,
+    );
+  }
   // Wrapped in a TemplateQueryException; matching logs bypass aggregation.
   const serialized = JSON.stringify(predicate);
   const isDuplicate = input.exceptions.some(

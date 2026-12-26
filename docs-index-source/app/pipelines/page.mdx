@@ -21,7 +21,7 @@ Metrics pipelines reduce the number of metric points that your agents send to yo
 
 ## AI agent signals and suggestions
 
-A log reduction pipeline can report each newly detected log pattern to your Grepr AI agents, so an agent investigates behavior that is new in your systems. An agent can also propose a change to the pipeline it investigated, such as a new Grok parser or an added SQL transform, which appears on the pipeline's **Suggestions** step for you to review and apply. To turn on signals, see [_](/transforms/reducer/configuration#agent-signals). To review a proposed change, see [_](/ai-agents/investigations#suggestions).
+A signals pipeline reads the same logs as a log reduction pipeline, stores them in a Grepr data lake, and reports each newly detected log pattern to your Grepr AI agents, so an agent investigates behavior that is new in your systems. It sends nothing to your observability platform. An agent can also propose a change to the pipeline it investigated, such as a new Grok parser, a mask or a drop rule, which appears on the pipeline's **Suggestions** step for you to review and apply. To create a signals pipeline, see [_](/ai-agents/subscriptions#signals-pipeline). To review a proposed change, see [_](/ai-agents/investigations#suggestions).
 
 ## Agent sessions pipelines
 

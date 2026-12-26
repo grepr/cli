@@ -311,6 +311,15 @@ describe('applyPatch — add-reducer-exception', () => {
     });
     expect(readInputFromUpdate(update).exceptions).toHaveLength(1);
   });
+
+  it('test_addReducerException_inputWithoutExceptions_refused', () => {
+    const job = makeTemplateJob({ exceptions: undefined });
+    const predicate = { type: DatadogQueryPredicateType.datadog_query, query: 'status:error' };
+
+    expect(() => applyPatch(job, { operations: [{ op: 'add-reducer-exception', predicate }] })).toThrow(
+      /has no reducer exceptions/,
+    );
+  });
 });
 
 describe('applyPatch — add-grok-rule', () => {

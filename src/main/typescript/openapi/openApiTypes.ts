@@ -537,7 +537,7 @@ export interface paths {
     put?: never;
     /**
      * Subscribe an agent to a pipeline
-     * @description Subscribes the agent to the pipeline's pattern signals. Requires the pipeline to have new-pattern signal emission enabled on its reducer or pattern matcher. The running pipeline picks up the subscriber automatically, without a restart.
+     * @description Subscribes the agent to the pipeline's pattern signals. Requires a signals pipeline. The running pipeline picks up the subscriber automatically, without a restart.
      */
     post: operations["subscribe"];
     /**
@@ -12572,12 +12572,6 @@ export interface components {
        */
       delimiters: string[];
       /**
-       * Emit new-pattern signals
-       * @description Whether this pipeline may send new-pattern signals to Grepr AI agents. Must be enabled before an agent can subscribe to this pipeline.
-       * @default false
-       */
-      emitNewPatternSignals?: boolean;
-      /**
        * Enabled masks
        * @description Masks to apply, specified as the names of the masks to use. The default enabled masks are: ipport, timestamp, uuid, number, anydigit.
        * @default [
@@ -12702,18 +12696,6 @@ export interface components {
        */
       repeatCountInSummaryMessageEnabled?: boolean;
       samplingConfig?: components["schemas"]["SamplingConfig"];
-      /**
-       * Signal drop rules
-       * @description Named predicates that stop matching patterns from being signalled while the rule is enabled. Removing or disabling a rule affects only variants first seen and subscribers who join afterwards: a line that keeps occurring is offered again only after it goes quiet long enough for the reducer to forget it. The reducer's own output is not affected.
-       * @default []
-       */
-      signalDropRules?: components["schemas"]["SignalDropRule"][];
-      /**
-       * Signal masks
-       * @description Capture-group regexes applied only to the message the signal matcher compares. Each non-empty group span is replaced with <name>. The reducer's own masks and output are not affected.
-       * @default []
-       */
-      signalMasks?: components["schemas"]["SignalMask"][];
       /**
        * Similarity threshold
        * Format: double
@@ -14335,7 +14317,7 @@ export interface components {
       | components["schemas"]["LogReducer"]
       | components["schemas"]["LogTransformAction"]
       | components["schemas"]["MaskingOperator"]
-      | components["schemas"]["PatternMatcher"]
+      | components["schemas"]["SignalReducer"]
       | components["schemas"]["LogsIcebergTableSink"]
       | components["schemas"]["PatternLookupIcebergTableSink"]
       | components["schemas"]["EventDedupIcebergTableSink"]
@@ -14720,162 +14702,6 @@ export interface components {
        * @enum {string}
        */
       type: PatternLookupIcebergTableSinkType;
-    };
-    PatternMatcher: {
-      /**
-       * @description Whether selected attribute values count toward similarity, or only their keys, nesting and kind of value. Applies only where tokenizationInput uses attributes: not with MESSAGE_ONLY, and with AUTO only to events with an empty message.
-       * @default KEYS_AND_VALUES
-       * @enum {string}
-       */
-      attributeTokenization?: LogReducerAttributeTokenization;
-      /**
-       * Delimiters
-       * @description Characters that separate the parts of a message that the reducer compares. The default omits '@' and '.' so email addresses and dotted identifiers stay whole.
-       * @default [
-       *       ":",
-       *       "#",
-       *       "[",
-       *       "]",
-       *       "(",
-       *       ")",
-       *       "{",
-       *       "}",
-       *       "|",
-       *       ",",
-       *       ";",
-       *       "\"",
-       *       "'",
-       *       " ",
-       *       "\t",
-       *       "\n",
-       *       "\r",
-       *       "&",
-       *       "=",
-       *       "?",
-       *       "!",
-       *       "+",
-       *       "*",
-       *       "/",
-       *       "<",
-       *       ">",
-       *       "%",
-       *       "^",
-       *       "~",
-       *       "`"
-       *     ]
-       */
-      delimiters: string[];
-      /**
-       * Emit new-pattern signals
-       * @description Whether this pipeline may send new-pattern signals to Grepr AI agents. Must be enabled before an agent can subscribe to this pipeline.
-       * @default false
-       */
-      emitNewPatternSignals?: boolean;
-      /**
-       * Enabled masks
-       * @description Masks to apply, specified as the names of the masks to use.
-       * @default [
-       *       "ipport",
-       *       "timestamp",
-       *       "uuid",
-       *       "number",
-       *       "anydigit"
-       *     ]
-       * @example [
-       *       "ipport",
-       *       "timestamp",
-       *       "uuid",
-       *       "number",
-       *       "anydigit"
-       *     ]
-       */
-      enabledMasks: string[];
-      /**
-       * @description Excluded attribute prefixes as arrays of literal key segments. Does not affect partition-by values or output attributes. Applies only where tokenizationInput uses attributes: not with MESSAGE_ONLY, and with AUTO only to events with an empty message.
-       * @default []
-       */
-      excludedAttributePrefixes?: string[][];
-      /**
-       * @description Included attribute prefixes as arrays of literal key segments. Empty selects all. Array elements are traversed without indices. Applies only where tokenizationInput uses attributes: not with MESSAGE_ONLY, and with AUTO only to events with an empty message.
-       * @default []
-       */
-      includedAttributePrefixes?: string[][];
-      /**
-       * Masks
-       * @description Named regular expressions for values, such as timestamps and IDs, that can differ between messages of the same pattern. These masks are specified as pairs of (name, regex).
-       * @default [
-       *       [
-       *         "ipport",
-       *         "(?:\\d{1,3}\\.){3}\\d{1,3}(?::\\d{1,5})?"
-       *       ],
-       *       [
-       *         "timestamp",
-       *         "(?:(?:\\d{4}-\\d{2}-\\d{2}(?:T|\\s)\\d{2}:\\d{2}:\\d{2}(?:[.,]\\d{1,12})?(?:Z|(?:[\\+\\-]\\d{2}:?\\d{2})|\\sUTC)?)|(?:\\d{1,4}/\\d{1,2}/\\d{1,4}(,?\\s\\d{1,2}:\\d{2}:\\d{1,2}(?:[.,]\\d{1,12})?(?:\\s?(?:[AP]M))?)?)|(?:\\d{1,2}:\\d{2}:\\d{1,2}(?:[.,]\\d{1,12})?(?:\\s?(?:[AP]M))?)|(?:\\d{2}/[A-Za-z]{3}/\\d{4}(?:[:\\s]\\d{2}:\\d{2}:\\d{2}(?:\\s\\+[0-9]{4})?)?))"
-       *       ],
-       *       [
-       *         "uuid",
-       *         "(?:^|(?<!\\w))(?:[a-fA-F0-9]{8}[-,_,:]?[a-fA-F0-9]{4}[-,_,:]?[a-fA-F0-9]{4}[-,_,:]?[a-fA-F0-9]{4}[-,_,:]?[a-fA-F0-9]{12})(?:(?!\\w)|$)"
-       *       ],
-       *       [
-       *         "number",
-       *         "(?:^|(?<!\\w))(?:(?:0x[a-fA-F0-9]{1,100})|(?:[\\-\\+]?(?>(?:(?:\\d{1,100})?(?:\\.\\d{1,100})(?:[eE][\\-\\+]?\\d{1,100}))|(?:(?:\\d{1,100})?(?:\\.\\d{1,100}))|(?:\\d{1,100}))))(?:(?!\\w)|$)"
-       *       ],
-       *       [
-       *         "anydigit",
-       *         "(?<![A-Za-z0-9_])(?:[0-9]++[A-Za-z_]|[A-Za-z_]++[0-9])[A-Za-z0-9_]*+(?![A-Za-z0-9_])"
-       *       ],
-       *       [
-       *         "awsarn",
-       *         "arn:aws(?:-[a-z]+-[a-z]+)?:[a-zA-Z0-9-]+:(?:[a-z0-9-]+:)?(?:[0-9]{12})?:[a-zA-Z0-9-_./]+(?::[a-zA-Z0-9-_./]+)*"
-       *       ],
-       *       [
-       *         "awstoken",
-       *         "(?:IQoJb3JpZ2luX[A-Za-z0-9+/]{10,20})[A-Za-z0-9+/]{800,1100}"
-       *       ]
-       *     ]
-       * @example [["ipport", "(?:\d{1,3}\.){3}\d{1,3}(?::\d{1,5})?"],["timestamp", "(?:(?:\d{4}-\d{2}-\d{2}(?:T|\s)\d{2}:\d{2}:\d{2}(?:[.,]\d{1,12})?(?:Z|(?:[\+\-]\d{2}:?\d{2})|\sUTC)?)|(?:\d{1,4}/\d{1,2}/\d{1,4}(,?\s\d{1,2}:\d{2}:\d{1,2}(?:[.,]\d{1,12})?(?:\s?(?:[AP]M))?)?)|(?:\d{1,2}:\d{2}:\d{1,2}(?:[.,]\d{1,12})?(?:\s?(?:[AP]M))?)|(?:\d{2}/[A-Za-z]{3}/\d{4}(?:[:\s]\d{2}:\d{2}:\d{2}(?:\s\+[0-9]{4})?)?))"],["uuid", "(?:^|(?<!\w))(?:[a-fA-F0-9]{8}[-,_,:]?[a-fA-F0-9]{4}[-,_,:]?[a-fA-F0-9]{4}[-,_,:]?[a-fA-F0-9]{4}[-,_,:]?[a-fA-F0-9]{12})(?:(?!\w)|$)"],["number", "(?:^|(?<!\w))(?:(?:0x[a-fA-F0-9]{1,100})|(?:[\-\+]?(?>(?:(?:\d{1,100})?(?:\.\d{1,100})(?:[eE][\-\+]?\d{1,100}))|(?:(?:\d{1,100})?(?:\.\d{1,100}))|(?:\d{1,100}))))(?:(?!\w)|$)"],["anydigit", "(?<![A-Za-z0-9_])(?:[0-9]++[A-Za-z_]|[A-Za-z_]++[0-9])[A-Za-z0-9_]*+(?![A-Za-z0-9_])"],["awsarn", "arn:aws(?:-[a-z]+-[a-z]+)?:[a-zA-Z0-9-]+:(?:[a-z0-9-]+:)?(?:[0-9]{12})?:[a-zA-Z0-9-_./]+(?::[a-zA-Z0-9-_./]+)*"],["awstoken", "(?:IQoJb3JpZ2luX[A-Za-z0-9+/]{10,20})[A-Za-z0-9+/]{800,1100}"]]
-       */
-      masks: string[][];
-      /** @example operation_name */
-      name: string;
-      /**
-       * Partition by attribute paths (array format)
-       * @description Attribute paths as arrays of keys. Use for unambiguous nested vs flat attributes. Example: [["user", "id"]] for nested user.id, [["user.id"]] for flat attribute named 'user.id'
-       * @default []
-       * @example [
-       *       [
-       *         "user",
-       *         "id"
-       *       ],
-       *       [
-       *         "request.url"
-       *       ]
-       *     ]
-       */
-      partitionByAttributePaths?: string[][];
-      /** @default [] */
-      partitionByAttributes?: string[];
-      /** @default [] */
-      partitionByTags?: string[];
-      /**
-       * Similarity threshold
-       * Format: double
-       * @description How similar messages must be to belong to the same pattern, from 20 to 100. Higher values match more exactly and reduce less.
-       * @default 70
-       * @example 70
-       */
-      similarityThreshold?: number;
-      /**
-       * @description What an event's pattern is built from. MESSAGE_ONLY uses the message and ignores attributes. ATTRIBUTES_ONLY ignores the message and uses the selected attributes. MESSAGE_AND_ATTRIBUTES uses both. AUTO decides for each event: it uses the message when the message is not empty, and the selected attributes when it is empty. With AUTO, an event built from its attributes never shares a pattern with an event built from its message.
-       * @default MESSAGE_ONLY
-       * @enum {string}
-       */
-      tokenizationInput?: LogReducerTokenizationInput;
-      /**
-       * @description Matches log events against known log patterns. (enum property replaced by openapi-typescript)
-       * @enum {string}
-       */
-      type: PatternMatcherType;
     };
     /** @description Configuration for a pattern rule. */
     PatternRuleConfig: {
@@ -17388,6 +17214,188 @@ export interface components {
        * @example Shipping to (.+?) order=
        */
       regex: string;
+    };
+    SignalReducer: {
+      /**
+       * @description Whether selected attribute values count toward similarity, or only their keys, nesting and kind of value. Applies only where tokenizationInput uses attributes: not with MESSAGE_ONLY, and with AUTO only to events with an empty message.
+       * @default KEYS_AND_VALUES
+       * @enum {string}
+       */
+      attributeTokenization?: LogReducerAttributeTokenization;
+      /**
+       * Delimiters
+       * @description Characters that separate the parts of a message that the reducer compares. The default omits '@' and '.' so email addresses and dotted identifiers stay whole.
+       * @default [
+       *       ":",
+       *       "#",
+       *       "[",
+       *       "]",
+       *       "(",
+       *       ")",
+       *       "{",
+       *       "}",
+       *       "|",
+       *       ",",
+       *       ";",
+       *       "\"",
+       *       "'",
+       *       " ",
+       *       "\t",
+       *       "\n",
+       *       "\r",
+       *       "&",
+       *       "=",
+       *       "?",
+       *       "!",
+       *       "+",
+       *       "*",
+       *       "/",
+       *       "<",
+       *       ">",
+       *       "%",
+       *       "^",
+       *       "~",
+       *       "`"
+       *     ]
+       */
+      delimiters: string[];
+      /**
+       * Enabled masks
+       * @description Masks to apply, specified as the names of the masks to use. The default enabled masks are: ipport, timestamp, uuid, number, anydigit.
+       * @default [
+       *       "ipport",
+       *       "timestamp",
+       *       "uuid",
+       *       "number",
+       *       "anydigit"
+       *     ]
+       * @example [
+       *       "ipport",
+       *       "timestamp",
+       *       "uuid",
+       *       "number",
+       *       "anydigit"
+       *     ]
+       */
+      enabledMasks: string[];
+      /**
+       * @description Excluded attribute prefixes as arrays of literal key segments. Does not affect partition-by values or output attributes. Applies only where tokenizationInput uses attributes: not with MESSAGE_ONLY, and with AUTO only to events with an empty message.
+       * @default []
+       */
+      excludedAttributePrefixes?: string[][];
+      /**
+       * @description Included attribute prefixes as arrays of literal key segments. Empty selects all. Array elements are traversed without indices. Applies only where tokenizationInput uses attributes: not with MESSAGE_ONLY, and with AUTO only to events with an empty message.
+       * @default []
+       */
+      includedAttributePrefixes?: string[][];
+      /**
+       * Masks
+       * @description Named regular expressions for values, such as timestamps and IDs, that can differ between messages of the same pattern. These masks are specified as pairs of (name, regex). The default masks are: ipport, timestamp, uuid, number, anydigit, awsarn, awstoken.
+       * @default [
+       *       [
+       *         "ipport",
+       *         "(?:\\d{1,3}\\.){3}\\d{1,3}(?::\\d{1,5})?"
+       *       ],
+       *       [
+       *         "timestamp",
+       *         "(?:(?:\\d{4}-\\d{2}-\\d{2}(?:T|\\s)\\d{2}:\\d{2}:\\d{2}(?:[.,]\\d{1,12})?(?:Z|(?:[\\+\\-]\\d{2}:?\\d{2})|\\sUTC)?)|(?:\\d{1,4}/\\d{1,2}/\\d{1,4}(,?\\s\\d{1,2}:\\d{2}:\\d{1,2}(?:[.,]\\d{1,12})?(?:\\s?(?:[AP]M))?)?)|(?:\\d{1,2}:\\d{2}:\\d{1,2}(?:[.,]\\d{1,12})?(?:\\s?(?:[AP]M))?)|(?:\\d{2}/[A-Za-z]{3}/\\d{4}(?:[:\\s]\\d{2}:\\d{2}:\\d{2}(?:\\s\\+[0-9]{4})?)?))"
+       *       ],
+       *       [
+       *         "uuid",
+       *         "(?:^|(?<!\\w))(?:[a-fA-F0-9]{8}[-,_,:]?[a-fA-F0-9]{4}[-,_,:]?[a-fA-F0-9]{4}[-,_,:]?[a-fA-F0-9]{4}[-,_,:]?[a-fA-F0-9]{12})(?:(?!\\w)|$)"
+       *       ],
+       *       [
+       *         "number",
+       *         "(?:^|(?<!\\w))(?:(?:0x[a-fA-F0-9]{1,100})|(?:[\\-\\+]?(?>(?:(?:\\d{1,100})?(?:\\.\\d{1,100})(?:[eE][\\-\\+]?\\d{1,100}))|(?:(?:\\d{1,100})?(?:\\.\\d{1,100}))|(?:\\d{1,100}))))(?:(?!\\w)|$)"
+       *       ],
+       *       [
+       *         "anydigit",
+       *         "(?<![A-Za-z0-9_])(?:[0-9]++[A-Za-z_]|[A-Za-z_]++[0-9])[A-Za-z0-9_]*+(?![A-Za-z0-9_])"
+       *       ],
+       *       [
+       *         "awsarn",
+       *         "arn:aws(?:-[a-z]+-[a-z]+)?:[a-zA-Z0-9-]+:(?:[a-z0-9-]+:)?(?:[0-9]{12})?:[a-zA-Z0-9-_./]+(?::[a-zA-Z0-9-_./]+)*"
+       *       ],
+       *       [
+       *         "awstoken",
+       *         "(?:IQoJb3JpZ2luX[A-Za-z0-9+/]{10,20})[A-Za-z0-9+/]{800,1100}"
+       *       ]
+       *     ]
+       * @example [["ipport", "(?:\d{1,3}\.){3}\d{1,3}(?::\d{1,5})?"],["timestamp", "(?:(?:\d{4}-\d{2}-\d{2}(?:T|\s)\d{2}:\d{2}:\d{2}(?:[.,]\d{1,12})?(?:Z|(?:[\+\-]\d{2}:?\d{2})|\sUTC)?)|(?:\d{1,4}/\d{1,2}/\d{1,4}(,?\s\d{1,2}:\d{2}:\d{1,2}(?:[.,]\d{1,12})?(?:\s?(?:[AP]M))?)?)|(?:\d{1,2}:\d{2}:\d{1,2}(?:[.,]\d{1,12})?(?:\s?(?:[AP]M))?)|(?:\d{2}/[A-Za-z]{3}/\d{4}(?:[:\s]\d{2}:\d{2}:\d{2}(?:\s\+[0-9]{4})?)?))"],["uuid", "(?:^|(?<!\w))(?:[a-fA-F0-9]{8}[-,_,:]?[a-fA-F0-9]{4}[-,_,:]?[a-fA-F0-9]{4}[-,_,:]?[a-fA-F0-9]{4}[-,_,:]?[a-fA-F0-9]{12})(?:(?!\w)|$)"],["number", "(?:^|(?<!\w))(?:(?:0x[a-fA-F0-9]{1,100})|(?:[\-\+]?(?>(?:(?:\d{1,100})?(?:\.\d{1,100})(?:[eE][\-\+]?\d{1,100}))|(?:(?:\d{1,100})?(?:\.\d{1,100}))|(?:\d{1,100}))))(?:(?!\w)|$)"],["anydigit", "(?<![A-Za-z0-9_])(?:[0-9]++[A-Za-z_]|[A-Za-z_]++[0-9])[A-Za-z0-9_]*+(?![A-Za-z0-9_])"],["awsarn", "arn:aws(?:-[a-z]+-[a-z]+)?:[a-zA-Z0-9-]+:(?:[a-z0-9-]+:)?(?:[0-9]{12})?:[a-zA-Z0-9-_./]+(?::[a-zA-Z0-9-_./]+)*"],["awstoken", "(?:IQoJb3JpZ2luX[A-Za-z0-9+/]{10,20})[A-Za-z0-9+/]{800,1100}"]]
+       */
+      masks: string[][];
+      /** @example operation_name */
+      name: string;
+      /**
+       * Grouping by attribute paths (array format)
+       * @description Attribute paths as arrays of keys. Use for unambiguous nested vs flat attributes. Example: [["user", "id"]] for nested user.id, [["user.id"]] for flat attribute named 'user.id'
+       * @default []
+       * @example [
+       *       [
+       *         "user",
+       *         "id"
+       *       ],
+       *       [
+       *         "request.url"
+       *       ]
+       *     ]
+       */
+      partitionByAttributePaths?: string[][];
+      /** @default [] */
+      partitionByAttributes?: string[];
+      /** @default [] */
+      partitionByTags?: string[];
+      /**
+       * Signal drop rules
+       * @description Named predicates whose lines are dropped before pattern detection while the rule is enabled, so they are never signalled. The data lake still keeps them. A disabled or removed rule's lines are signalled when they next form a pattern the matcher has not seen.
+       * @default []
+       */
+      signalDropRules?: components["schemas"]["SignalDropRule"][];
+      /**
+       * Signal masks
+       * @description Capture-group regexes applied only to the message the signal matcher compares, so lines that differ in such a detail are signalled once. Each non-empty group span is replaced with <name>.
+       * @default []
+       */
+      signalMasks?: components["schemas"]["SignalMask"][];
+      /**
+       * Similarity threshold
+       * Format: double
+       * @description How similar messages must be to belong to the same pattern, from 20 to 100. Higher values match more exactly and reduce less.
+       * @default 70
+       * @example 70
+       */
+      similarityThreshold?: number;
+      /**
+       * @description What an event's pattern is built from. MESSAGE_ONLY uses the message and ignores attributes. ATTRIBUTES_ONLY ignores the message and uses the selected attributes. MESSAGE_AND_ATTRIBUTES uses both. AUTO decides for each event: it uses the message when the message is not empty, and the selected attributes when it is empty. With AUTO, an event built from its attributes never shares a pattern with an event built from its message.
+       * @default MESSAGE_ONLY
+       * @enum {string}
+       */
+      tokenizationInput?: LogReducerTokenizationInput;
+      /**
+       * @description Detects new log patterns and sends them as signals to subscribed Grepr AI agents. (enum property replaced by openapi-typescript)
+       * @enum {string}
+       */
+      type: SignalReducerType;
+    };
+    /**
+     * Inputs Schema
+     * @description Schema for the signals job graph.
+     */
+    SignalsTemplateInput: {
+      /** @description Conditional routing of raw logs to datasets. Logs will match the filters in order, and once a log matches a filter, it will not attempt to match other filters in the list. If a log matches none of the filters, it is written to the default dataset. A default dataset must be set when conditional routing is configured. */
+      conditionalDatasets?: components["schemas"]["ConditionalDataLakeConfig"][];
+      /** @description The unique identifier of the dataset that stores the raw logs, the evidence agents read. When absent, no raw logs are stored. */
+      datasetId?: string;
+      draftSource?: components["schemas"]["Operation"];
+      masking?: components["schemas"]["MaskingOperator"];
+      /** @description A list of parsers to be applied to the data. */
+      parsers: components["schemas"]["Operation"][];
+      rawSinkConfig?: components["schemas"]["RawLogsSinkConfig"];
+      reducer: components["schemas"]["SignalReducer"];
+      sampler?: components["schemas"]["LogsEventSampler"];
+      /** @description A list of data sources, each conforming to one of the defined source types. */
+      sources: components["schemas"]["Operation"][];
+      transforms?: components["schemas"]["Transforms"];
     };
     SignupRequest: {
       orgName: string;
@@ -21856,7 +21864,6 @@ export type SchemaPassthroughNode = components["schemas"]["PassthroughNode"];
 export type SchemaPassthroughRule = components["schemas"]["PassthroughRule"];
 export type SchemaPatternLookupIcebergTableSink =
   components["schemas"]["PatternLookupIcebergTableSink"];
-export type SchemaPatternMatcher = components["schemas"]["PatternMatcher"];
 export type SchemaPatternRuleConfig =
   components["schemas"]["PatternRuleConfig"];
 export type SchemaPaygSummary = components["schemas"]["PaygSummary"];
@@ -22035,6 +22042,9 @@ export type SchemaShardingConfig = components["schemas"]["ShardingConfig"];
 export type SchemaSiblingMergeRule = components["schemas"]["SiblingMergeRule"];
 export type SchemaSignalDropRule = components["schemas"]["SignalDropRule"];
 export type SchemaSignalMask = components["schemas"]["SignalMask"];
+export type SchemaSignalReducer = components["schemas"]["SignalReducer"];
+export type SchemaSignalsTemplateInput =
+  components["schemas"]["SignalsTemplateInput"];
 export type SchemaSignupRequest = components["schemas"]["SignupRequest"];
 export type SchemaSketchOverride = components["schemas"]["SketchOverride"];
 export type SchemaSkillFile = components["schemas"]["SkillFile"];
@@ -23417,7 +23427,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description The pipeline has no reducer or pattern matcher, so it can never emit */
+      /** @description The pipeline has no signal reducer */
       400: {
         headers: {
           [name: string]: unknown;
@@ -23433,13 +23443,6 @@ export interface operations {
       };
       /** @description Agent or pipeline not found */
       404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-      /** @description The pipeline is not enabled to emit pattern signals */
-      409: {
         headers: {
           [name: string]: unknown;
         };
@@ -40313,9 +40316,6 @@ export enum PassthroughRuleType {
 export enum PatternLookupIcebergTableSinkType {
   pattern_lookup_iceberg_table_sink = "pattern-lookup-iceberg-table-sink",
 }
-export enum PatternMatcherType {
-  pattern_matcher = "pattern-matcher",
-}
 export enum PaygSummaryType {
   monthly_payg = "monthly-payg",
 }
@@ -40491,6 +40491,9 @@ export enum SetIssueLocksRequestFields {
 }
 export enum SeverityNodeType {
   severity_node = "severity-node",
+}
+export enum SignalReducerType {
+  signal_reducer = "signal-reducer",
 }
 export enum SkillViewScope {
   PLATFORM = "PLATFORM",
@@ -40919,8 +40922,8 @@ export const OPERATION_TYPES = new Set<string>([
   'logs-filter',
   'masking-operator',
   'multi-grok-parser',
-  'pattern-matcher',
   'rule-engine',
+  'signal-reducer',
   'span-attributes-remapper',
   'span-tagger',
   'sql-operation',

@@ -71,7 +71,7 @@ Split `jobGraph.vertices` by role using the `type` field:
 | Filters    | `logs-filter` |
 | Parsers    | `json-log-processor`, `grok-parser` |
 | Remapper   | `log-attributes-remapper` |
-| Reducer    | `log-reducer` |
+| Reducer    | `log-reducer`, or `signal-reducer` in a signals pipeline |
 | SQL        | `sql-operation` |
 | Masking    | `masking-operator` |
 | Branches   | `logs-branch` |
@@ -100,6 +100,9 @@ Include only populated fields — keep the output focused.
   `partitionByAttributePaths` / `partitionByTags`,
   `attributeMergeStrategyEntries` (path + strategy type), `logReducerExceptions`
   (count + a sample predicate or two), `integrationExceptionConfigs`.
+- **Signal reducer** (`signal-reducer`) — `similarityThreshold`, the group-bys as
+  above, `signalMasks` (names, which lines they merge) and `signalDropRules`
+  (names + predicates: lines that never signal). It emits no logs.
 - **Masking** (`masking-operator`) — the `messageMasks` (label→mask),
   `attributeMasks` (path + label→mask), and the optional `predicate` that limits
   which logs are masked at all (always report it; its absence means every log is

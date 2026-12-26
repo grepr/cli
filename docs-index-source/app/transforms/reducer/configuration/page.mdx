@@ -237,13 +237,7 @@ As with path-specific strategies, you can add multiple default strategies. When 
 
 ## Send new-pattern signals to AI agents [#agent-signals]
 
-You can have the pipeline report each new log pattern to your Grepr AI agents, so an agent investigates behavior that is new in your systems without you writing an alert for it first.
-
-To turn this on, on the reducer step of your pipeline, open the **Advanced** settings and select **Emit new-pattern signals to AI agents**.
-
-Turning it on emits nothing by itself. A signal reaches an agent only when that agent is subscribed to the pipeline, and Grepr refuses a subscription to a pipeline that has this setting off. So turn it on first, then subscribe the agent.
-
-Each pattern signals each subscribed agent once rather than on every occurrence, so a pattern that keeps matching does not keep starting investigations. To learn how signals reach an agent and how to bound the volume, see [_](/ai-agents/subscriptions).
+The reducer of a log reduction pipeline does not report new log patterns to your Grepr AI agents. To have an agent investigate each new pattern, create a signals pipeline that reads the same logs and subscribe the agent to it. See [_](/ai-agents/subscriptions#signals-pipeline).
 
 <HiddenFAQ faqs={[
     {

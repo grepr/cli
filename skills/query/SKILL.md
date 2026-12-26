@@ -21,7 +21,8 @@ past` line, a count that dropped), read `grepr:recover-reduced-logs` first.
 
 - `--dataset-id`/`--dataset-name`: logs by default, `--data-type spans` for spans.
 - `--job-id`: the CLI infers dataset and signal from the pipeline. Pass `--data-type` only if the
-  user stated it; a mismatch is rejected.
+  user stated it; a mismatch is rejected. A pipeline that routes logs to conditional datasets is
+  refused, naming its datasets: query each with `--dataset-id` instead.
 - A bare name: prefer a running job (`grepr job:list --state RUNNING --fields id,name,processing`),
   else a dataset (`grepr dataset:list --fields id,name`).
 

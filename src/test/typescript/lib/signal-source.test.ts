@@ -28,12 +28,26 @@ const LOG_REDUCER_TEMPLATE: SchemaTemplate = {
   template: '',
   version: 16
 };
+const SIGNALS_TEMPLATE: SchemaTemplate = {
+  id: 'tpl_signals',
+  name: 'signals-job-graph-template',
+  template: '',
+  version: 1
+};
 const TRACE_REDUCER_TEMPLATE: SchemaTemplate = {
   id: 'tpl_spans',
   name: 'trace-reducer-job-graph-template',
   template: '',
   version: 4
 };
+
+const DEFAULT_DATASET = 'ds_raw';
+const ROUTED_DATASET = 'ds_errors';
+
+/** A conditional dataset; the resolver reads only its id. */
+function conditional(datasetId: string) {
+  return { datasetId, filter: { type: 'logs-filter' } };
+}
 
 function dataset(id: string, teamIds: string[] = [], name = id): SchemaDatasetRead {
   return { id, name, teamIds } as SchemaDatasetRead;
@@ -247,6 +261,80 @@ describe('resolveSignalSource job-derived mode', () => {
     });
     await expect(resolveSignalSource({ jobId: 'job_1' }, client))
       .rejects.toThrow(/Log reducer template has no raw logs dataset/);
+  });
+
+  it('test_resolveSignalSource_infersLogsFromTheSignalsTemplate', async () => {
+    const client = apiClient({
+      getJob: vi.fn(async () => job([templateVertex('tpl_signals', 1, { datasetId: 'ds_raw' })])),
+      getTemplate: vi.fn(async () => SIGNALS_TEMPLATE)
+    });
+
+    const resolved = await resolveSignalSource({ jobId: 'job_1' }, client);
+    expect(resolved).toMatchObject({ dataType: logs, datasetId: 'ds_raw', sinkOperations: [] });
+  });
+
+  it('test_resolveSignalSource_throwsWhenTheSignalsTemplateHasNoDataset', async () => {
+    const client = apiClient({
+      getJob: vi.fn(async () => job([templateVertex('tpl_signals', 1, {})])),
+      getTemplate: vi.fn(async () => SIGNALS_TEMPLATE)
+    });
+    await expect(resolveSignalSource({ jobId: 'job_1' }, client))
+      .rejects.toThrow(/Signals template has no raw logs dataset/);
+  });
+
+  it('test_resolveSignalSource_refusesAPipelineWithConditionalDatasets', async () => {
+    for (const template of [LOG_REDUCER_TEMPLATE, SIGNALS_TEMPLATE]) {
+      const client = apiClient({
+        getJob: vi.fn(async () => job([templateVertex(template.id, template.version, {
+          datasetId: DEFAULT_DATASET,
+          conditionalDatasets: [conditional(ROUTED_DATASET)]
+        })])),
+        getTemplate: vi.fn(async () => template)
+      });
+
+      await expect(resolveSignalSource({ jobId: 'job_1' }, client)).rejects.toThrow(
+        `routes its logs to 2 datasets (${DEFAULT_DATASET}, ${ROUTED_DATASET}), and --job-id would ` +
+        'read only one. Replace --job-id with --dataset-id'
+      );
+    }
+  });
+
+  it('test_resolveSignalSource_acceptsAConditionalDatasetThatIsTheDefault', async () => {
+    const client = apiClient({
+      getJob: vi.fn(async () => job([templateVertex('tpl_signals', 1, {
+        datasetId: DEFAULT_DATASET,
+        conditionalDatasets: [conditional(DEFAULT_DATASET)]
+      })])),
+      getTemplate: vi.fn(async () => SIGNALS_TEMPLATE)
+    });
+
+    const resolved = await resolveSignalSource({ jobId: 'job_1' }, client);
+    expect(resolved).toMatchObject({ dataType: logs, datasetId: DEFAULT_DATASET });
+  });
+
+  it('test_resolveSignalSource_conditionalEntryWithoutADataset_isNotCounted', async () => {
+    const client = apiClient({
+      getJob: vi.fn(async () => job([templateVertex('tpl_signals', 1, {
+        datasetId: DEFAULT_DATASET,
+        conditionalDatasets: [conditional('')]
+      })])),
+      getTemplate: vi.fn(async () => SIGNALS_TEMPLATE)
+    });
+
+    const resolved = await resolveSignalSource({ jobId: 'job_1' }, client);
+    expect(resolved).toMatchObject({ dataType: logs, datasetId: DEFAULT_DATASET });
+  });
+
+  it('test_resolveSignalSource_conditionalDatasetsWithoutADefault_haveNoRawLogsDataset', async () => {
+    const client = apiClient({
+      getJob: vi.fn(async () => job([templateVertex('tpl_signals', 1, {
+        conditionalDatasets: [conditional(ROUTED_DATASET)]
+      })])),
+      getTemplate: vi.fn(async () => SIGNALS_TEMPLATE)
+    });
+
+    await expect(resolveSignalSource({ jobId: 'job_1' }, client))
+      .rejects.toThrow(/Signals template has no raw logs dataset/);
   });
 
   it('test_resolveSignalSource_infersSpansFromTheTraceReducerTemplate', async () => {

@@ -17,7 +17,7 @@ Signals reach an agent in five ways:
 
 | Signal | Where it comes from | How the agent is chosen |
 |---|---|---|
-| Log pattern | A pipeline reducer detected a log pattern it has not seen before. | By subscription. |
+| Log pattern | A signals pipeline detected a log pattern it has not seen before. | By subscription. |
 | Pipeline signal | A SQL output in a pipeline is routed to the agent signal and matched an event. | Named in the pipeline's agent signal sink. |
 | Webhook | A Grepr Agent integration received an event. | By subscription. |
 | Schedule | The agent's schedule fired. | The agent's own schedule. See [_](#schedule). |
@@ -27,17 +27,21 @@ The log pattern and webhook signals use subscriptions, which you manage on the a
 
 ## Subscribe an agent to a pipeline [#pipeline-sources]
 
-A pipeline can tell your agents when its reducer detects a log pattern it has not seen before, which is how an agent learns about behavior that is new in your systems rather than behavior you already knew to alert on.
+A signals pipeline tells your agents when it detects a log pattern it has not seen before, which is how an agent learns about behavior that is new in your systems rather than behavior you already knew to alert on.
 
-### Step 1: Turn on new-pattern signal emission [#emit-signals]
+### Step 1: Create a signals pipeline [#signals-pipeline]
 
-A pipeline emits nothing to agents until you turn it on, and Grepr refuses a subscription to a pipeline that has it off. Turning it on changes the pipeline's configuration, so Grepr redeploys the pipeline before signals start flowing. Subscribing and unsubscribing afterwards take effect without a restart. A pipeline needs a log reducer or a pattern matcher to emit these signals at all.
+A signals pipeline reads your logs, parses them, stores them in a Grepr data lake, and finds their patterns. It sends nothing to your observability platform, so it runs beside a log reduction pipeline that reads the same logs rather than replacing it. Grepr refuses a subscription to a log reduction pipeline, because it does not report new patterns.
 
-To turn it on, go to the pipeline's reducer configuration, open the advanced settings, and select **Emit new-pattern signals to AI agents**.
+To create one:
 
-![The reducer Advanced Settings dialog with Emit new-pattern signals to AI agents selected under Output Configuration.](/images/ai-agents/reducer-emit-signals.png)
+1. Go to **Pipelines** and create a pipeline, choosing **Signals Pipeline**.
+1. On the **Configuration** step, edit the pipeline's JSON. Under `templateInputs.input`, set `sources`, `parsers` and `masking` to those of the log pipeline whose logs you want signals for, with any filters it applies in `transforms`, and set `datasetId` to a Grepr data lake dataset. Copy its masking so that secrets it hides stay hidden from the new dataset and from the samples your agents receive.
+1. Save the pipeline.
 
-To learn more about the reducer, see [_](/transforms/reducer/configuration).
+Set a dataset even though it is optional: an agent reads the raw logs behind a signal from it. Use a dataset of its own rather than the log reduction pipeline's, so the same logs aren't stored twice in one dataset.
+
+Your agents can change a signals pipeline while it runs, for example to stop a kind of log from producing signals, without redeploying it.
 
 ### Step 2: Subscribe the agent [#subscribe-pipeline]
 
@@ -51,10 +55,10 @@ Subscriptions apply as soon as you make them and are not held by the agent's sav
 
 ### When a pattern produces a signal [#pattern-emission]
 
-A pattern signals an agent only if the agent subscribed after that pattern last emitted a signal. This has two consequences worth knowing before you rely on it:
+Each pattern remembers which agents it has signaled. When a log matches a pattern, the pipeline signals each subscribed agent that the pattern hasn't signaled yet. This has two consequences worth knowing before you rely on it:
 
-- An agent is notified about each pattern once, not on every occurrence. A pattern that keeps occurring does not keep starting investigations, so a pattern that matches a high volume of logs does not flood an agent. A pattern that hasn't been seen for a long time can count as new again and signal its subscribers a second time.
-- Subscribing gives you no backlog. An agent you subscribe today is never notified about occurrences that already happened. It is notified the next time any pattern matches, including a pattern the pipeline flagged before you subscribed.
+- An agent is notified about each pattern once, not on every occurrence. A pattern that keeps occurring does not keep starting investigations, so a pattern that matches a high volume of logs does not flood an agent. A pattern that hasn't been seen for a long time is forgotten, so it can count as new again and signal its subscribers a second time.
+- Subscribing gives you no backlog. An agent you subscribe today is never notified about occurrences that already happened. It is notified the next time each pattern matches, including a pattern that signaled other agents before you subscribed.
 
 So subscribing an agent to an established pipeline can produce a burst of investigations, one for each of its recurring patterns as that pattern next matches, and then settle down to one per newly detected pattern. Expect that burst on a busy pipeline and set the agent's concurrency limit before you subscribe. See [Control how many signals reach an agent](#volume).
 
@@ -135,11 +139,11 @@ New-pattern signals need less of this than the other sources, because a pattern 
   },
   {
     q: "How do I make a Grepr pipeline trigger AI agent investigations?",
-    a: "Select Emit new-pattern signals to AI agents in the pipeline reducer's advanced configuration, then subscribe the agent to that pipeline on the agent's Triggers step. Grepr refuses a subscription to a pipeline that has the option off, and a pipeline needs a log reducer or a pattern matcher to emit these signals at all."
+    a: "Create a signals pipeline that reads the same logs, then subscribe the agent to it on the agent's Triggers step. A signals pipeline reports each log pattern it has not seen before. Grepr refuses a subscription to a log reduction pipeline, because it does not report new patterns."
   },
   {
     q: "Why didn't my agent investigate a log pattern again?",
-    a: "A pattern signals an agent only if the agent subscribed after that pattern last emitted a signal, so a pattern that keeps occurring does not keep starting investigations for an agent that has already seen it. A newly subscribed agent is different: it is newer than every previous emission, so it is notified the next time each pattern matches, which can produce a burst of investigations when you subscribe to an established pipeline."
+    a: "A pattern signals each subscribed agent once while the pipeline remembers the pattern, so a pattern that keeps occurring does not keep starting investigations for an agent it has already signaled. An agent subscribed for the first time hasn't been signaled by any pattern yet, so it is notified the next time each pattern matches, which can produce a burst of investigations when you subscribe to an established pipeline."
   },
   {
     q: "Can I filter which signals reach a Grepr AI agent?",
@@ -147,7 +151,7 @@ New-pattern signals need less of this than the other sources, because a pattern 
   },
   {
     q: "What is the difference between a new-pattern signal and an agent signal sink?",
-    a: "A new-pattern signal fires when the reducer detects a log pattern it has not seen before, and the agent is chosen by subscription. An agent signal sink sends every event matched by a SQL output you routed to the agent signal, and the pipeline names the agents directly rather than using subscriptions."
+    a: "A new-pattern signal fires when a signals pipeline detects a log pattern it has not seen before, and the agent is chosen by subscription. An agent signal sink sends every event matched by a SQL output you routed to the agent signal, and the pipeline names the agents directly rather than using subscriptions."
   },
   {
     q: "Do I need to restart a pipeline after subscribing an agent?",

@@ -131,8 +131,9 @@ Some operations have multiple named outputs:
 
 A pipeline's job graph is one `template-operation` vertex with no edges. The
 vertex names a built-in template (`log-reducer-job-graph-template` for logs,
-`trace-reducer-job-graph-template` for traces) and holds the pipeline settings
-in `templateInputs.input`. The server expands the template into the full graph
+`trace-reducer-job-graph-template` for traces, `signals-job-graph-template` for
+pipelines that only signal agents) and holds the pipeline settings in
+`templateInputs.input`. The server expands the template into the full graph
 of sources, parsers, reducer, and sinks.
 
 - `grepr job:get <id>` returns the template-operation vertex.

@@ -902,7 +902,7 @@ If your backfill time range starts earlier than a destination vendor's ingestion
 
 You can specify the dataset containing the raw logs for backfilling in two ways:
 
-- From a pipeline, with the `--job-id` option. The command reads the pipeline definition to find the dataset where the pipeline stores its raw logs and the vendor destinations the pipeline sends logs to. The pipeline must be built from a Grepr template. For another pipeline, specify the dataset.
+- From a pipeline, with the `--job-id` option. The command reads the pipeline definition to find the dataset where the pipeline stores its raw logs and the vendor destinations the pipeline sends logs to. The pipeline must be built from a Grepr template and store all of its raw logs in one dataset. For another pipeline, specify the dataset.
 - From a dataset, with the `--dataset-id` or `--dataset-name` option. Because a dataset doesn't identify any vendor destinations, you must also provide one or more destination integration IDs with the `--sink-id` option.
 
 Every backfill requires a time range, provided with the `--start` and `--end` options. Timestamps must use the ISO 8601 format and include an explicit timezone, such as `2026-07-09T00:00:00Z`.
